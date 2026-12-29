@@ -1,0 +1,3647 @@
+{
+  "schema": "polly.pattern-map.v1",
+  "trackId": "rent",
+  "durationMs": 80000,
+  "tempoRegions": [
+    {
+      "startMs": 0,
+      "endMs": 80000,
+      "bpm": 96
+    }
+  ],
+  "meterRegions": [
+    {
+      "startMs": 0,
+      "endMs": 80000,
+      "numerator": 4,
+      "denominator": 4
+    }
+  ],
+  "sections": [
+    {
+      "id": "Fuse",
+      "label": "Fuse",
+      "startMs": 0.0,
+      "endMs": 10000.0
+    },
+    {
+      "id": "Back alley",
+      "label": "Back alley",
+      "startMs": 10000.0,
+      "endMs": 30000.0
+    },
+    {
+      "id": "Rent due",
+      "label": "Rent due",
+      "startMs": 30000.0,
+      "endMs": 50000.0
+    },
+    {
+      "id": "Break",
+      "label": "Break",
+      "startMs": 50000.0,
+      "endMs": 60000.0
+    },
+    {
+      "id": "Last call",
+      "label": "Last call",
+      "startMs": 60000.0,
+      "endMs": 80000.0
+    }
+  ],
+  "layers": {
+    "DRUMS": {
+      "role": "DRUMS",
+      "events": [
+        {
+          "id": "DRUMS-0",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 0,
+          "endMs": 1
+        },
+        {
+          "id": "DRUMS-1",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.32025319583440404,
+          "startMs": 605,
+          "endMs": 606
+        },
+        {
+          "id": "DRUMS-2",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.3137884285906915,
+          "startMs": 1225,
+          "endMs": 1226
+        },
+        {
+          "id": "DRUMS-3",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 1875,
+          "endMs": 1876
+        },
+        {
+          "id": "DRUMS-4",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 2500,
+          "endMs": 2501
+        },
+        {
+          "id": "DRUMS-5",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.2767753505411531,
+          "startMs": 3115,
+          "endMs": 3116
+        },
+        {
+          "id": "DRUMS-6",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.2190258333067134,
+          "startMs": 3715,
+          "endMs": 3716
+        },
+        {
+          "id": "DRUMS-7",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 4375,
+          "endMs": 4376
+        },
+        {
+          "id": "DRUMS-8",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.9529889129082936,
+          "startMs": 5000,
+          "endMs": 5001
+        },
+        {
+          "id": "DRUMS-9",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.2786388002444464,
+          "startMs": 5605,
+          "endMs": 5606
+        },
+        {
+          "id": "DRUMS-10",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.3656971543458886,
+          "startMs": 6220,
+          "endMs": 6221
+        },
+        {
+          "id": "DRUMS-11",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 6880,
+          "endMs": 6881
+        },
+        {
+          "id": "DRUMS-12",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 7500,
+          "endMs": 7501
+        },
+        {
+          "id": "DRUMS-13",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.3149046670844682,
+          "startMs": 8130,
+          "endMs": 8131
+        },
+        {
+          "id": "DRUMS-14",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 8750,
+          "endMs": 8751
+        },
+        {
+          "id": "DRUMS-15",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 9375,
+          "endMs": 9376
+        },
+        {
+          "id": "DRUMS-16",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.7986715736278373,
+          "startMs": 10000,
+          "endMs": 10001
+        },
+        {
+          "id": "DRUMS-17",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 10620,
+          "endMs": 10621
+        },
+        {
+          "id": "DRUMS-18",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.3722150603112697,
+          "startMs": 11250,
+          "endMs": 11251
+        },
+        {
+          "id": "DRUMS-19",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 11870,
+          "endMs": 11871
+        },
+        {
+          "id": "DRUMS-20",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 12495,
+          "endMs": 12496
+        },
+        {
+          "id": "DRUMS-21",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 13120,
+          "endMs": 13121
+        },
+        {
+          "id": "DRUMS-22",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.356570245193841,
+          "startMs": 13745,
+          "endMs": 13746
+        },
+        {
+          "id": "DRUMS-23",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 14370,
+          "endMs": 14371
+        },
+        {
+          "id": "DRUMS-24",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.9963775651678831,
+          "startMs": 14995,
+          "endMs": 14996
+        },
+        {
+          "id": "DRUMS-25",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 15620,
+          "endMs": 15621
+        },
+        {
+          "id": "DRUMS-26",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.37065668147395153,
+          "startMs": 16260,
+          "endMs": 16261
+        },
+        {
+          "id": "DRUMS-27",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 16870,
+          "endMs": 16871
+        },
+        {
+          "id": "DRUMS-28",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.9938417625037166,
+          "startMs": 17500,
+          "endMs": 17501
+        },
+        {
+          "id": "DRUMS-29",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 18120,
+          "endMs": 18121
+        },
+        {
+          "id": "DRUMS-30",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.5288534809986529,
+          "startMs": 18750,
+          "endMs": 18751
+        },
+        {
+          "id": "DRUMS-31",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.5775765767806688,
+          "startMs": 19350,
+          "endMs": 19351
+        },
+        {
+          "id": "DRUMS-32",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.8914143968360995,
+          "startMs": 19995,
+          "endMs": 19996
+        },
+        {
+          "id": "DRUMS-33",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 20620,
+          "endMs": 20621
+        },
+        {
+          "id": "DRUMS-34",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.0163134554332547,
+          "startMs": 21195,
+          "endMs": 21196
+        },
+        {
+          "id": "DRUMS-35",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 21870,
+          "endMs": 21871
+        },
+        {
+          "id": "DRUMS-36",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 22500,
+          "endMs": 22501
+        },
+        {
+          "id": "DRUMS-37",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 23125,
+          "endMs": 23126
+        },
+        {
+          "id": "DRUMS-38",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.33220824358866613,
+          "startMs": 23760,
+          "endMs": 23761
+        },
+        {
+          "id": "DRUMS-39",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 24370,
+          "endMs": 24371
+        },
+        {
+          "id": "DRUMS-40",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.6781784660110104,
+          "startMs": 25000,
+          "endMs": 25001
+        },
+        {
+          "id": "DRUMS-41",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 25620,
+          "endMs": 25621
+        },
+        {
+          "id": "DRUMS-42",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.4142690309194378,
+          "startMs": 26250,
+          "endMs": 26251
+        },
+        {
+          "id": "DRUMS-43",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 26870,
+          "endMs": 26871
+        },
+        {
+          "id": "DRUMS-44",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 27500,
+          "endMs": 27501
+        },
+        {
+          "id": "DRUMS-45",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 28120,
+          "endMs": 28121
+        },
+        {
+          "id": "DRUMS-46",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.4297898309196539,
+          "startMs": 28750,
+          "endMs": 28751
+        },
+        {
+          "id": "DRUMS-47",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.77506141782525,
+          "startMs": 29375,
+          "endMs": 29376
+        },
+        {
+          "id": "DRUMS-48",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 30000,
+          "endMs": 30001
+        },
+        {
+          "id": "DRUMS-49",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 30625,
+          "endMs": 30626
+        },
+        {
+          "id": "DRUMS-50",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.3734354826663195,
+          "startMs": 31260,
+          "endMs": 31261
+        },
+        {
+          "id": "DRUMS-51",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 31875,
+          "endMs": 31876
+        },
+        {
+          "id": "DRUMS-52",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 32500,
+          "endMs": 32501
+        },
+        {
+          "id": "DRUMS-53",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 33120,
+          "endMs": 33121
+        },
+        {
+          "id": "DRUMS-54",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 33750,
+          "endMs": 33751
+        },
+        {
+          "id": "DRUMS-55",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 34375,
+          "endMs": 34376
+        },
+        {
+          "id": "DRUMS-56",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.8314907781948286,
+          "startMs": 35000,
+          "endMs": 35001
+        },
+        {
+          "id": "DRUMS-57",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 35625,
+          "endMs": 35626
+        },
+        {
+          "id": "DRUMS-58",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.3773783582546377,
+          "startMs": 36260,
+          "endMs": 36261
+        },
+        {
+          "id": "DRUMS-59",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 36875,
+          "endMs": 36876
+        },
+        {
+          "id": "DRUMS-60",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.6821750168511406,
+          "startMs": 37505,
+          "endMs": 37506
+        },
+        {
+          "id": "DRUMS-61",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 38125,
+          "endMs": 38126
+        },
+        {
+          "id": "DRUMS-62",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.8652225712780954,
+          "startMs": 38805,
+          "endMs": 38806
+        },
+        {
+          "id": "DRUMS-63",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.3893710333952765,
+          "startMs": 39400,
+          "endMs": 39401
+        },
+        {
+          "id": "DRUMS-64",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 40000,
+          "endMs": 40001
+        },
+        {
+          "id": "DRUMS-65",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 40625,
+          "endMs": 40626
+        },
+        {
+          "id": "DRUMS-66",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.8929284494268147,
+          "startMs": 41305,
+          "endMs": 41306
+        },
+        {
+          "id": "DRUMS-67",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 41875,
+          "endMs": 41876
+        },
+        {
+          "id": "DRUMS-68",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 42500,
+          "endMs": 42501
+        },
+        {
+          "id": "DRUMS-69",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 43120,
+          "endMs": 43121
+        },
+        {
+          "id": "DRUMS-70",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.817458073586738,
+          "startMs": 43750,
+          "endMs": 43751
+        },
+        {
+          "id": "DRUMS-71",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 44375,
+          "endMs": 44376
+        },
+        {
+          "id": "DRUMS-72",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.8843437555399611,
+          "startMs": 44995,
+          "endMs": 44996
+        },
+        {
+          "id": "DRUMS-73",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 45625,
+          "endMs": 45626
+        },
+        {
+          "id": "DRUMS-74",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.6351694382680704,
+          "startMs": 46260,
+          "endMs": 46261
+        },
+        {
+          "id": "DRUMS-75",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 46870,
+          "endMs": 46871
+        },
+        {
+          "id": "DRUMS-76",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.8141500618881283,
+          "startMs": 47510,
+          "endMs": 47511
+        },
+        {
+          "id": "DRUMS-77",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 48125,
+          "endMs": 48126
+        },
+        {
+          "id": "DRUMS-78",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.9029317710838378,
+          "startMs": 48780,
+          "endMs": 48781
+        },
+        {
+          "id": "DRUMS-79",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 49375,
+          "endMs": 49376
+        },
+        {
+          "id": "DRUMS-80",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 50000,
+          "endMs": 50001
+        },
+        {
+          "id": "DRUMS-81",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.48829964162091655,
+          "startMs": 50630,
+          "endMs": 50631
+        },
+        {
+          "id": "DRUMS-82",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 51240,
+          "endMs": 51241
+        },
+        {
+          "id": "DRUMS-83",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.5305635430932474,
+          "startMs": 51870,
+          "endMs": 51871
+        },
+        {
+          "id": "DRUMS-84",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 52495,
+          "endMs": 52496
+        },
+        {
+          "id": "DRUMS-85",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.6049242956182669,
+          "startMs": 53125,
+          "endMs": 53126
+        },
+        {
+          "id": "DRUMS-86",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 53750,
+          "endMs": 53751
+        },
+        {
+          "id": "DRUMS-87",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.298232665220667,
+          "startMs": 54430,
+          "endMs": 54431
+        },
+        {
+          "id": "DRUMS-88",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 54995,
+          "endMs": 54996
+        },
+        {
+          "id": "DRUMS-89",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.3610520495227178,
+          "startMs": 55635,
+          "endMs": 55636
+        },
+        {
+          "id": "DRUMS-90",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 56245,
+          "endMs": 56246
+        },
+        {
+          "id": "DRUMS-91",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.3713673771932673,
+          "startMs": 56920,
+          "endMs": 56921
+        },
+        {
+          "id": "DRUMS-92",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 57500,
+          "endMs": 57501
+        },
+        {
+          "id": "DRUMS-93",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.5685033691530919,
+          "startMs": 58145,
+          "endMs": 58146
+        },
+        {
+          "id": "DRUMS-94",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.6371392671556825,
+          "startMs": 58795,
+          "endMs": 58796
+        },
+        {
+          "id": "DRUMS-95",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 59375,
+          "endMs": 59376
+        },
+        {
+          "id": "DRUMS-96",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.9887860927979275,
+          "startMs": 60000,
+          "endMs": 60001
+        },
+        {
+          "id": "DRUMS-97",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 60625,
+          "endMs": 60626
+        },
+        {
+          "id": "DRUMS-98",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.7206621172648697,
+          "startMs": 61255,
+          "endMs": 61256
+        },
+        {
+          "id": "DRUMS-99",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 61870,
+          "endMs": 61871
+        },
+        {
+          "id": "DRUMS-100",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 62500,
+          "endMs": 62501
+        },
+        {
+          "id": "DRUMS-101",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 63120,
+          "endMs": 63121
+        },
+        {
+          "id": "DRUMS-102",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 63745,
+          "endMs": 63746
+        },
+        {
+          "id": "DRUMS-103",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 64375,
+          "endMs": 64376
+        },
+        {
+          "id": "DRUMS-104",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.9308629798966138,
+          "startMs": 65005,
+          "endMs": 65006
+        },
+        {
+          "id": "DRUMS-105",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 65625,
+          "endMs": 65626
+        },
+        {
+          "id": "DRUMS-106",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.42020642742077624,
+          "startMs": 66195,
+          "endMs": 66196
+        },
+        {
+          "id": "DRUMS-107",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 66875,
+          "endMs": 66876
+        },
+        {
+          "id": "DRUMS-108",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.7519521716037907,
+          "startMs": 67500,
+          "endMs": 67501
+        },
+        {
+          "id": "DRUMS-109",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 68125,
+          "endMs": 68126
+        },
+        {
+          "id": "DRUMS-110",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.8998398226611263,
+          "startMs": 68765,
+          "endMs": 68766
+        },
+        {
+          "id": "DRUMS-111",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 69375,
+          "endMs": 69376
+        },
+        {
+          "id": "DRUMS-112",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.8879135101584918,
+          "startMs": 70005,
+          "endMs": 70006
+        },
+        {
+          "id": "DRUMS-113",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 70625,
+          "endMs": 70626
+        },
+        {
+          "id": "DRUMS-114",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.6463625185557497,
+          "startMs": 71265,
+          "endMs": 71266
+        },
+        {
+          "id": "DRUMS-115",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 71870,
+          "endMs": 71871
+        },
+        {
+          "id": "DRUMS-116",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 72500,
+          "endMs": 72501
+        },
+        {
+          "id": "DRUMS-117",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 73120,
+          "endMs": 73121
+        },
+        {
+          "id": "DRUMS-118",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 73745,
+          "endMs": 73746
+        },
+        {
+          "id": "DRUMS-119",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 74355,
+          "endMs": 74356
+        },
+        {
+          "id": "DRUMS-120",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.8041851082554221,
+          "startMs": 75005,
+          "endMs": 75006
+        },
+        {
+          "id": "DRUMS-121",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 75625,
+          "endMs": 75626
+        },
+        {
+          "id": "DRUMS-122",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.7149756743839419,
+          "startMs": 76275,
+          "endMs": 76276
+        },
+        {
+          "id": "DRUMS-123",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 76915,
+          "endMs": 76916
+        },
+        {
+          "id": "DRUMS-124",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 77500,
+          "endMs": 77501
+        },
+        {
+          "id": "DRUMS-125",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.47796479499146816,
+          "startMs": 78130,
+          "endMs": 78131
+        },
+        {
+          "id": "DRUMS-126",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.3266035517785397,
+          "startMs": 78755,
+          "endMs": 78756
+        },
+        {
+          "id": "DRUMS-127",
+          "role": "DRUMS",
+          "kind": "ACCENT",
+          "strength": 0.31749188613319906,
+          "startMs": 79380,
+          "endMs": 79381
+        }
+      ]
+    },
+    "BASS": {
+      "role": "BASS",
+      "events": [
+        {
+          "id": "BASS-0",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 0,
+          "endMs": 1
+        },
+        {
+          "id": "BASS-1",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.5023934614464544,
+          "startMs": 605,
+          "endMs": 606
+        },
+        {
+          "id": "BASS-3",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 1875,
+          "endMs": 1876
+        },
+        {
+          "id": "BASS-4",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 2500,
+          "endMs": 2501
+        },
+        {
+          "id": "BASS-5",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.461696154287522,
+          "startMs": 3115,
+          "endMs": 3116
+        },
+        {
+          "id": "BASS-7",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 4375,
+          "endMs": 4376
+        },
+        {
+          "id": "BASS-8",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 5000,
+          "endMs": 5001
+        },
+        {
+          "id": "BASS-9",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.4411957609387293,
+          "startMs": 5605,
+          "endMs": 5606
+        },
+        {
+          "id": "BASS-11",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.9531736419761869,
+          "startMs": 6880,
+          "endMs": 6881
+        },
+        {
+          "id": "BASS-12",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 7500,
+          "endMs": 7501
+        },
+        {
+          "id": "BASS-13",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.47405788259337917,
+          "startMs": 8130,
+          "endMs": 8131
+        },
+        {
+          "id": "BASS-14",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 8750,
+          "endMs": 8751
+        },
+        {
+          "id": "BASS-15",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 9375,
+          "endMs": 9376
+        },
+        {
+          "id": "BASS-16",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 10000,
+          "endMs": 10001
+        },
+        {
+          "id": "BASS-17",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.28675963237586155,
+          "startMs": 10620,
+          "endMs": 10621
+        },
+        {
+          "id": "BASS-18",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.6071941404678676,
+          "startMs": 11250,
+          "endMs": 11251
+        },
+        {
+          "id": "BASS-19",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.3878770462114412,
+          "startMs": 11870,
+          "endMs": 11871
+        },
+        {
+          "id": "BASS-20",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 12495,
+          "endMs": 12496
+        },
+        {
+          "id": "BASS-21",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.886055094749505,
+          "startMs": 13120,
+          "endMs": 13121
+        },
+        {
+          "id": "BASS-22",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.5441418194584775,
+          "startMs": 13745,
+          "endMs": 13746
+        },
+        {
+          "id": "BASS-23",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.5234875317707893,
+          "startMs": 14370,
+          "endMs": 14371
+        },
+        {
+          "id": "BASS-24",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 14995,
+          "endMs": 14996
+        },
+        {
+          "id": "BASS-25",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.7046313402303623,
+          "startMs": 15620,
+          "endMs": 15621
+        },
+        {
+          "id": "BASS-26",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.6312666407159799,
+          "startMs": 16260,
+          "endMs": 16261
+        },
+        {
+          "id": "BASS-27",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.8238226678995397,
+          "startMs": 16870,
+          "endMs": 16871
+        },
+        {
+          "id": "BASS-28",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 17500,
+          "endMs": 17501
+        },
+        {
+          "id": "BASS-29",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.6771783727005922,
+          "startMs": 18120,
+          "endMs": 18121
+        },
+        {
+          "id": "BASS-30",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.5526195541256084,
+          "startMs": 18750,
+          "endMs": 18751
+        },
+        {
+          "id": "BASS-31",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.6825829590386624,
+          "startMs": 19350,
+          "endMs": 19351
+        },
+        {
+          "id": "BASS-32",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 19995,
+          "endMs": 19996
+        },
+        {
+          "id": "BASS-33",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.622374279409315,
+          "startMs": 20620,
+          "endMs": 20621
+        },
+        {
+          "id": "BASS-34",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 21195,
+          "endMs": 21196
+        },
+        {
+          "id": "BASS-35",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.5125956749211369,
+          "startMs": 21870,
+          "endMs": 21871
+        },
+        {
+          "id": "BASS-36",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 22500,
+          "endMs": 22501
+        },
+        {
+          "id": "BASS-37",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.47409313597361935,
+          "startMs": 23125,
+          "endMs": 23126
+        },
+        {
+          "id": "BASS-38",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.6028256558599288,
+          "startMs": 23760,
+          "endMs": 23761
+        },
+        {
+          "id": "BASS-39",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.6780890089445144,
+          "startMs": 24370,
+          "endMs": 24371
+        },
+        {
+          "id": "BASS-40",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 25000,
+          "endMs": 25001
+        },
+        {
+          "id": "BASS-41",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.7006334635581006,
+          "startMs": 25620,
+          "endMs": 25621
+        },
+        {
+          "id": "BASS-42",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 26250,
+          "endMs": 26251
+        },
+        {
+          "id": "BASS-43",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.34488249992684505,
+          "startMs": 26870,
+          "endMs": 26871
+        },
+        {
+          "id": "BASS-44",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 27500,
+          "endMs": 27501
+        },
+        {
+          "id": "BASS-45",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.5447445896178114,
+          "startMs": 28120,
+          "endMs": 28121
+        },
+        {
+          "id": "BASS-46",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.4931466185492915,
+          "startMs": 28750,
+          "endMs": 28751
+        },
+        {
+          "id": "BASS-47",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 29375,
+          "endMs": 29376
+        },
+        {
+          "id": "BASS-48",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.8002389606093736,
+          "startMs": 30000,
+          "endMs": 30001
+        },
+        {
+          "id": "BASS-52",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 32500,
+          "endMs": 32501
+        },
+        {
+          "id": "BASS-53",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.750022996370167,
+          "startMs": 33120,
+          "endMs": 33121
+        },
+        {
+          "id": "BASS-54",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.694205735181223,
+          "startMs": 33750,
+          "endMs": 33751
+        },
+        {
+          "id": "BASS-56",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.8246529594015205,
+          "startMs": 35000,
+          "endMs": 35001
+        },
+        {
+          "id": "BASS-57",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.6292252952761332,
+          "startMs": 35625,
+          "endMs": 35626
+        },
+        {
+          "id": "BASS-59",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.5322932925907965,
+          "startMs": 36875,
+          "endMs": 36876
+        },
+        {
+          "id": "BASS-60",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 37505,
+          "endMs": 37506
+        },
+        {
+          "id": "BASS-61",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.5649465240151957,
+          "startMs": 38125,
+          "endMs": 38126
+        },
+        {
+          "id": "BASS-63",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.8485323754457896,
+          "startMs": 39400,
+          "endMs": 39401
+        },
+        {
+          "id": "BASS-64",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 40000,
+          "endMs": 40001
+        },
+        {
+          "id": "BASS-65",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.381811044825729,
+          "startMs": 40625,
+          "endMs": 40626
+        },
+        {
+          "id": "BASS-68",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.9891520070179324,
+          "startMs": 42500,
+          "endMs": 42501
+        },
+        {
+          "id": "BASS-69",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.5420332780093204,
+          "startMs": 43120,
+          "endMs": 43121
+        },
+        {
+          "id": "BASS-70",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.6104433244316382,
+          "startMs": 43750,
+          "endMs": 43751
+        },
+        {
+          "id": "BASS-71",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.2665014302013598,
+          "startMs": 44375,
+          "endMs": 44376
+        },
+        {
+          "id": "BASS-72",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.29425572015013973,
+          "startMs": 44995,
+          "endMs": 44996
+        },
+        {
+          "id": "BASS-73",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.37215373996743933,
+          "startMs": 45625,
+          "endMs": 45626
+        },
+        {
+          "id": "BASS-75",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.30685779939865315,
+          "startMs": 46870,
+          "endMs": 46871
+        },
+        {
+          "id": "BASS-76",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 47510,
+          "endMs": 47511
+        },
+        {
+          "id": "BASS-77",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.7313667024898541,
+          "startMs": 48125,
+          "endMs": 48126
+        },
+        {
+          "id": "BASS-79",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.503488613205316,
+          "startMs": 49375,
+          "endMs": 49376
+        },
+        {
+          "id": "BASS-80",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 50000,
+          "endMs": 50001
+        },
+        {
+          "id": "BASS-81",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.9673966708560775,
+          "startMs": 50630,
+          "endMs": 50631
+        },
+        {
+          "id": "BASS-82",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.7491974896442102,
+          "startMs": 51240,
+          "endMs": 51241
+        },
+        {
+          "id": "BASS-83",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.7343228248216563,
+          "startMs": 51870,
+          "endMs": 51871
+        },
+        {
+          "id": "BASS-84",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.7541943440794997,
+          "startMs": 52495,
+          "endMs": 52496
+        },
+        {
+          "id": "BASS-85",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.5287442087675627,
+          "startMs": 53125,
+          "endMs": 53126
+        },
+        {
+          "id": "BASS-87",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 54430,
+          "endMs": 54431
+        },
+        {
+          "id": "BASS-88",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.9327137424405394,
+          "startMs": 54995,
+          "endMs": 54996
+        },
+        {
+          "id": "BASS-89",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.8051937354265654,
+          "startMs": 55635,
+          "endMs": 55636
+        },
+        {
+          "id": "BASS-90",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.27698502814677056,
+          "startMs": 56245,
+          "endMs": 56246
+        },
+        {
+          "id": "BASS-91",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.615752976440426,
+          "startMs": 56920,
+          "endMs": 56921
+        },
+        {
+          "id": "BASS-92",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 57500,
+          "endMs": 57501
+        },
+        {
+          "id": "BASS-93",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.7633768541394624,
+          "startMs": 58145,
+          "endMs": 58146
+        },
+        {
+          "id": "BASS-94",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.949059483745251,
+          "startMs": 58795,
+          "endMs": 58796
+        },
+        {
+          "id": "BASS-95",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 59375,
+          "endMs": 59376
+        },
+        {
+          "id": "BASS-96",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 60000,
+          "endMs": 60001
+        },
+        {
+          "id": "BASS-97",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.6917419362279982,
+          "startMs": 60625,
+          "endMs": 60626
+        },
+        {
+          "id": "BASS-99",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.27899768432051136,
+          "startMs": 61870,
+          "endMs": 61871
+        },
+        {
+          "id": "BASS-100",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 62500,
+          "endMs": 62501
+        },
+        {
+          "id": "BASS-101",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.763669565525843,
+          "startMs": 63120,
+          "endMs": 63121
+        },
+        {
+          "id": "BASS-102",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.531668984154387,
+          "startMs": 63745,
+          "endMs": 63746
+        },
+        {
+          "id": "BASS-104",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 65005,
+          "endMs": 65006
+        },
+        {
+          "id": "BASS-105",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.5446909804950614,
+          "startMs": 65625,
+          "endMs": 65626
+        },
+        {
+          "id": "BASS-106",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.2643128373678796,
+          "startMs": 66195,
+          "endMs": 66196
+        },
+        {
+          "id": "BASS-107",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.4092385052055723,
+          "startMs": 66875,
+          "endMs": 66876
+        },
+        {
+          "id": "BASS-108",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 67500,
+          "endMs": 67501
+        },
+        {
+          "id": "BASS-109",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.47705771290301446,
+          "startMs": 68125,
+          "endMs": 68126
+        },
+        {
+          "id": "BASS-111",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 69375,
+          "endMs": 69376
+        },
+        {
+          "id": "BASS-112",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 70005,
+          "endMs": 70006
+        },
+        {
+          "id": "BASS-116",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 72500,
+          "endMs": 72501
+        },
+        {
+          "id": "BASS-117",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.6656138810957335,
+          "startMs": 73120,
+          "endMs": 73121
+        },
+        {
+          "id": "BASS-118",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.6773625344328015,
+          "startMs": 73745,
+          "endMs": 73746
+        },
+        {
+          "id": "BASS-120",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.938073458746461,
+          "startMs": 75005,
+          "endMs": 75006
+        },
+        {
+          "id": "BASS-121",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.3242086737199502,
+          "startMs": 75625,
+          "endMs": 75626
+        },
+        {
+          "id": "BASS-123",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.6080374910775348,
+          "startMs": 76915,
+          "endMs": 76916
+        },
+        {
+          "id": "BASS-124",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.942466263380397,
+          "startMs": 77500,
+          "endMs": 77501
+        },
+        {
+          "id": "BASS-125",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.873719890940758,
+          "startMs": 78130,
+          "endMs": 78131
+        },
+        {
+          "id": "BASS-126",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.7955614779502151,
+          "startMs": 78755,
+          "endMs": 78756
+        },
+        {
+          "id": "BASS-127",
+          "role": "BASS",
+          "kind": "ACCENT",
+          "strength": 0.8304697958694555,
+          "startMs": 79380,
+          "endMs": 79381
+        }
+      ]
+    },
+    "RHYTHM_GUITAR": {
+      "role": "RHYTHM_GUITAR",
+      "events": [
+        {
+          "id": "RHYTHM_GUITAR-0",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 0,
+          "endMs": 1
+        },
+        {
+          "id": "RHYTHM_GUITAR-1",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.4549772940848733,
+          "startMs": 605,
+          "endMs": 606
+        },
+        {
+          "id": "RHYTHM_GUITAR-3",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 1875,
+          "endMs": 1876
+        },
+        {
+          "id": "RHYTHM_GUITAR-4",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 2500,
+          "endMs": 2501
+        },
+        {
+          "id": "RHYTHM_GUITAR-5",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.552823514233602,
+          "startMs": 3115,
+          "endMs": 3116
+        },
+        {
+          "id": "RHYTHM_GUITAR-7",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.9812575903967431,
+          "startMs": 4375,
+          "endMs": 4376
+        },
+        {
+          "id": "RHYTHM_GUITAR-8",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 5000,
+          "endMs": 5001
+        },
+        {
+          "id": "RHYTHM_GUITAR-9",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.5737193834689773,
+          "startMs": 5605,
+          "endMs": 5606
+        },
+        {
+          "id": "RHYTHM_GUITAR-10",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.37125452191826874,
+          "startMs": 6220,
+          "endMs": 6221
+        },
+        {
+          "id": "RHYTHM_GUITAR-11",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.8038665168461079,
+          "startMs": 6880,
+          "endMs": 6881
+        },
+        {
+          "id": "RHYTHM_GUITAR-12",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 7500,
+          "endMs": 7501
+        },
+        {
+          "id": "RHYTHM_GUITAR-13",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.4356387356693556,
+          "startMs": 8130,
+          "endMs": 8131
+        },
+        {
+          "id": "RHYTHM_GUITAR-14",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.824040291009027,
+          "startMs": 8750,
+          "endMs": 8751
+        },
+        {
+          "id": "RHYTHM_GUITAR-15",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.9950689166360879,
+          "startMs": 9375,
+          "endMs": 9376
+        },
+        {
+          "id": "RHYTHM_GUITAR-16",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.3911946197346625,
+          "startMs": 10000,
+          "endMs": 10001
+        },
+        {
+          "id": "RHYTHM_GUITAR-17",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 10620,
+          "endMs": 10621
+        },
+        {
+          "id": "RHYTHM_GUITAR-19",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 11870,
+          "endMs": 11871
+        },
+        {
+          "id": "RHYTHM_GUITAR-20",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.6335003898594019,
+          "startMs": 12495,
+          "endMs": 12496
+        },
+        {
+          "id": "RHYTHM_GUITAR-21",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 13120,
+          "endMs": 13121
+        },
+        {
+          "id": "RHYTHM_GUITAR-23",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 14370,
+          "endMs": 14371
+        },
+        {
+          "id": "RHYTHM_GUITAR-24",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.46397765749537817,
+          "startMs": 14995,
+          "endMs": 14996
+        },
+        {
+          "id": "RHYTHM_GUITAR-25",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 15620,
+          "endMs": 15621
+        },
+        {
+          "id": "RHYTHM_GUITAR-27",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 16870,
+          "endMs": 16871
+        },
+        {
+          "id": "RHYTHM_GUITAR-28",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.370858742516599,
+          "startMs": 17500,
+          "endMs": 17501
+        },
+        {
+          "id": "RHYTHM_GUITAR-29",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 18120,
+          "endMs": 18121
+        },
+        {
+          "id": "RHYTHM_GUITAR-31",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.7688628239642912,
+          "startMs": 19350,
+          "endMs": 19351
+        },
+        {
+          "id": "RHYTHM_GUITAR-32",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.570722557146519,
+          "startMs": 19995,
+          "endMs": 19996
+        },
+        {
+          "id": "RHYTHM_GUITAR-33",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 20620,
+          "endMs": 20621
+        },
+        {
+          "id": "RHYTHM_GUITAR-35",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 21870,
+          "endMs": 21871
+        },
+        {
+          "id": "RHYTHM_GUITAR-37",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 23125,
+          "endMs": 23126
+        },
+        {
+          "id": "RHYTHM_GUITAR-39",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 24370,
+          "endMs": 24371
+        },
+        {
+          "id": "RHYTHM_GUITAR-40",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.5529197044371396,
+          "startMs": 25000,
+          "endMs": 25001
+        },
+        {
+          "id": "RHYTHM_GUITAR-41",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 25620,
+          "endMs": 25621
+        },
+        {
+          "id": "RHYTHM_GUITAR-43",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 26870,
+          "endMs": 26871
+        },
+        {
+          "id": "RHYTHM_GUITAR-44",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.36092684660057456,
+          "startMs": 27500,
+          "endMs": 27501
+        },
+        {
+          "id": "RHYTHM_GUITAR-45",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 28120,
+          "endMs": 28121
+        },
+        {
+          "id": "RHYTHM_GUITAR-47",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.5579574749703966,
+          "startMs": 29375,
+          "endMs": 29376
+        },
+        {
+          "id": "RHYTHM_GUITAR-48",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.9762326538683986,
+          "startMs": 30000,
+          "endMs": 30001
+        },
+        {
+          "id": "RHYTHM_GUITAR-49",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 30625,
+          "endMs": 30626
+        },
+        {
+          "id": "RHYTHM_GUITAR-50",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.36700278883448284,
+          "startMs": 31260,
+          "endMs": 31261
+        },
+        {
+          "id": "RHYTHM_GUITAR-51",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 31875,
+          "endMs": 31876
+        },
+        {
+          "id": "RHYTHM_GUITAR-52",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 32500,
+          "endMs": 32501
+        },
+        {
+          "id": "RHYTHM_GUITAR-53",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 33120,
+          "endMs": 33121
+        },
+        {
+          "id": "RHYTHM_GUITAR-54",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.8661490668361528,
+          "startMs": 33750,
+          "endMs": 33751
+        },
+        {
+          "id": "RHYTHM_GUITAR-55",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 34375,
+          "endMs": 34376
+        },
+        {
+          "id": "RHYTHM_GUITAR-56",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 35000,
+          "endMs": 35001
+        },
+        {
+          "id": "RHYTHM_GUITAR-57",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 35625,
+          "endMs": 35626
+        },
+        {
+          "id": "RHYTHM_GUITAR-59",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 36875,
+          "endMs": 36876
+        },
+        {
+          "id": "RHYTHM_GUITAR-60",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 37505,
+          "endMs": 37506
+        },
+        {
+          "id": "RHYTHM_GUITAR-61",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 38125,
+          "endMs": 38126
+        },
+        {
+          "id": "RHYTHM_GUITAR-63",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.7121309355631731,
+          "startMs": 39400,
+          "endMs": 39401
+        },
+        {
+          "id": "RHYTHM_GUITAR-64",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 40000,
+          "endMs": 40001
+        },
+        {
+          "id": "RHYTHM_GUITAR-65",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 40625,
+          "endMs": 40626
+        },
+        {
+          "id": "RHYTHM_GUITAR-67",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 41875,
+          "endMs": 41876
+        },
+        {
+          "id": "RHYTHM_GUITAR-68",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 42500,
+          "endMs": 42501
+        },
+        {
+          "id": "RHYTHM_GUITAR-69",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 43120,
+          "endMs": 43121
+        },
+        {
+          "id": "RHYTHM_GUITAR-70",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.6703796200390176,
+          "startMs": 43750,
+          "endMs": 43751
+        },
+        {
+          "id": "RHYTHM_GUITAR-71",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 44375,
+          "endMs": 44376
+        },
+        {
+          "id": "RHYTHM_GUITAR-72",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 44995,
+          "endMs": 44996
+        },
+        {
+          "id": "RHYTHM_GUITAR-73",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 45625,
+          "endMs": 45626
+        },
+        {
+          "id": "RHYTHM_GUITAR-74",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.36776971025688887,
+          "startMs": 46260,
+          "endMs": 46261
+        },
+        {
+          "id": "RHYTHM_GUITAR-75",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 46870,
+          "endMs": 46871
+        },
+        {
+          "id": "RHYTHM_GUITAR-76",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 47510,
+          "endMs": 47511
+        },
+        {
+          "id": "RHYTHM_GUITAR-77",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 48125,
+          "endMs": 48126
+        },
+        {
+          "id": "RHYTHM_GUITAR-78",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.3564307160166287,
+          "startMs": 48780,
+          "endMs": 48781
+        },
+        {
+          "id": "RHYTHM_GUITAR-79",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 49375,
+          "endMs": 49376
+        },
+        {
+          "id": "RHYTHM_GUITAR-80",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 50000,
+          "endMs": 50001
+        },
+        {
+          "id": "RHYTHM_GUITAR-81",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.6805964738780916,
+          "startMs": 50630,
+          "endMs": 50631
+        },
+        {
+          "id": "RHYTHM_GUITAR-82",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 51240,
+          "endMs": 51241
+        },
+        {
+          "id": "RHYTHM_GUITAR-83",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.6770967542920374,
+          "startMs": 51870,
+          "endMs": 51871
+        },
+        {
+          "id": "RHYTHM_GUITAR-84",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.9075047288956775,
+          "startMs": 52495,
+          "endMs": 52496
+        },
+        {
+          "id": "RHYTHM_GUITAR-85",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 53125,
+          "endMs": 53126
+        },
+        {
+          "id": "RHYTHM_GUITAR-86",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 53750,
+          "endMs": 53751
+        },
+        {
+          "id": "RHYTHM_GUITAR-88",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.9030887354239823,
+          "startMs": 54995,
+          "endMs": 54996
+        },
+        {
+          "id": "RHYTHM_GUITAR-89",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.537283981784318,
+          "startMs": 55635,
+          "endMs": 55636
+        },
+        {
+          "id": "RHYTHM_GUITAR-90",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 56245,
+          "endMs": 56246
+        },
+        {
+          "id": "RHYTHM_GUITAR-91",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.4520207986969138,
+          "startMs": 56920,
+          "endMs": 56921
+        },
+        {
+          "id": "RHYTHM_GUITAR-92",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.9288184374466195,
+          "startMs": 57500,
+          "endMs": 57501
+        },
+        {
+          "id": "RHYTHM_GUITAR-93",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.46400443947940917,
+          "startMs": 58145,
+          "endMs": 58146
+        },
+        {
+          "id": "RHYTHM_GUITAR-94",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.6909435802029723,
+          "startMs": 58795,
+          "endMs": 58796
+        },
+        {
+          "id": "RHYTHM_GUITAR-95",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 59375,
+          "endMs": 59376
+        },
+        {
+          "id": "RHYTHM_GUITAR-96",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 60000,
+          "endMs": 60001
+        },
+        {
+          "id": "RHYTHM_GUITAR-97",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 60625,
+          "endMs": 60626
+        },
+        {
+          "id": "RHYTHM_GUITAR-99",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 61870,
+          "endMs": 61871
+        },
+        {
+          "id": "RHYTHM_GUITAR-100",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 62500,
+          "endMs": 62501
+        },
+        {
+          "id": "RHYTHM_GUITAR-101",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 63120,
+          "endMs": 63121
+        },
+        {
+          "id": "RHYTHM_GUITAR-102",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 63745,
+          "endMs": 63746
+        },
+        {
+          "id": "RHYTHM_GUITAR-103",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 64375,
+          "endMs": 64376
+        },
+        {
+          "id": "RHYTHM_GUITAR-104",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 65005,
+          "endMs": 65006
+        },
+        {
+          "id": "RHYTHM_GUITAR-105",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 65625,
+          "endMs": 65626
+        },
+        {
+          "id": "RHYTHM_GUITAR-107",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 66875,
+          "endMs": 66876
+        },
+        {
+          "id": "RHYTHM_GUITAR-108",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 67500,
+          "endMs": 67501
+        },
+        {
+          "id": "RHYTHM_GUITAR-109",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 68125,
+          "endMs": 68126
+        },
+        {
+          "id": "RHYTHM_GUITAR-110",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.6871411936566323,
+          "startMs": 68765,
+          "endMs": 68766
+        },
+        {
+          "id": "RHYTHM_GUITAR-111",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 69375,
+          "endMs": 69376
+        },
+        {
+          "id": "RHYTHM_GUITAR-112",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 70005,
+          "endMs": 70006
+        },
+        {
+          "id": "RHYTHM_GUITAR-113",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 70625,
+          "endMs": 70626
+        },
+        {
+          "id": "RHYTHM_GUITAR-114",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.39447550605249887,
+          "startMs": 71265,
+          "endMs": 71266
+        },
+        {
+          "id": "RHYTHM_GUITAR-115",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 71870,
+          "endMs": 71871
+        },
+        {
+          "id": "RHYTHM_GUITAR-116",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 72500,
+          "endMs": 72501
+        },
+        {
+          "id": "RHYTHM_GUITAR-117",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 73120,
+          "endMs": 73121
+        },
+        {
+          "id": "RHYTHM_GUITAR-118",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 73745,
+          "endMs": 73746
+        },
+        {
+          "id": "RHYTHM_GUITAR-119",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 74355,
+          "endMs": 74356
+        },
+        {
+          "id": "RHYTHM_GUITAR-120",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 75005,
+          "endMs": 75006
+        },
+        {
+          "id": "RHYTHM_GUITAR-121",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 75625,
+          "endMs": 75626
+        },
+        {
+          "id": "RHYTHM_GUITAR-123",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 1,
+          "startMs": 76915,
+          "endMs": 76916
+        },
+        {
+          "id": "RHYTHM_GUITAR-124",
+          "role": "RHYTHM_GUITAR",
+          "kind": "ACCENT",
+          "strength": 0.9787464733656862,
+          "startMs": 77500,
+          "endMs": 77501
+        }
+      ]
+    },
+    "LEAD_KEYS": {
+      "role": "LEAD_KEYS",
+      "events": []
+    },
+    "VOCALS": {
+      "role": "VOCALS",
+      "events": []
+    }
+  },
+  "alignments": [
+    {
+      "id": "lock-0",
+      "eventIds": [
+        "DRUMS-0",
+        "BASS-0",
+        "RHYTHM_GUITAR-0"
+      ],
+      "startMs": 0,
+      "endMs": 1
+    },
+    {
+      "id": "lock-3",
+      "eventIds": [
+        "DRUMS-3",
+        "BASS-3",
+        "RHYTHM_GUITAR-3"
+      ],
+      "startMs": 1875,
+      "endMs": 1876
+    },
+    {
+      "id": "lock-4",
+      "eventIds": [
+        "DRUMS-4",
+        "BASS-4",
+        "RHYTHM_GUITAR-4"
+      ],
+      "startMs": 2500,
+      "endMs": 2501
+    },
+    {
+      "id": "lock-7",
+      "eventIds": [
+        "DRUMS-7",
+        "BASS-7",
+        "RHYTHM_GUITAR-7"
+      ],
+      "startMs": 4375,
+      "endMs": 4376
+    },
+    {
+      "id": "lock-8",
+      "eventIds": [
+        "DRUMS-8",
+        "BASS-8",
+        "RHYTHM_GUITAR-8"
+      ],
+      "startMs": 5000,
+      "endMs": 5001
+    },
+    {
+      "id": "lock-11",
+      "eventIds": [
+        "DRUMS-11",
+        "BASS-11",
+        "RHYTHM_GUITAR-11"
+      ],
+      "startMs": 6880,
+      "endMs": 6881
+    },
+    {
+      "id": "lock-12",
+      "eventIds": [
+        "DRUMS-12",
+        "BASS-12",
+        "RHYTHM_GUITAR-12"
+      ],
+      "startMs": 7500,
+      "endMs": 7501
+    },
+    {
+      "id": "lock-14",
+      "eventIds": [
+        "DRUMS-14",
+        "BASS-14",
+        "RHYTHM_GUITAR-14"
+      ],
+      "startMs": 8750,
+      "endMs": 8751
+    },
+    {
+      "id": "lock-15",
+      "eventIds": [
+        "DRUMS-15",
+        "BASS-15",
+        "RHYTHM_GUITAR-15"
+      ],
+      "startMs": 9375,
+      "endMs": 9376
+    },
+    {
+      "id": "lock-16",
+      "eventIds": [
+        "DRUMS-16",
+        "BASS-16",
+        "RHYTHM_GUITAR-16"
+      ],
+      "startMs": 10000,
+      "endMs": 10001
+    },
+    {
+      "id": "lock-17",
+      "eventIds": [
+        "DRUMS-17",
+        "BASS-17",
+        "RHYTHM_GUITAR-17"
+      ],
+      "startMs": 10620,
+      "endMs": 10621
+    },
+    {
+      "id": "lock-19",
+      "eventIds": [
+        "DRUMS-19",
+        "BASS-19",
+        "RHYTHM_GUITAR-19"
+      ],
+      "startMs": 11870,
+      "endMs": 11871
+    },
+    {
+      "id": "lock-20",
+      "eventIds": [
+        "DRUMS-20",
+        "BASS-20",
+        "RHYTHM_GUITAR-20"
+      ],
+      "startMs": 12495,
+      "endMs": 12496
+    },
+    {
+      "id": "lock-21",
+      "eventIds": [
+        "DRUMS-21",
+        "BASS-21",
+        "RHYTHM_GUITAR-21"
+      ],
+      "startMs": 13120,
+      "endMs": 13121
+    },
+    {
+      "id": "lock-23",
+      "eventIds": [
+        "DRUMS-23",
+        "BASS-23",
+        "RHYTHM_GUITAR-23"
+      ],
+      "startMs": 14370,
+      "endMs": 14371
+    },
+    {
+      "id": "lock-24",
+      "eventIds": [
+        "DRUMS-24",
+        "BASS-24",
+        "RHYTHM_GUITAR-24"
+      ],
+      "startMs": 14995,
+      "endMs": 14996
+    },
+    {
+      "id": "lock-25",
+      "eventIds": [
+        "DRUMS-25",
+        "BASS-25",
+        "RHYTHM_GUITAR-25"
+      ],
+      "startMs": 15620,
+      "endMs": 15621
+    },
+    {
+      "id": "lock-27",
+      "eventIds": [
+        "DRUMS-27",
+        "BASS-27",
+        "RHYTHM_GUITAR-27"
+      ],
+      "startMs": 16870,
+      "endMs": 16871
+    },
+    {
+      "id": "lock-28",
+      "eventIds": [
+        "DRUMS-28",
+        "BASS-28",
+        "RHYTHM_GUITAR-28"
+      ],
+      "startMs": 17500,
+      "endMs": 17501
+    },
+    {
+      "id": "lock-29",
+      "eventIds": [
+        "DRUMS-29",
+        "BASS-29",
+        "RHYTHM_GUITAR-29"
+      ],
+      "startMs": 18120,
+      "endMs": 18121
+    },
+    {
+      "id": "lock-31",
+      "eventIds": [
+        "DRUMS-31",
+        "BASS-31",
+        "RHYTHM_GUITAR-31"
+      ],
+      "startMs": 19350,
+      "endMs": 19351
+    },
+    {
+      "id": "lock-32",
+      "eventIds": [
+        "DRUMS-32",
+        "BASS-32",
+        "RHYTHM_GUITAR-32"
+      ],
+      "startMs": 19995,
+      "endMs": 19996
+    },
+    {
+      "id": "lock-33",
+      "eventIds": [
+        "DRUMS-33",
+        "BASS-33",
+        "RHYTHM_GUITAR-33"
+      ],
+      "startMs": 20620,
+      "endMs": 20621
+    },
+    {
+      "id": "lock-35",
+      "eventIds": [
+        "DRUMS-35",
+        "BASS-35",
+        "RHYTHM_GUITAR-35"
+      ],
+      "startMs": 21870,
+      "endMs": 21871
+    },
+    {
+      "id": "lock-37",
+      "eventIds": [
+        "DRUMS-37",
+        "BASS-37",
+        "RHYTHM_GUITAR-37"
+      ],
+      "startMs": 23125,
+      "endMs": 23126
+    },
+    {
+      "id": "lock-39",
+      "eventIds": [
+        "DRUMS-39",
+        "BASS-39",
+        "RHYTHM_GUITAR-39"
+      ],
+      "startMs": 24370,
+      "endMs": 24371
+    },
+    {
+      "id": "lock-40",
+      "eventIds": [
+        "DRUMS-40",
+        "BASS-40",
+        "RHYTHM_GUITAR-40"
+      ],
+      "startMs": 25000,
+      "endMs": 25001
+    },
+    {
+      "id": "lock-41",
+      "eventIds": [
+        "DRUMS-41",
+        "BASS-41",
+        "RHYTHM_GUITAR-41"
+      ],
+      "startMs": 25620,
+      "endMs": 25621
+    },
+    {
+      "id": "lock-43",
+      "eventIds": [
+        "DRUMS-43",
+        "BASS-43",
+        "RHYTHM_GUITAR-43"
+      ],
+      "startMs": 26870,
+      "endMs": 26871
+    },
+    {
+      "id": "lock-44",
+      "eventIds": [
+        "DRUMS-44",
+        "BASS-44",
+        "RHYTHM_GUITAR-44"
+      ],
+      "startMs": 27500,
+      "endMs": 27501
+    },
+    {
+      "id": "lock-45",
+      "eventIds": [
+        "DRUMS-45",
+        "BASS-45",
+        "RHYTHM_GUITAR-45"
+      ],
+      "startMs": 28120,
+      "endMs": 28121
+    },
+    {
+      "id": "lock-47",
+      "eventIds": [
+        "DRUMS-47",
+        "BASS-47",
+        "RHYTHM_GUITAR-47"
+      ],
+      "startMs": 29375,
+      "endMs": 29376
+    },
+    {
+      "id": "lock-48",
+      "eventIds": [
+        "DRUMS-48",
+        "BASS-48",
+        "RHYTHM_GUITAR-48"
+      ],
+      "startMs": 30000,
+      "endMs": 30001
+    },
+    {
+      "id": "lock-52",
+      "eventIds": [
+        "DRUMS-52",
+        "BASS-52",
+        "RHYTHM_GUITAR-52"
+      ],
+      "startMs": 32500,
+      "endMs": 32501
+    },
+    {
+      "id": "lock-53",
+      "eventIds": [
+        "DRUMS-53",
+        "BASS-53",
+        "RHYTHM_GUITAR-53"
+      ],
+      "startMs": 33120,
+      "endMs": 33121
+    },
+    {
+      "id": "lock-54",
+      "eventIds": [
+        "DRUMS-54",
+        "BASS-54",
+        "RHYTHM_GUITAR-54"
+      ],
+      "startMs": 33750,
+      "endMs": 33751
+    },
+    {
+      "id": "lock-56",
+      "eventIds": [
+        "DRUMS-56",
+        "BASS-56",
+        "RHYTHM_GUITAR-56"
+      ],
+      "startMs": 35000,
+      "endMs": 35001
+    },
+    {
+      "id": "lock-57",
+      "eventIds": [
+        "DRUMS-57",
+        "BASS-57",
+        "RHYTHM_GUITAR-57"
+      ],
+      "startMs": 35625,
+      "endMs": 35626
+    },
+    {
+      "id": "lock-59",
+      "eventIds": [
+        "DRUMS-59",
+        "BASS-59",
+        "RHYTHM_GUITAR-59"
+      ],
+      "startMs": 36875,
+      "endMs": 36876
+    },
+    {
+      "id": "lock-60",
+      "eventIds": [
+        "DRUMS-60",
+        "BASS-60",
+        "RHYTHM_GUITAR-60"
+      ],
+      "startMs": 37505,
+      "endMs": 37506
+    },
+    {
+      "id": "lock-61",
+      "eventIds": [
+        "DRUMS-61",
+        "BASS-61",
+        "RHYTHM_GUITAR-61"
+      ],
+      "startMs": 38125,
+      "endMs": 38126
+    },
+    {
+      "id": "lock-63",
+      "eventIds": [
+        "DRUMS-63",
+        "BASS-63",
+        "RHYTHM_GUITAR-63"
+      ],
+      "startMs": 39400,
+      "endMs": 39401
+    },
+    {
+      "id": "lock-64",
+      "eventIds": [
+        "DRUMS-64",
+        "BASS-64",
+        "RHYTHM_GUITAR-64"
+      ],
+      "startMs": 40000,
+      "endMs": 40001
+    },
+    {
+      "id": "lock-65",
+      "eventIds": [
+        "DRUMS-65",
+        "BASS-65",
+        "RHYTHM_GUITAR-65"
+      ],
+      "startMs": 40625,
+      "endMs": 40626
+    },
+    {
+      "id": "lock-68",
+      "eventIds": [
+        "DRUMS-68",
+        "BASS-68",
+        "RHYTHM_GUITAR-68"
+      ],
+      "startMs": 42500,
+      "endMs": 42501
+    },
+    {
+      "id": "lock-69",
+      "eventIds": [
+        "DRUMS-69",
+        "BASS-69",
+        "RHYTHM_GUITAR-69"
+      ],
+      "startMs": 43120,
+      "endMs": 43121
+    },
+    {
+      "id": "lock-70",
+      "eventIds": [
+        "DRUMS-70",
+        "BASS-70",
+        "RHYTHM_GUITAR-70"
+      ],
+      "startMs": 43750,
+      "endMs": 43751
+    },
+    {
+      "id": "lock-71",
+      "eventIds": [
+        "DRUMS-71",
+        "BASS-71",
+        "RHYTHM_GUITAR-71"
+      ],
+      "startMs": 44375,
+      "endMs": 44376
+    },
+    {
+      "id": "lock-72",
+      "eventIds": [
+        "DRUMS-72",
+        "BASS-72",
+        "RHYTHM_GUITAR-72"
+      ],
+      "startMs": 44995,
+      "endMs": 44996
+    },
+    {
+      "id": "lock-73",
+      "eventIds": [
+        "DRUMS-73",
+        "BASS-73",
+        "RHYTHM_GUITAR-73"
+      ],
+      "startMs": 45625,
+      "endMs": 45626
+    },
+    {
+      "id": "lock-75",
+      "eventIds": [
+        "DRUMS-75",
+        "BASS-75",
+        "RHYTHM_GUITAR-75"
+      ],
+      "startMs": 46870,
+      "endMs": 46871
+    },
+    {
+      "id": "lock-76",
+      "eventIds": [
+        "DRUMS-76",
+        "BASS-76",
+        "RHYTHM_GUITAR-76"
+      ],
+      "startMs": 47510,
+      "endMs": 47511
+    },
+    {
+      "id": "lock-77",
+      "eventIds": [
+        "DRUMS-77",
+        "BASS-77",
+        "RHYTHM_GUITAR-77"
+      ],
+      "startMs": 48125,
+      "endMs": 48126
+    },
+    {
+      "id": "lock-79",
+      "eventIds": [
+        "DRUMS-79",
+        "BASS-79",
+        "RHYTHM_GUITAR-79"
+      ],
+      "startMs": 49375,
+      "endMs": 49376
+    },
+    {
+      "id": "lock-80",
+      "eventIds": [
+        "DRUMS-80",
+        "BASS-80",
+        "RHYTHM_GUITAR-80"
+      ],
+      "startMs": 50000,
+      "endMs": 50001
+    },
+    {
+      "id": "lock-81",
+      "eventIds": [
+        "DRUMS-81",
+        "BASS-81",
+        "RHYTHM_GUITAR-81"
+      ],
+      "startMs": 50630,
+      "endMs": 50631
+    },
+    {
+      "id": "lock-82",
+      "eventIds": [
+        "DRUMS-82",
+        "BASS-82",
+        "RHYTHM_GUITAR-82"
+      ],
+      "startMs": 51240,
+      "endMs": 51241
+    },
+    {
+      "id": "lock-84",
+      "eventIds": [
+        "DRUMS-84",
+        "BASS-84",
+        "RHYTHM_GUITAR-84"
+      ],
+      "startMs": 52495,
+      "endMs": 52496
+    },
+    {
+      "id": "lock-85",
+      "eventIds": [
+        "DRUMS-85",
+        "BASS-85",
+        "RHYTHM_GUITAR-85"
+      ],
+      "startMs": 53125,
+      "endMs": 53126
+    },
+    {
+      "id": "lock-88",
+      "eventIds": [
+        "DRUMS-88",
+        "BASS-88",
+        "RHYTHM_GUITAR-88"
+      ],
+      "startMs": 54995,
+      "endMs": 54996
+    },
+    {
+      "id": "lock-90",
+      "eventIds": [
+        "DRUMS-90",
+        "BASS-90",
+        "RHYTHM_GUITAR-90"
+      ],
+      "startMs": 56245,
+      "endMs": 56246
+    },
+    {
+      "id": "lock-92",
+      "eventIds": [
+        "DRUMS-92",
+        "BASS-92",
+        "RHYTHM_GUITAR-92"
+      ],
+      "startMs": 57500,
+      "endMs": 57501
+    },
+    {
+      "id": "lock-94",
+      "eventIds": [
+        "DRUMS-94",
+        "BASS-94",
+        "RHYTHM_GUITAR-94"
+      ],
+      "startMs": 58795,
+      "endMs": 58796
+    },
+    {
+      "id": "lock-95",
+      "eventIds": [
+        "DRUMS-95",
+        "BASS-95",
+        "RHYTHM_GUITAR-95"
+      ],
+      "startMs": 59375,
+      "endMs": 59376
+    },
+    {
+      "id": "lock-96",
+      "eventIds": [
+        "DRUMS-96",
+        "BASS-96",
+        "RHYTHM_GUITAR-96"
+      ],
+      "startMs": 60000,
+      "endMs": 60001
+    },
+    {
+      "id": "lock-97",
+      "eventIds": [
+        "DRUMS-97",
+        "BASS-97",
+        "RHYTHM_GUITAR-97"
+      ],
+      "startMs": 60625,
+      "endMs": 60626
+    },
+    {
+      "id": "lock-99",
+      "eventIds": [
+        "DRUMS-99",
+        "BASS-99",
+        "RHYTHM_GUITAR-99"
+      ],
+      "startMs": 61870,
+      "endMs": 61871
+    },
+    {
+      "id": "lock-100",
+      "eventIds": [
+        "DRUMS-100",
+        "BASS-100",
+        "RHYTHM_GUITAR-100"
+      ],
+      "startMs": 62500,
+      "endMs": 62501
+    },
+    {
+      "id": "lock-101",
+      "eventIds": [
+        "DRUMS-101",
+        "BASS-101",
+        "RHYTHM_GUITAR-101"
+      ],
+      "startMs": 63120,
+      "endMs": 63121
+    },
+    {
+      "id": "lock-102",
+      "eventIds": [
+        "DRUMS-102",
+        "BASS-102",
+        "RHYTHM_GUITAR-102"
+      ],
+      "startMs": 63745,
+      "endMs": 63746
+    },
+    {
+      "id": "lock-104",
+      "eventIds": [
+        "DRUMS-104",
+        "BASS-104",
+        "RHYTHM_GUITAR-104"
+      ],
+      "startMs": 65005,
+      "endMs": 65006
+    },
+    {
+      "id": "lock-105",
+      "eventIds": [
+        "DRUMS-105",
+        "BASS-105",
+        "RHYTHM_GUITAR-105"
+      ],
+      "startMs": 65625,
+      "endMs": 65626
+    },
+    {
+      "id": "lock-107",
+      "eventIds": [
+        "DRUMS-107",
+        "BASS-107",
+        "RHYTHM_GUITAR-107"
+      ],
+      "startMs": 66875,
+      "endMs": 66876
+    },
+    {
+      "id": "lock-108",
+      "eventIds": [
+        "DRUMS-108",
+        "BASS-108",
+        "RHYTHM_GUITAR-108"
+      ],
+      "startMs": 67500,
+      "endMs": 67501
+    },
+    {
+      "id": "lock-109",
+      "eventIds": [
+        "DRUMS-109",
+        "BASS-109",
+        "RHYTHM_GUITAR-109"
+      ],
+      "startMs": 68125,
+      "endMs": 68126
+    },
+    {
+      "id": "lock-111",
+      "eventIds": [
+        "DRUMS-111",
+        "BASS-111",
+        "RHYTHM_GUITAR-111"
+      ],
+      "startMs": 69375,
+      "endMs": 69376
+    },
+    {
+      "id": "lock-112",
+      "eventIds": [
+        "DRUMS-112",
+        "BASS-112",
+        "RHYTHM_GUITAR-112"
+      ],
+      "startMs": 70005,
+      "endMs": 70006
+    },
+    {
+      "id": "lock-116",
+      "eventIds": [
+        "DRUMS-116",
+        "BASS-116",
+        "RHYTHM_GUITAR-116"
+      ],
+      "startMs": 72500,
+      "endMs": 72501
+    },
+    {
+      "id": "lock-117",
+      "eventIds": [
+        "DRUMS-117",
+        "BASS-117",
+        "RHYTHM_GUITAR-117"
+      ],
+      "startMs": 73120,
+      "endMs": 73121
+    },
+    {
+      "id": "lock-118",
+      "eventIds": [
+        "DRUMS-118",
+        "BASS-118",
+        "RHYTHM_GUITAR-118"
+      ],
+      "startMs": 73745,
+      "endMs": 73746
+    },
+    {
+      "id": "lock-120",
+      "eventIds": [
+        "DRUMS-120",
+        "BASS-120",
+        "RHYTHM_GUITAR-120"
+      ],
+      "startMs": 75005,
+      "endMs": 75006
+    },
+    {
+      "id": "lock-121",
+      "eventIds": [
+        "DRUMS-121",
+        "BASS-121",
+        "RHYTHM_GUITAR-121"
+      ],
+      "startMs": 75625,
+      "endMs": 75626
+    },
+    {
+      "id": "lock-123",
+      "eventIds": [
+        "DRUMS-123",
+        "BASS-123",
+        "RHYTHM_GUITAR-123"
+      ],
+      "startMs": 76915,
+      "endMs": 76916
+    },
+    {
+      "id": "lock-124",
+      "eventIds": [
+        "DRUMS-124",
+        "BASS-124",
+        "RHYTHM_GUITAR-124"
+      ],
+      "startMs": 77500,
+      "endMs": 77501
+    }
+  ]
+}

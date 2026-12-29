@@ -1,0 +1,263 @@
+import {installGarage} from './garage.js';
+import {installBackstage} from './backstage.js';
+import {beginGig,gigs} from '../sim/visitors.js';
+import {createWorld} from '../sim/world.js';
+import {createRatHoleEncounter} from '../sim/encounters.js';
+import {createPickup} from '../sim/pickups.js';
+import {installSaves} from './saves.js';
+import {beginGlam} from '../sim/glam.js';
+import {resume,profile} from '../sim/profile.js';
+import type {EncounterState} from '../sim/encounters.js';
+import {loadout,practiceDrummer} from '../sim/roster.js';
+import {soundcheck} from '../music/soundcheck.js';
+import {enterClub,encore} from '../sim/club.js';
+import {mountShowStyle} from './showStyle.js';
+import { asset } from '../platform/asset.js';
+import { isGameplayInputBlocked } from '../platform/mobileShell.js';
+import type {WorldState} from '../sim/world.js';
+import type {installRehearsal} from '../music/rehearsal.js';
+import {AttackTokenPool} from '../sim/tokens.js';
+
+const lines={
+ sable:'Sable / Hold that line. I’ll bring the noise.',
+ iris:'Iris / Seven, seven, two. Hear it, Polly?',
+ vix:"Vix / I’ll hold the lane. You hit him twice!",
+ finn:"Finn / When I call, you bring the hammer!",
+ rook:"Rook / Two kicks, Polly! Make ’em count!",
+ intro:"Polly   /   You ready, Jax? Let's wake the neighbors!",
+ count:"Jax   /   Count me in, Polly!",
+ check:"Polly   /   That's my kind of sound check.",
+ crowd:"Polly   /   Okay, who ordered the whole band?",
+ cover:"Jax   /   I've got the second one!",
+ hit:"Jax   /   Hit ’em!",
+ win:"Polly   /   We still getting paid for this?",
+ retry:"Jax   /   Come on, girl. One more round!"
+};
+type Line=keyof typeof lines;
+export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal>,encounter:EncounterState){
+  let active=false,duo=true,voices=true,startedMusic=true,ended=false;
+  let uses=0,stage='OPENING',serial=0;
+  const style=mountShowStyle();
+  const title=document.createElement('section');
+  title.id='title';
+  title.setAttribute('aria-label','Polly Grunge Rocker');
+  title.innerHTML=`<div id="poster"><div id="tour"><button id="city" style="background:#b51e5d;color:white">GLAM CITY</button><button id="openBay">GARAGE</button><button id="backstage" hidden>BACKSTAGE</button><button id="continue" hidden>CONTINUE</button><button id="book">TOUR BOOK</button></div><div id="menu">
+    <button id="start">PLAY RAT HOLE <span>▶</span></button>
+    <button id="mode">◆ STORY  /  POLLY + JAX</button>
+    <div><button id="talk">VOICES ON</button><button id="music">MUSIC ON</button></div>
+    <div><button id="help">HOW TO PLAY</button><button id="listen" style="color:#ffcc65">SOUNDCHECK</button></div>
+    <div><button id="club">SKIP TO CLUB</button><button id="encore" style="color:#79ffda">ENCORE ▶</button></div>
+  </div>
+  <div id="guide" hidden>
+    <h2>THE RAT HOLE</h2>
+    <p>Move with WASD, arrows or the pad. Line up with their boots. Hold Shift or Run to sprint.</p>
+    <p><b>J · Light</b> Tap three times for jab, cross, kick. <b>K · Heavy</b> Swing 0.30s before impact. <b>L · Use</b> Grab or drop a weapon.</p>
+    <p>The bar above Polly fills until she's ready. Tap during the gold window to queue a hit. J and K count down to the next on-beat press. Tap at NOW for timing credit. You can still hit offbeat.</p>
+    <p><b>Story</b> Win club fights to recruit Dex, Vix and Finn. Land two lights for a riff or a heavy on CALL for a shield. Tour Book exports progress. Solo and Encore are practice.</p>
+    <p><b>Soundcheck</b> picks your Encore drummer. Jax stuns a second rival. Rook fires two interrupts. Audio controls only change the music.</p>
+    <button id="back">BACK</button>
+  </div></div>`;
+  document.body.append(title);
+  title.querySelector<HTMLElement>('#poster')!.style.backgroundImage='url("'+asset('assets/title.png')+'")';
+  const btn=(id:string)=>title.querySelector<HTMLButtonElement>('#'+id)!;
+  const caption=document.createElement('div');caption.id='caption';caption.hidden=true;
+  document.body.append(caption);
+  const voice=document.createElement('audio');
+  voice.preload='auto';
+  const voiceButton=document.createElement('button');
+  voiceButton.textContent='VOX ON'; voiceButton.title='Toggle dialogue';
+  document.querySelector('#deck a')?.before(voiceButton);
+  const guide=title.querySelector<HTMLElement>('#guide')!;
+  function stop(){
+    serial++;voice.pause();caption.hidden=true;deck.duck(false);
+  }
+  function speak(id:Line){
+    stop();
+    const ticket=serial;
+    caption.textContent=lines[id];caption.hidden=false;
+    if(voices&&id!=='finn'){
+      voice.src=asset('assets/voices/'+id+'.wav');
+      deck.duck(true);
+      voice.onended=()=>{if(ticket===serial)deck.duck(false);};
+      void voice.play().catch(()=>{if(ticket===serial)deck.duck(false);});
+    }
+    window.setTimeout(()=>{
+      if(ticket!==serial)return;
+      caption.hidden=true;deck.duck(false);
+      if(id==='intro')speak('count');
+    },id==='vix'||id==='finn'||id==='iris'||id==='sable'?2800:id==='rook'?2600:id==='intro'?2950:id==='retry'||id==='crowd'?2850:1850);
+  }
+  function toggle(){
+    voices=!voices;
+    if(!voices)stop();
+    voiceButton.textContent=voices?'VOX ON':'VOX OFF';
+    btn('talk').textContent=voices?'VOICES ON':'VOICES OFF';
+  }
+  btn('talk').onclick=voiceButton.onclick=toggle;
+  btn('mode').onclick=()=>{
+    duo=!duo;btn('mode').textContent=duo?'◆ STORY  /  POLLY + JAX':'◇ SOLO  /  POLLY';
+  };
+  btn('music').onclick=()=>{
+    startedMusic=!startedMusic;btn('music').textContent=startedMusic?'MUSIC ON':'MUSIC OFF';
+  };
+  btn('help').onclick=()=>{guide.hidden=false;btn('back').focus();};
+  btn('back').onclick=()=>{guide.hidden=true;btn('start').focus();};
+  function start(){
+    if(active||!guide.hidden||isGameplayInputBlocked())return;
+    active=true;w.jax.enabled=duo;
+    if(duo)w.workshop=saves.tour().workshop;
+    if(duo)w.tokens=new AttackTokenPool(1);
+    title.style.display='none';document.body.classList.remove('opening');
+    const canvas=document.querySelector('canvas');
+    if(canvas){canvas.tabIndex=-1;canvas.focus({preventScroll:true});}
+    if(startedMusic)deck.start();
+    if(duo)speak(w.lineup.drums.voice);
+  }
+  const saves=installSaves(title,w,()=>({...deck.settings(),music:active?deck.settings().music:startedMusic,voices}),save=>{
+    duo=true;startedMusic=save.settings.music;
+    if(voices!==save.settings.voices)toggle();
+    deck.setVolume(save.settings.volume);
+    w.lineup=loadout([save.seats.drums],save.seats.rhythm);
+    if(save.node===7)deck.lineup(save.seats.drums,save.seats.rhythm);
+    start();
+    if(active)resume(w,encounter,save);
+  });
+  function fresh(){
+    stop();ended=false;stage='OPENING';uses=0;active=false;
+    Object.assign(w,createWorld(),{glam:undefined,gig:undefined,songMs:undefined,flash:undefined});
+    Object.assign(encounter,createRatHoleEncounter());
+    w.pickups=[createPickup('BOTTLE',230,340),createPickup('MIC_STAND',1320,320)];
+    deck.city(false);deck.stop();window.dispatchEvent(new Event('blur'));
+  }
+  const room=installBackstage(saves,id=>{
+    const save=saves.saved()!;
+    fresh();duo=true;startedMusic=save.settings.music;
+    if(voices!==save.settings.voices)toggle();
+    deck.setVolume(save.settings.volume);
+    w.lineup=loadout([save.seats.drums],save.seats.rhythm);
+    if(id){
+      deck.lineup(id==='rook'?'rook':'jax',id==='rook'?'vix':id);
+      duo=false;start();beginGig(w,id);speak(id);
+    }else{
+      deck.lineup(w.lineup.drums.id,w.lineup.rhythm);start();resume(w,encounter,save);
+    }
+  },()=>{
+    fresh();duo=true;btn('mode').textContent='◆ STORY  /  POLLY + JAX';
+    btn('music').textContent=startedMusic?'MUSIC ON':'MUSIC OFF';
+    title.style.display='';document.body.classList.add('opening');deck.choose('band');
+  });
+  function city(retry?:number){
+    const old=saves.saved(),tour=old?.node===7?old:profile(7,{...deck.settings(),music:startedMusic,voices},{riff:true,reply:true});
+    if(old&&old.node<7)tour.workshop=old.workshop;
+    room.close();fresh();duo=true;
+    if(retry===undefined)startedMusic=tour.settings.music;
+    deck.setVolume(tour.settings.volume);
+    w.lineup=loadout([tour.seats.drums],tour.seats.rhythm);
+    deck.city(true);start();beginGlam(w,tour,retry??(tour.glam===3?0:tour.glam));
+  }
+  btn('city').onclick=()=>city();
+  document.querySelector<HTMLButtonElement>('#glamGig')!.onclick=()=>city();
+  function exitCity(){
+    if(saves.saved()?.node===7){backstage();return;}
+    fresh();deck.choose('band');title.style.display='';document.body.classList.add('opening');
+  }
+  let paused=false,resumeMusic=false;
+  const garage=installGarage(saves,()=>{
+    if(room.visible())room.open('Garage saved • select a gig or play the finale.');
+    else if(paused){
+      paused=false;w.workshop=saves.tour().workshop;
+      if(resumeMusic)deck.start();
+    }else btn('openBay').focus();
+  });
+  btn('openBay').onclick=()=>garage.open();
+  document.querySelector<HTMLButtonElement>('#backBay')!.onclick=()=>garage.open();
+  btn('backstage').onclick=()=>backstage();
+  function backstage(){
+    stop();deck.stop();room.open();
+  }
+  btn('start').onclick=start;
+  btn('encore').onclick=()=>{start();if(active)encore(w);};
+  btn('club').onclick=()=>{start();if(active)enterClub(w);};
+  const lab=soundcheck(title,id=>{
+    w.lineup=loadout([practiceDrummer(id)]);
+    deck.choose(id);startedMusic=true;duo=true;start();
+    if(active)encore(w);
+  });
+  function key(e:KeyboardEvent){
+    if(garage.visible()){garage.key(e);return;}
+    if(room.visible())return;
+    if(active&&w.glam&&(e.code==='Escape'||e.code==='KeyB'||(w.club.finished&&e.code==='Enter'))){exitCity();return;}
+    if(active&&w.glam&&e.code==='KeyG')return;
+    if(active&&!e.repeat&&e.code==='KeyG'&&!w.gig&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+      if(w.polly.hp>0){
+        if(!duo||w.club.encore)return;
+        if(saves.saved()?.node===7){backstage();garage.open();return;}
+        paused=true;resumeMusic=deck.settings().music;
+        stop();deck.stop();window.dispatchEvent(new Event('blur'));garage.open();return;
+      }
+      fresh();duo=true;btn('mode').textContent='◆ STORY  /  POLLY + JAX';deck.choose('band');
+      title.style.display='';document.body.classList.add('opening');garage.open();return;
+    }
+    if(active&&e.code==='KeyB'&&saves.saved()?.node===7){backstage();return;}
+    if(saves.visible()){if(e.code==='Escape')saves.close();return;}
+    if(lab.visible()){if(e.code==='Escape')lab.close();return;}
+    if(active||e.ctrlKey||e.altKey||e.metaKey)return;
+    if(e.code==='Escape'&&!guide.hidden)btn('back').click();
+    if(!guide.hidden)return;
+    const move=/^(Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code);
+    if(move || ((e.code==='Enter'||e.code==='Space')&&!(e.target instanceof HTMLButtonElement))){
+      e.preventDefault();
+      start();
+    }
+  }
+  window.addEventListener('keydown',key,true);
+  return {
+    running:()=>active&&!room.visible()&&!garage.visible(),backstage,exitCity,
+    retry(){
+      if(w.glam){startedMusic=deck.settings().music;city(w.club.finished?0:w.glam.room);return true;}
+      const save=saves.memorySave();
+      if(!save)return false;
+      stop();ended=false;stage='OPENING';uses=0;
+      Object.assign(w,createWorld());Object.assign(encounter,createRatHoleEncounter());
+      w.jax.enabled=true;w.tokens=new AttackTokenPool(1);
+      w.pickups=[createPickup('BOTTLE',230,340),createPickup('MIC_STAND',1320,320)];
+      resume(w,encounter,save);return true;
+    },
+    update(next:string){
+      if(w.gig){
+        const a=w.gig;
+        if(a.done&&!room.visible()){
+          if(a.won)saves.recruit(a.id);
+          stop();deck.stop();
+          room.open(a.won?a.id.toUpperCase()+' joined! Select their card to equip.':
+            (w.polly.hp<=0?'KO':a.id==='iris'?'Missed the pattern':a.id==='rook'?a.count+'/2 charges':'Lane lost or too few hits')+' • '+gigs[a.id].tip);
+        }
+        return;
+      }
+      saves.record(next);
+      if(w.glam)return;
+      if(ended&&!w.club.finished&&w.polly.hp>0)ended=false;
+      if(ended)return;
+      if(w.club.finished||w.polly.hp<=0){
+        ended=true;
+        if(w.club.finished)speak('win');else if(duo&&w.lineup.drums.id==='jax')speak('retry');
+        return;
+      }
+      if(next!==stage){
+        stage=next;
+        if(w.club.inside&&!w.club.encore&&w.club.bass&&w.club.delay){
+          if(w.club.round===2)speak('vix');
+          if(w.club.round===3)speak(w.lineup.rhythm==='vix'?'finn':w.lineup.rhythm);
+        }
+        if(stage==='MOVE1')speak('check');
+        if(stage==='E3')speak('crowd');
+      }
+      if(uses!==w.jax.uses){
+        uses=w.jax.uses;
+        if(uses===1)speak('cover');
+        else if(uses%3===0)speak('hit');
+      }
+    },
+    dispose(){garage.dispose();room.dispose();saves.dispose();lab.close();stop();window.removeEventListener('keydown',key,true);style.remove();caption.remove();title.remove();voiceButton.remove();}
+  };
+}

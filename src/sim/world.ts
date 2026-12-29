@@ -1,4 +1,9 @@
+import {counter,type Glam} from './glam.js';
+import {checkContact,type Gig} from './visitors.js';
+import {stageStep} from './stage.js';
+import {cover,drummer} from './duo.js';
 import type { Actor, PlayerIntent } from './types.js';
+import {workshop,trigger,rigs} from './garage.js';
 import { createPolly, updatePolly } from './player.js';
 import { updateEnemy } from './enemies.js';
 import { AttackTokenPool } from './tokens.js';
@@ -7,8 +12,11 @@ import { usePickup } from './pickups.js';
 import { resolveAttackHit } from './combat.js';
 import { WALKABLE_Y_MIN, WALKABLE_Y_MAX } from './constants.js';
 
-export interface WorldState { polly:Actor; enemies:Actor[]; pickups:PickupState[]; tokens:AttackTokenPool; elapsedMs:number; sliceComplete:boolean; }
-export function createWorld():WorldState { return {polly:createPolly(),enemies:[],pickups:[],tokens:new AttackTokenPool(2),elapsedMs:0,sliceComplete:false}; }
+import {loadout} from './roster.js';
+import {bandStep} from './band.js';
+import {clubState,follow} from './club.js';
+export interface WorldState { glam?:Glam; workshop:ReturnType<typeof workshop>; flash?:{text:string;until:number}; gig?:Gig; songMs?:number; lineup:ReturnType<typeof loadout>; owned:string[]; club:ReturnType<typeof clubState>; jax:ReturnType<typeof drummer>; polly:Actor; enemies:Actor[]; pickups:PickupState[]; tokens:AttackTokenPool; elapsedMs:number; sliceComplete:boolean; }
+export function createWorld():WorldState { return {workshop:workshop(),lineup:loadout(["jax"]),owned:["jax"],club:clubState(),jax:drummer(),polly:createPolly(),enemies:[],pickups:[],tokens:new AttackTokenPool(2),elapsedMs:0,sliceComplete:false}; }
 
 export function separateBodies(actors:Actor[]):void {
   for(let i=0;i<actors.length;i++) for(let j=i+1;j<actors.length;j++) {
@@ -51,14 +59,22 @@ function resolvePlayerCombat(world:WorldState):void {
     : runtime.definition;
   let pickupConsumed=false;
   for(const enemy of world.enemies){
+    const prior=enemy.state;
+    if(world.glam?.guard&&enemy===world.enemies[0]&&enemy.hp>0&&!runtime.hitVictimIds.has(enemy.id)){
+      const dx=(enemy.position.x-world.polly.position.x)*world.polly.facing;
+      if(dx>=-8&&dx<=attack.rangeX&&Math.abs(enemy.position.y-world.polly.position.y)<=attack.laneTolerance){counter(world);return;}
+    }
     const result=resolveAttackHit(world.polly,enemy,attack);
+    if(result.hit&&attack.id==='HEAVY'&&trigger(world,'polly'))world.polly.invulnerableMs=Math.max(world.polly.invulnerableMs,600);
+    if(result.hit)checkContact(world,prior);
     if(result.hit && held && !pickupConsumed){ usePickup(held); pickupConsumed=true; if(held.broken) world.polly.heldPickupId=null; }
   }
 }
-function resolveEnemyCombat(world:WorldState,dtMs:number):void {
+function resolveEnemyCombat(world:WorldState):void {
   for(const enemy of world.enemies){
-    if(enemy.state==='ATTACK' && enemy.archetypeTimerMs<=dtMs+1 && Math.abs(enemy.position.x-world.polly.position.x)<70 && Math.abs(enemy.position.y-world.polly.position.y)<28 && world.polly.state!=='KO'){
-      world.polly.hp=Math.max(0,world.polly.hp-0.7); world.polly.state=world.polly.hp<=0?'KO':'HURT'; world.polly.hitstunMs=180;
+    if(enemy.state==='ATTACK' && enemy.archetypeTimerMs===0 && world.polly.invulnerableMs<=0 && Math.abs(enemy.position.x-world.polly.position.x)<70 && Math.abs(enemy.position.y-world.polly.position.y)<28 && world.polly.state!=='KO'){
+      world.polly.hp=Math.max(0,world.polly.hp-(enemy.boss?1.3:0.7)); world.polly.state=world.polly.hp<=0?'KO':'HURT'; world.polly.hitstunMs=180; world.polly.invulnerableMs=520;
+      if(world.polly.state==='KO')world.polly.attack=null;
     }
   }
 }
@@ -66,10 +82,24 @@ export function stepWorld(world:WorldState,intent:PlayerIntent,dtMs:number):void
   world.elapsedMs+=dtMs;
   if(intent.interactPressed) handleInteraction(world);
   updatePolly(world.polly,intent,dtMs);
+  const a=world.polly.attack;
+  if(a?.definition.id==='HEAVY'&&a.elapsedMs===0){
+    const {rangeX,recoveryMs}=rigs[world.workshop.rig];
+    a.definition={...a.definition,rangeX,recoveryMs};
+  }
   resolvePlayerCombat(world);
-  for(const enemy of world.enemies) updateEnemy(enemy,{polly:world.polly,tokens:world.tokens,seed01:.5},dtMs);
-  resolveEnemyCombat(world,dtMs);
+  if(world.lineup.drums.id==='jax')cover(world);
+  bandStep(world);
+  stageStep(world);
+  for(const enemy of world.enemies) if((!world.glam||enemy!==world.enemies[0])&&enemy.id!==world.jax.target)updateEnemy(enemy,{polly:world.polly,tokens:world.tokens,seed01:.5},dtMs);
+  resolveEnemyCombat(world);
   separateBodies([world.polly,...world.enemies]);
   clampActorsToWalkBand([world.polly,...world.enemies]);
+  if(world.club.inside){
+    for(const a of [world.polly,...world.enemies])a.position.x=Math.max(50,Math.min(910,a.position.x));
+  }else world.polly.position.x=Math.max(55,Math.min(2535,world.polly.position.x));
+  const winding=(gun:typeof world.club.attacks.jax)=>gun.shot&&world.elapsedMs-gun.shot.start<320;
+  if(world.jax.enabled&&!(world.lineup.drums.id==='rook'&&world.club.attacks.jax.shot&&world.elapsedMs-world.club.attacks.jax.shot.start<900)&&!winding(world.club.attacks.jax))follow(world.club.drummer,world,0,dtMs);
+  if(world.club.bass&&!winding(world.club.attacks.bass))follow(world.club.bassist,world,1,dtMs);
   const held=world.pickups.find(p=>p.id===world.polly.heldPickupId); if(held){held.x=world.polly.position.x;held.y=world.polly.position.y;}
 }

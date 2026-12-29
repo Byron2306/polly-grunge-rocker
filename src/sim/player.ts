@@ -1,3 +1,4 @@
+import { readiness } from './duo.js';
 import type { Actor, AttackDefinition, PlayerIntent } from './types.js';
 import { COMBO_RESET_MS, HEAVY_LANE_TOLERANCE, SPRINT_RATIO, STANDARD_LANE_TOLERANCE, VERTICAL_SPEED_RATIO, WALK_SPEED } from './constants.js';
 
@@ -36,15 +37,35 @@ function advanceAttack(actor:Actor,dtMs:number):void {
   }
 }
 export function updatePolly(actor:Actor,intent:PlayerIntent,dtMs:number):void {
+  if(actor.state==='KO')return;
+  const timing=readiness(actor);
+  if(timing.canQueue&&(intent.lightPressed||intent.heavyPressed)){
+    actor.buffered=intent.heavyPressed?'K':'J';
+    if(intent.heavyPressed)actor.queuedLight=false;
+  }
+  if(actor.hitstopMs>0 && intent.lightPressed && actor.attack?.definition.id.startsWith('L') && actor.comboIndex<3)actor.queuedLight=true;
   if(actor.hitstopMs>0){ actor.hitstopMs=Math.max(0,actor.hitstopMs-dtMs); return; }
   if(actor.invulnerableMs>0) actor.invulnerableMs=Math.max(0,actor.invulnerableMs-dtMs);
   if(actor.hitstunMs>0){ actor.hitstunMs=Math.max(0,actor.hitstunMs-dtMs); return; }
+  if(actor.state==="HURT")actor.state=actor.attack?"ATTACK":"IDLE";
   if(actor.attack){
     if(intent.lightPressed && actor.attack.definition.id.startsWith('L') && actor.comboIndex<3) actor.queuedLight=true;
+    const previous=actor.attack;
     advanceAttack(actor,dtMs);
+    if(actor.attack!==previous){
+      const next=actor.buffered;
+      actor.buffered=undefined;
+      if(!actor.attack && next==='K')startHeavy(actor);
+      else if(!actor.attack && next==='J')startLight(actor,1);
+    }
     return;
   }
   if(actor.comboIndex>0){ actor.comboResetMs=Math.max(0,actor.comboResetMs-dtMs); if(actor.comboResetMs===0) actor.comboIndex=0; }
+  if(actor.buffered){
+    const next=actor.buffered; actor.buffered=undefined;
+    if(next==='K')startHeavy(actor);else startLight(actor,1);
+    return;
+  }
   if(intent.lightPressed){ startLight(actor,1); return; }
   if(intent.heavyPressed){ startHeavy(actor); return; }
   const sprint=intent.sprint?SPRINT_RATIO:1;

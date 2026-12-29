@@ -24,6 +24,7 @@ export interface AttackRuntime {
   hitVictimIds: Set<string>;
 }
 export interface Actor {
+  boss?:boolean; vice?:boolean;
   id: string;
   kind: 'POLLY' | EnemyKind;
   state: ActorState;
@@ -43,6 +44,7 @@ export interface Actor {
   heldPickupId: string | null;
   comboIndex: 0|1|2|3;
   comboResetMs: number;
+  buffered?:'J'|'K';
   queuedLight: boolean;
   archetypeTimerMs: number;
   tokenOwned: boolean;

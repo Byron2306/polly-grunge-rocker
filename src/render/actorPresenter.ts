@@ -1,3 +1,4 @@
+import {pose} from './motion.js';
 import type { Actor } from '../sim/types.js';
 import { visualStateForActor } from './visualState.js';
 import { framesForVisualState } from './spriteManifest.js';
@@ -31,8 +32,19 @@ export function presentationForActor(actor:Actor,cameraOffsetX:number,assetAvail
   };
 }
 
+export function rivalFrame(key:string, elapsed:number):number|null {
+  const [family,state]=key.split('.');
+  const row=['glam','punk','prog'].indexOf(family);
+  if(row<0 || state==='ko') return null;
+  const step=Math.floor(elapsed/115)%4;
+  const column=state==='walk'?[1,2,3,2][step]:state==='attack'?5:
+    state==='threaten'||state==='hurt'?4:0;
+  return row*6+column;
+}
+
 export class ActorPresenter {
   private sprites=new Map<string,any>();
+  private phases=new Map<string,{key:string,start:number}>();
   private debugGeometry=false;
 
   constructor(private readonly scene:any){}
@@ -63,15 +75,32 @@ export class ActorPresenter {
     sprite.setPosition?.(presentation.x,presentation.y);
     sprite.setDepth?.(presentation.depth);
     sprite.setFlipX?.(presentation.flipX);
-    if(sprite.texture?.key!==desired.assetKey) sprite.setTexture?.(desired.assetKey);
-    sprite.setFrame?.(desired.frameIndex);
+    const now=this.scene.time?.now ?? 0;
+    let phase=this.phases.get(actor.id);
+    if(!phase || phase.key!==visual.key){
+      phase={key:visual.key,start:now};
+      this.phases.set(actor.id,phase);
+    }
+    const age=now-phase.start;
+    const action=pose(actor,age);
+    const frame=rivalFrame(visual.key,age);
+    const usePose=action && this.scene.textures.exists(action.sheet);
+    const useRival=frame!==null && this.scene.textures.exists('rivals');
+    const key=usePose?action.sheet:useRival?'rivals':desired.assetKey;
+    if(sprite.texture?.key!==key) sprite.setTexture?.(key);
+    sprite.setFrame?.(usePose?action.frame:useRival?frame:desired.frameIndex);
+    sprite.setScale?.(actor.boss?1:usePose?.82:1);
+    if(usePose)sprite.setPosition(presentation.x+action.x,presentation.y+action.y);
+    if(actor.kind!=='POLLY'&&actor.state==='KO')sprite.setVisible(false);
+    if((actor.state==='HURT'||actor.state==='KNOCKBACK')&&age<62)sprite.setTintFill?.(0xffedcd);
+    else sprite.clearTint?.();
     return presentation;
   }
 
   removeMissing(actorIds:Iterable<string>):void {
     const keep=new Set(actorIds);
     for(const [id,s] of this.sprites){
-      if(!keep.has(id)){s.destroy?.();this.sprites.delete(id);}
+      if(!keep.has(id)){s.destroy?.();this.sprites.delete(id);this.phases.delete(id);}
     }
   }
 
@@ -80,6 +109,6 @@ export class ActorPresenter {
 
   destroy():void {
     for(const s of this.sprites.values()) s.destroy?.();
-    this.sprites.clear();
+    this.sprites.clear();this.phases.clear();
   }
 }

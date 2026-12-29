@@ -37,7 +37,7 @@ export function updateEnemy(enemy:Actor,view:EnemyWorldView,dtMs:number):void {
   }
   if(enemy.state==='THREATEN'){
     enemy.archetypeTimerMs+=dtMs;
-    const extra=enemy.kind==='PROG'?progHoldMs(view.seed01):0;
+    const extra=enemy.boss?(enemy.hp>enemy.maxHp/2?220:-95):enemy.kind==='PROG'?progHoldMs(view.seed01):0;
     if(enemy.archetypeTimerMs>=c.anticipationMs+extra){
       if(view.tokens.acquire(enemy.id,reasonFor(enemy.kind as EnemyKind))){enemy.tokenOwned=true;enemy.state='ATTACK';enemy.archetypeTimerMs=0;}
     }

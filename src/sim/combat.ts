@@ -12,6 +12,7 @@ export function resolveAttackHit(attacker: Actor, victim: Actor, attack: AttackD
   if (dx < -8 || dx > attack.rangeX || lane > attack.laneTolerance) return {hit:false,damage:0,knockback:0,ko:false};
 
   runtime.hitVictimIds.add(victim.id);
+  victim.archetypeTimerMs=0;
   victim.hp = Math.max(0, victim.hp - attack.damage);
   victim.stagger += attack.stagger;
   attacker.hitstopMs = Math.max(attacker.hitstopMs, attack.hitstopMs);

@@ -1,0 +1,89 @@
+{
+  "schema": "dio.sonoris.genre_grammar_catalog.v1",
+  "compiler_version": "polly-r2",
+  "blend_policy": {
+    "secondary_weight_max": 0.25
+  },
+  "profiles": {
+    "grunge": {
+      "id": "polly.grunge.1",
+      "label": "Rat Hole Grunge",
+      "family": "rock",
+      "preferred_bpm": 96,
+      "tempo_bpm": [
+        76,
+        88,
+        108,
+        124
+      ],
+      "meters": [
+        "4/4"
+      ],
+      "default_meter": "4/4",
+      "form": [
+        {
+          "section": "Fuse",
+          "bars": 4,
+          "gesture": "staggered fuzz riff"
+        },
+        {
+          "section": "Back alley",
+          "bars": 8,
+          "gesture": "choked guitar and exposed bass"
+        },
+        {
+          "section": "Rent due",
+          "bars": 8,
+          "gesture": "open chord explosion"
+        },
+        {
+          "section": "Break",
+          "bars": 4,
+          "gesture": "half time toms and bent lead"
+        },
+        {
+          "section": "Last call",
+          "bars": 8,
+          "gesture": "hook returns with octave answer"
+        }
+      ],
+      "gestures": {
+        "staggered fuzz riff": "Fuse",
+        "choked guitar and exposed bass": "Back alley",
+        "open chord explosion": "Rent due",
+        "half time toms and bent lead": "Break",
+        "hook returns with octave answer": "Last call"
+      },
+      "roles": {
+        "pulse": [
+          "kit",
+          "pick bass"
+        ],
+        "hook": [
+          "fuzz guitar",
+          "octave lead"
+        ]
+      },
+      "structural_laws": {
+        "quiet_loud_contrast": true,
+        "hook_return": true
+      },
+      "harmony": {
+        "center": "D minor",
+        "behaviors": [
+          "drop D pedal",
+          "flat second scrape",
+          "open fifths"
+        ]
+      },
+      "performance": {
+        "bass": "lock to kick and answer in gaps",
+        "drums": "heavy backbeat, live flams"
+      },
+      "production": {
+        "guitars": "wide fuzz",
+        "kit": "dry snare and room tails"
+      }
+    }
+  }
+}

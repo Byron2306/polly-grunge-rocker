@@ -1,0 +1,138 @@
+{
+  "schema": "dio.sonoris.governed_composition_plan.v1",
+  "compiler_version": "polly-r2",
+  "request": {
+    "title": "Rent\u2019s Due at the Rat Hole",
+    "mood": "defiant and filthy",
+    "purpose": "Rat Hole rehearsal"
+  },
+  "grammar": {
+    "primary": {
+      "key": "grunge",
+      "id": "polly.grunge.1",
+      "label": "Rat Hole Grunge"
+    },
+    "song_type": null,
+    "secondary": null,
+    "blend_policy": {
+      "secondary_weight_max": 0.25
+    },
+    "primary_owns_structure": true
+  },
+  "musical_frame": {
+    "tempo_bpm": 96,
+    "tempo_position": "preferred",
+    "tempo_ranges_bpm": [
+      [
+        76,
+        124
+      ]
+    ],
+    "meter": "4/4",
+    "bars": 32,
+    "tonal_center": "D minor",
+    "harmony_behaviors": [
+      "drop D pedal",
+      "flat second scrape",
+      "open fifths"
+    ]
+  },
+  "structural_laws": {
+    "quiet_loud_contrast": true,
+    "hook_return": true
+  },
+  "sections": [
+    {
+      "section": "Fuse",
+      "bars": 4,
+      "gesture": "staggered fuzz riff",
+      "index": 1,
+      "start_bar": 0,
+      "end_bar": 4,
+      "motif_id": "M1"
+    },
+    {
+      "section": "Back alley",
+      "bars": 8,
+      "gesture": "choked guitar and exposed bass",
+      "index": 2,
+      "start_bar": 4,
+      "end_bar": 12,
+      "motif_id": "M2"
+    },
+    {
+      "section": "Rent due",
+      "bars": 8,
+      "gesture": "open chord explosion",
+      "index": 3,
+      "start_bar": 12,
+      "end_bar": 20,
+      "motif_id": "M3"
+    },
+    {
+      "section": "Break",
+      "bars": 4,
+      "gesture": "half time toms and bent lead",
+      "index": 4,
+      "start_bar": 20,
+      "end_bar": 24,
+      "motif_id": "M3"
+    },
+    {
+      "section": "Last call",
+      "bars": 8,
+      "gesture": "hook returns with octave answer",
+      "index": 5,
+      "start_bar": 24,
+      "end_bar": 32,
+      "motif_id": "M3"
+    }
+  ],
+  "gesture_dictionary": {
+    "staggered fuzz riff": "Fuse",
+    "choked guitar and exposed bass": "Back alley",
+    "open chord explosion": "Rent due",
+    "half time toms and bent lead": "Break",
+    "hook returns with octave answer": "Last call"
+  },
+  "instrument_roles": {
+    "pulse": [
+      "kit",
+      "pick bass"
+    ],
+    "hook": [
+      "fuzz guitar",
+      "octave lead"
+    ]
+  },
+  "performance_grammar": {
+    "bass": "lock to kick and answer in gaps",
+    "drums": "heavy backbeat, live flams"
+  },
+  "production_grammar": {
+    "guitars": "wide fuzz",
+    "kit": "dry snare and room tails"
+  },
+  "compiler_sequence": [
+    "COMPILE_GESTURES",
+    "ASSIGN_MOTIF_IDENTITIES",
+    "ALLOCATE_INSTRUMENT_ROLES",
+    "REALIZE_HARMONY_AND_RHYTHM",
+    "SELECT_SUPPORTED_ARTICULATIONS",
+    "HUMANIZE_PERFORMANCE",
+    "RENDER_STEMS",
+    "MEASURE_AND_AUDIT"
+  ],
+  "audit_gates": [
+    "form_and_section_contrast",
+    "gesture_and_motif_distinction",
+    "genre_harmony_behaviors",
+    "instrument_interaction",
+    "articulation_support",
+    "production_laws",
+    "rights_and_source_receipts",
+    "human_listening_review"
+  ],
+  "evidence_state": "PLAN_COMPILED_AUDIO_NOT_YET_REALIZED",
+  "release_authorized": false
+}
