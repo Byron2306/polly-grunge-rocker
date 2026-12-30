@@ -1,4 +1,4 @@
-import {gigStep} from '../../sim/visitors.js';
+import {gigStep,gallop,spotY} from '../../sim/visitors.js';
 import {encore,clubStep,groove} from '../../sim/club.js';
 import {installShow} from '../show.js';
 import {readiness} from '../../sim/duo.js';
@@ -45,10 +45,13 @@ r.text.setText('POLLY   /   RAT HOLE     '+wave+' of 3');
 r.hpText.setText(w.polly.hp<=0?'G GARAGE    R RETRY':w.flash&&w.flash.until>w.elapsedMs?w.flash.text:r.debugMode==='GEOMETRY'?w.polly.state+'   '+r.encounter.stage+'   COMBO '+w.polly.comboIndex:
   w.polly.heldPickupId?'ARMED   /   L TO DROP':'J HIT  K SMASH  L USE  G GARAGE');
 const p=w.polly, timing=readiness(p),j=w.jax;
+const st=c.stage;
+const clash=st.duelUntil>w.elapsedMs?st.duelName.toUpperCase()+'  /  '+(w.lineup.drums.id==='blitz'?'PIT SHIELD':'LANE SHATTER'):
+  st.finishBy>w.elapsedMs?'RIVALRY • LAND K  '+((st.finishBy-w.elapsedMs)/1000).toFixed(1)+'s':'';
 const pending=p.buffered??(p.queuedLight?'J':'');
 const remaining=timing.left>0?' '+(Math.ceil(timing.left/10)/100).toFixed(2)+'s':'';
 const member=w.lineup.drums;
-const support=j.enabled&&member.id==='rook'?member.move:j.enabled?(j.target?'STUN':j.ready>w.elapsedMs?'STUN '+((j.ready-w.elapsedMs)/1000).toFixed(1)+'s':'STUN READY'):'SOLO';
+const support=j.enabled&&member.id!=='jax'?member.move:j.enabled?(j.target?'STUN':j.ready>w.elapsedMs?'STUN '+((j.ready-w.elapsedMs)/1000).toFixed(1)+'s':'STUN READY'):'SOLO';
 const cue=(gun:typeof c.attacks.jax)=>{
   if(gun.shot&&!gun.shot.hit)return 'FIRE';
   return gun.ready>w.elapsedMs?((gun.ready-w.elapsedMs)/1000).toFixed(1)+'s':'READY';
@@ -65,16 +68,19 @@ const color=timing.canQueue?0xffcd53:timing.left>0?0xff649d:0x77f6ce;
 r.status.setText((pending?'QUEUED '+pending:timing.canQueue?'QUEUE':timing.phase)+remaining+'  /  '+support);
 g.fillStyle(color);g.fillRect(12,99,288*timing.progress,4);
 const x=Math.max(72,Math.min(888,p.position.x-offset)),y=p.position.y-155;
+if(w.gig){r.guide.setVisible(false);}else{
 g.fillStyle(0x120a18,.93);g.fillRoundedRect(x-67,y-22,134,27,4);
 g.fillStyle(color);g.fillRect(x-63,y-2,126*timing.progress,4);
 r.guide.setPosition(x,y-19).setText(pending?'QUEUED '+pending:timing.left>0?(timing.canQueue?'QUEUE':timing.phase)+remaining:r.rehearsal.prompts(90)||timing.phase);
-r.guide.setColor(r.guide.text.includes('NOW')?'#74ffe2':timing.canQueue?'#ffce54':'#fff7d4');if(c.inside){
+r.guide.setColor(r.guide.text.includes('NOW')?'#74ffe2':timing.canQueue?'#ffce54':'#fff7d4');}
+if(c.inside){
   if(w.glam){
     const a=w.glam,foe=w.enemies[0],rage=foe?.boss&&foe.hp<=19;
     const width=rage?36:26,real=a.locked,blast=a.left>w.elapsedMs;
     const tint=blast?0xff3c7f:real?0x8bfffa:a.guard?0xffcb58:0xff6ab0;
     r.text.setText('GLAM  '+(a.room+1)+'/3   '+venues[a.room]);
     r.hpText.setText(w.flash&&w.flash.until>w.elapsedMs?w.flash.text:'J HIT   K SMASH   B EXIT');
+    if(clash)r.hpText.setText(clash);
     if(!c.delay&&foe){
       g.fillStyle(0x180f24,.94);g.fillRoundedRect(331,16,195,53,6);
       g.fillStyle(0x56324c);g.fillRect(342,45,172,7);
@@ -115,7 +121,22 @@ r.guide.setColor(r.guide.text.includes('NOW')?'#74ffe2':timing.canQueue?'#ffce54
     r.hpText.setText('B BACKSTAGE   /   RETRY ANY TIME');
     r.status.setText(a.id==='rook'?'CHARGES  '+a.count+' / 2':a.id==='sable'?'HOLD '+(a.hold/1000).toFixed(1)+'s    HITS '+a.count+'/2':'7 + 7 + 2    '+a.count+'/3');
     let hint='';
-    if(a.id==='rook'){
+    if(a.id==='lux'){
+      const y=spotY(a.count),gold=a.count%2===1,inside=Math.abs(p.position.y-y)<=24;
+      r.status.setText('SPOTLIGHTS  '+a.count+' / 4');
+      hint=inside?(gold?'K  /  SMASH!':'J  /  FLASH!'):(gold?'↓  GOLD  /  K':'↑  PINK  /  J');
+      g.fillStyle(gold?0xffc64e:0xff47af,.23);g.fillRect(45,y-24,870,48);
+      g.lineStyle(3,gold?0xffc64e:0xff47af,.95);g.strokeRect(45,y-24,870,48);
+    }else if(a.id==='blitz'){
+      r.status.setText('GALLOP  '+a.count+' / 4');
+      hint=a.blocked?'WAIT FOR NEXT PASS':'J J    •    K    •    J';
+      g.fillStyle(0x100b19,.95);g.fillRect(x-12,179,444,40);
+      gallop.forEach((mark,i)=>{
+        g.fillStyle(i<a.count?0xffffff:i===2?0xffbd43:0xaafa39,.8);
+        g.fillRect(x+416*(mark-150)/2500,187,49,i===2?24:16);
+      });
+      g.fillStyle(0xff3677);g.fillRect(x+416*a.cursor/2500,178,5,40);
+    }else if(a.id==='rook'){
       hint=foe?.state==='ATTACK'?'CHARGE!   K NOW':foe?'FACE RIGHT  /  WAIT FOR RED':'STOP TWO CHARGES WITH K';
       if(foe){
         g.lineStyle(3,foe.state==='ATTACK'?0xff3147:0xffc05b,1);
@@ -154,6 +175,7 @@ r.guide.setColor(r.guide.text.includes('NOW')?'#74ffe2':timing.canQueue?'#ffce54
     r.hpText.setText('GROOVE '+c.groove+'/4   •   '+cue);
   }
   if(w.flash&&w.flash.until>w.elapsedMs)r.hpText.setText(w.flash.text);
+  if(clash)r.hpText.setText(clash);
   if(w.polly.hp<=0)r.hpText.setText('G GARAGE    R RETRY');
   r.moveText.setOrigin(.5,0).setPosition(480,139).setFontSize(21).setText(msg).setVisible(!!msg);
   if(w.polly.state==='KO'){r.text.setText('KO  /  TAP OR PRESS R TO RETRY');r.moveText.setVisible(false);}
@@ -165,7 +187,10 @@ intent.heavyPressed ||= r.taps.has('KeyK');
 r.taps.clear();
 if(!r.show.running())return;
 r.world.songMs=r.rehearsal.clockMs();
-if(isMoveStage(r.encounter.stage)&&intent.moveX>0)intent.sprint=true;stepWorld(r.world,intent,dt);r.fx.capture(r.world);const w=r.world;
+if(isMoveStage(r.encounter.stage)&&intent.moveX>0)intent.sprint=true;const before=r.world.club.stage.duelUntil;
+stepWorld(r.world,intent,dt);
+if(r.world.club.stage.duelUntil>before)r.rehearsal.rivalry(r.world.lineup.drums.id,r.world.lineup.rhythm);
+r.fx.capture(r.world);const w=r.world;
 groove(w,!!r.rehearsal.step(w.polly.attack));
 if(w.glam)glamStep(w,dt);
 else if(w.gig)gigStep(w,intent,dt,w.songMs);
@@ -175,7 +200,7 @@ else{
   if(w.sliceComplete&&!w.passage&&w.polly.hp>0)startPassage(w,'club');
 }
 r.show.update(w.club.inside?'CLUB'+w.club.round:r.encounter.stage);r.previousKeys=new Set(r.currentKeys);}
-export const RatHoleScene={key:'RatHoleScene',preload(this:any){for(let i=0;i<3;i++)this.load.image('glam'+i,asset('assets/glam'+i+'.png'));this.load.image('club',asset("assets/club.png"));for(const sheet of sheets)this.load.spritesheet(sheet,asset('assets/motion/'+sheet+'.png'),{frameWidth:192,frameHeight:160});this.load.spritesheet('rivals',asset('assets/enemies/rivals.png'),{frameWidth:128,frameHeight:128});for(const sheet of spriteSheetsForManifest())this.load.spritesheet(sheet.assetKey,asset(sheet.path),{frameWidth:sheet.frameWidth,frameHeight:sheet.frameHeight});for(const layer of RAT_HOLE_LAYERS)this.load.image(layer.assetKey,asset(layer.path));},create(this:any){const world=createWorld();world.pickups=[createPickup('BOTTLE',230,340),createPickup('MIC_STAND',1320,320)];const currentKeys=new Set<string>(),touchController=new TouchController(),disposeTouch=installTouchControls(touchController),presenter=new ActorPresenter(this);const layers=RAT_HOLE_LAYERS.map(layer=>this.add.image(layer.worldX,0,layer.assetKey).setOrigin(0,0).setDepth(layer.depth));const rehearsal=installRehearsal(this.sound?.context),encounter=createRatHoleEncounter(),show=installShow(world,rehearsal,encounter),taps=new Set<string>();
+export const RatHoleScene={key:'RatHoleScene',preload(this:any){for(let i=0;i<3;i++)this.load.image('glam'+i,asset('assets/glam'+i+'.png'));this.load.image('club',asset("assets/club.png"));for(const sheet of sheets)this.load.spritesheet(sheet,asset('assets/motion/'+sheet+'.png'),{frameWidth:192,frameHeight:160});this.load.spritesheet('rivals14',asset('assets/motion/rivals14.png'),{frameWidth:485,frameHeight:404});this.load.spritesheet('rivals',asset('assets/enemies/rivals.png'),{frameWidth:128,frameHeight:128});for(const sheet of spriteSheetsForManifest())this.load.spritesheet(sheet.assetKey,asset(sheet.path),{frameWidth:sheet.frameWidth,frameHeight:sheet.frameHeight});for(const layer of RAT_HOLE_LAYERS)this.load.image(layer.assetKey,asset(layer.path));},create(this:any){const world=createWorld();world.pickups=[createPickup('BOTTLE',230,340),createPickup('MIC_STAND',1320,320)];const currentKeys=new Set<string>(),touchController=new TouchController(),disposeTouch=installTouchControls(touchController),presenter=new ActorPresenter(this);const layers=RAT_HOLE_LAYERS.map(layer=>this.add.image(layer.worldX,0,layer.assetKey).setOrigin(0,0).setDepth(layer.depth));const rehearsal=installRehearsal(this.sound?.context),encounter=createRatHoleEncounter(),show=installShow(world,rehearsal,encounter),taps=new Set<string>();
 const status=this.add.text(26,78,'',{fontFamily:'monospace',fontSize:'13px',fontStyle:'bold',color:'#8cffdf'}).setDepth(10000);
 const guide=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'13px',fontStyle:'bold',color:'#fff7d4'}).setOrigin(.5,0).setDepth(10000);
 const bandText=this.add.text(26,109,'',{fontFamily:'monospace',fontSize:'13px',fontStyle:'bold',color:'#fff3c0'}).setDepth(10000);

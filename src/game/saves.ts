@@ -39,6 +39,8 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
     const faces=panel.querySelector('#faces')!;
     faces.replaceChildren();
     ['Polly','Jax','Dex','Vix','Finn'].forEach((name,i)=>{
+      if(i===1&&current?.seats.drums==='blitz')name='Blitz';
+      if(i===3&&current?.seats.rhythm==='lux')name='Lux';
       if(i===1&&current?.seats.drums==='rook')name='Rook';
       if(i===3&&current?.seats.rhythm==='sable')name='Sable';
       if(i===3&&current?.seats.rhythm==='iris')name='Iris';
@@ -49,6 +51,11 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
       sprite.style.backgroundImage='url("'+asset('assets/motion/'+(i?'band':'polly')+'.png')+'")';
       sprite.style.backgroundSize='480% 400%';
       sprite.style.backgroundPosition='-1.1cqw '+(i?-(i-1)*11:0)+'cqw';
+      if(name==='Blitz'||name==='Lux'){
+        sprite.style.backgroundImage='url("'+asset('assets/motion/rivals14.png')+'")';
+        sprite.style.backgroundSize='480% 200%';
+        sprite.style.backgroundPosition='-1.1cqw '+(name==='Blitz'?0:-11)+'cqw';
+      }
       if(name==='Rook'||name==='Sable'||name==='Iris'){
         const rook=name==='Rook';
         sprite.style.backgroundImage='url("'+asset('assets/motion/'+(rook?'rook':'visitors')+'.png')+'")';
@@ -70,7 +77,7 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
     catch{memory=true;}
     refresh();
     if(!memory){
-      info.textContent='SAVED · '+save.roster.length+'/8  ↓';
+      info.textContent='SAVED · '+save.roster.length+'/10  ↓';
       clearTimeout(toast);
       toast=window.setTimeout(()=>{info.textContent='EXPORT SAVE ↓';},2300);
     }

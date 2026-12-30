@@ -14,6 +14,8 @@ export const moves={
   finn:['Vocals','Howl back','KJKJ','Answer the call with a heavy for +1 shout damage.'],
   rook:['Drums','Bone mill','KKJK','The second kick hits for +1 damage.'],
   sable:['Rhythm','Frostbite','JKKJ','Tremolo fires four pulses instead of three.'],
+  blitz:['Drums','Pit Stop','JJKJ','The third gallop strike hits for +1.5 damage.'],
+  lux:['Rhythm','Mirror Ball','KJKK','Starburst ricochets for one extra hit, even against a lone boss.'],
   iris:['Rhythm','Odd orbit','JKKK','The heavy accent window grows from 1.2 to 1.9 s.']
 } as const;
 export type Musician=keyof typeof moves;

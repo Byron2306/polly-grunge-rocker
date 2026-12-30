@@ -1,3 +1,4 @@
+import {chemistry} from '../music/chemistry.js';
 import {gigs,type Guest} from '../sim/visitors.js';
 import type {installSaves} from './saves.js';
 import {asset} from '../platform/asset.js';
@@ -5,6 +6,8 @@ import {asset} from '../platform/asset.js';
 const players=[
   ['jax','Jax','Punk','Long stun','band',0],
   ['rook','Rook','Death Metal','Twin interrupts','rook',1],
+  ['blitz','Blitz','Thrash','Triple gallop','rivals14',0],
+  ['lux','Lux','Glam','Starburst','rivals14',1],
   ['vix','Vix','Grunge','Lane sweep','band',2],
   ['sable','Sable','Black Metal','Tremolo barrage','visitors',0],
   ['iris','Iris','Prog','Heavy on K NOW','visitors',1]
@@ -24,7 +27,7 @@ export function installBackstage(saves:ReturnType<typeof installSaves>,run:(id?:
   #wall button{color:#fff4dc;background:#391e35;border:1px solid #ab506d;cursor:pointer;padding:.8cqw 1.15cqw;font:inherit}
   #wall button:focus-visible,#wall button:hover{outline:2px solid #ffde70}
   #wall .go{background:#ffcd5b;color:#211020}
-  #wall article button{flex:1;padding:1cqw .2cqw;background:#1e1422}
+  #wall article button{flex:1;min-width:0;font-size:1.12cqw;padding:1cqw .2cqw;background:#1e1422}
   #wall article button[aria-pressed=true]{border:2px solid #7bffda;background:#133132}
   #wall b,#wall small{display:block}
   #wall small{font-size:1.21cqw;color:#f8b2cb}
@@ -36,21 +39,23 @@ export function installBackstage(saves:ReturnType<typeof installSaves>,run:(id?:
   </style><div id="wall"><main>
   <header><h2>BACKSTAGE / RAT HOLE</h2><button id="backBay">GARAGE</button><button id="backupTour">EXPORT SAVE ↓</button><button id="returnTitle">TITLE</button></header>
   <output></output><article></article><aside><button id="job" class="go">PLAY GIG ▶</button><div></div></aside>
-  <footer><span>POLLY · <em></em> · DEX · <em></em> · FINN</span><button id="glamGig" class="go">GLAM CITY ▶</button><button class="go" id="live">PLAY FINALE ▶</button></footer>
+  <output id="feud" style="color:#ffcd5b"></output><footer><span>POLLY · <em></em> · DEX · <em></em> · FINN</span><button id="glamGig" class="go">GLAM CITY ▶</button><button class="go" id="live">PLAY FINALE ▶</button></footer>
   </main></div>`;
   document.body.append(panel);
   const get=(selector:string)=>panel.querySelector<HTMLElement>(selector)!;
   let target:Guest='rook';
   function draw(note:string){
     const save=saves.saved()!;
+    const duo=chemistry({kit:save.seats.drums,guitar:save.seats.rhythm});
     get('output').textContent=note;
+    get('#feud').textContent=duo.feud?'⚡ '+duo.name.toUpperCase()+' • Land J J then K within 4s for '+(save.seats.drums==='blitz'?'a crowd blast and shield.':'a lane shatter.'):'Pair Blitz + Lux or Rook + Sable to ignite a rivalry.';
     const slots=panel.querySelectorAll('em');
     slots[0].textContent=save.seats.drums.toUpperCase();
     slots[1].textContent=save.seats.rhythm.toUpperCase();
     const cards=get('article');cards.replaceChildren();
     for(const [id,name,genre,ability,sheet,row] of players){
       const card=document.createElement('button');
-      const has=save.roster.includes(id),drum=id==='jax'||id==='rook';
+      const has=save.roster.includes(id),drum=id==='jax'||id==='rook'||id==='blitz';
       const active=id===save.seats[drum?'drums':'rhythm'];
       card.dataset.id=id;card.setAttribute('aria-pressed',String(active));
       card.innerHTML='<small>'+(drum?'DRUMS':'RHYTHM')+'</small><i></i><b>'+name+'</b><small>'+genre+'</small>'+ability+'<strong>'+(active?'ON STAGE':has?'EQUIP':'VIEW GIG')+'</strong>';

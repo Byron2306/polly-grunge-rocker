@@ -1,9 +1,10 @@
+import {chemistry} from '../music/chemistry.js';
 import {trigger} from './garage.js';
 import type {WorldState} from './world.js';
 import type {Actor} from './types.js';
 
 export function stageState(){
-  return {pulses:0,nextPulse:0,accent:-1,weakUntil:0,riff:false,reply:false,lights:0,nextLight:0,last:null as Actor['attack'],
+  return {duelReady:0,finishBy:0,duelUntil:0,duelName:'',starX:0,starY:0,bounceX:0,bounceY:0,pulses:0,nextPulse:0,accent:-1,weakUntil:0,riff:false,reply:false,lights:0,nextLight:0,last:null as Actor['attack'],
     strum:0,call:0,answer:0,lane:0,burst:0,shout:0,bonus:0,
     guitarHits:0,interrupts:0};
 }
@@ -41,7 +42,38 @@ export function stageStep(w:WorldState){
       e.state='HURT';e.archetypeTimerMs=0;
     }
   };
-  if(guitar(w)&&w.lineup.rhythm==='iris'){
+  if(guitar(w)&&w.jax.enabled){
+    const duel=chemistry({kit:w.lineup.drums.id,guitar:w.lineup.rhythm});
+    if(duel.feud&&t>=s.duelReady){
+      if(riff)s.finishBy=t+4000;
+      if(t<s.finishBy&&landed&&attack?.definition.id==='HEAVY'){
+        s.finishBy=0;s.duelReady=t+8500;s.duelUntil=t+1100;s.duelName=duel.name;
+        const ice=w.lineup.drums.id==='rook';
+        for(const e of live){
+          if(ice&&Math.abs(e.position.y-p.position.y)>55&&!attack.hitVictimIds.has(e.id))continue;
+          interrupt(e,ice?3:1.75);s.guitarHits++;
+        }
+        if(!ice)p.invulnerableMs=Math.max(p.invulnerableMs,1550);
+        w.flash={text:duel.name.toUpperCase()+(ice?' • LANE SHATTER':' • PIT SHIELD'),until:t+1400};
+      }
+    }
+  }
+  if(guitar(w)&&w.lineup.rhythm==='lux'){
+    const targets=live.filter(e=>e.hp>0&&Math.abs(e.position.x-p.position.x)<480)
+      .sort((a,b)=>Math.abs(a.position.x-p.position.x)-Math.abs(b.position.x-p.position.x));
+    if(targets.length&&(t>=s.strum||riff)){
+      s.strum=t+4750;s.burst=t+500;
+      const first=targets[0];
+      s.starX=first.position.x;s.starY=s.lane=first.position.y;
+      interrupt(first,1.1);s.guitarHits++;
+      const bounce=targets[1]??first;
+      s.bounceX=0;
+      if(bounce.hp>0&&trigger(w,'lux')){
+        s.bounceX=bounce.position.x;s.bounceY=bounce.position.y;
+        interrupt(bounce,1);s.guitarHits++;
+      }
+    }
+  }else if(guitar(w)&&w.lineup.rhythm==='iris'){
     const clock=w.songMs??t,bar=Math.floor(clock/2500);
     if(clock%2500>=2187.5&&s.accent!==bar){
       s.accent=bar;s.weakUntil=t+(trigger(w,'iris')?1900:1200);

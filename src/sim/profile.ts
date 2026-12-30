@@ -27,7 +27,7 @@ export function parseSave(raw:string):Save{
   if((v.node<5&&l.riff)||(v.node<6&&l.reply))throw Error('Impossible lessons');
   const ok=profile(v.node,s,l);
   if(v.version>=2&&v.node===7){
-    if(!Array.isArray(v.roster)||v.roster.length>8)throw Error('Invalid roster');
+    if(!Array.isArray(v.roster)||v.roster.length>members.length+Object.keys(gigs).length)throw Error('Invalid roster');
     for(const id of v.roster.slice(5)){
       if(!Object.keys(gigs).includes(id)||ok.roster.includes(id))throw Error('Unknown or duplicate guest');
       ok.roster.push(id);
@@ -84,6 +84,6 @@ export function recruit(s:Save,id:Guest){
 }
 export function equip(s:Save,id:string){
   if(s.node!==7||!s.roster.includes(id))throw Error('Recruit first');
-  const role=['jax','rook'].includes(id)?'drums':'rhythm';
+  const role=['jax','rook','blitz'].includes(id)?'drums':'rhythm';
   return parseSave(JSON.stringify({...s,seats:{...s.seats,[role]:id}}));
 }

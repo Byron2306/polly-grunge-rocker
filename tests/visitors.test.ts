@@ -9,7 +9,8 @@ import {stageStep} from '../src/sim/stage.js';
 import {startHeavy} from '../src/sim/player.js';
 import {AttackTokenPool} from '../src/sim/tokens.js';
 const base=profile(7,{music:true,voices:true,volume:.8},{riff:true,reply:false});
-const all=recruit(recruit(recruit(base,'iris'),'rook'),'sable');
+const oldRoster=recruit(recruit(recruit(base,'iris'),'rook'),'sable');
+const all=recruit(recruit(oldRoster,'blitz'),'lux');
 const rest={moveX:0,moveY:0,sprint:false,lightPressed:false,heavyPressed:false,interactPressed:false};
 test('version one tours migrate and reject duplicate, locked or wrong seats',()=>{
   const old=parseSave(JSON.stringify({...base,version:1}));
@@ -18,10 +19,10 @@ test('version one tours migrate and reject duplicate, locked or wrong seats',()=
   for(const fn of [()=>equip(old,'rook'),()=>equip(all,'dex'),()=>parseSave(JSON.stringify({...all,version:1})),()=>parseSave(JSON.stringify({...all,roster:[...base.roster,'iris','iris']}))]){
     let failed=false;try{fn();}catch{failed=true;}assert.ok(failed);
   }
-  assert.equal(recruit(all,'rook').roster.length,8);
+  assert.equal(recruit(all,'rook').roster.length,10);
 });
 test('every seat pairing round-trips and can clear the finale',()=>{
-  for(const d of ['jax','rook'])for(const g of ['vix','sable','iris']){
+  for(const d of ['jax','rook','blitz'])for(const g of ['vix','sable','iris','lux']){
     const w=createWorld();w.jax.enabled=true;w.tokens=new AttackTokenPool(1);
     resume(w,createRatHoleEncounter(),parseSave(JSON.stringify(equip(equip(all,d),g))));
     assert.equal(w.lineup.drums.id,d);assert.equal(w.lineup.rhythm,g);
@@ -32,7 +33,7 @@ test('every seat pairing round-trips and can clear the finale',()=>{
       stepWorld(w,{...rest,moveX,moveY,heavyPressed:!!e&&!moveX&&!moveY&&!p.attack},16);clubStep(w,16);
     }
     assert.ok(w.club.finished);
-    if(d==='rook')assert.equal(w.jax.uses,0);
+    if(d!=='jax')assert.equal(w.jax.uses,0);
   }
 });
 test('Sable pins the lane while Iris waits for a heavy on convergence',()=>{
@@ -62,5 +63,75 @@ test('three auditions can be earned through inputs, idle attempts fail',()=>{
       stepWorld(w,input,16);gigStep(w,input,16);
     }
     assert.equal(a.done,true);assert.equal(a.won,!idle);assert.equal(w.owned.length,1);
+  }
+});
+
+import {bandStep} from '../src/sim/band.js';
+import {lesson} from '../src/sim/garage.js';
+import {updatePolly} from '../src/sim/player.js';
+test('R13 saves keep lessons and checkpoint through both new recruits and reject wrong seats',()=>{
+  const old={...oldRoster,glam:2,workshop:{rig:'long',training:[lesson('iris')]}};
+  const read=parseSave(JSON.stringify(old));
+  const tour=equip(equip(recruit(recruit(read,'lux'),'blitz'),'lux'),'blitz');
+  assert.equal(tour.glam,2);assert.deepEqual(tour.workshop,old.workshop);
+  assert.equal(tour.seats.drums,'blitz');assert.equal(tour.seats.rhythm,'lux');
+  assert.throws(()=>equip(read,'lux'));
+  assert.throws(()=>parseSave(JSON.stringify({...tour,seats:{...tour.seats,drums:'lux'}})));
+});
+test('gallop and spotlight tryouts are winnable with player inputs, idle times out',()=>{
+  for(const id of ['blitz','lux'] as const)for(const idle of [false,true]){
+    const w=createWorld();beginGig(w,id);const a=w.gig!;
+    for(let i=0;i<1800&&!a.done;i++){
+      const t=(i+1)*16,input={...rest};
+      if(!idle&&id==='blitz'){
+        input.lightPressed=[2816,3120,4384].includes(t);input.heavyPressed=t===3744;
+      }
+      if(!idle&&id==='lux'){
+        input.moveY=a.count%2?1:-1;
+        input.lightPressed=w.polly.position.y<=375&&a.count%2===0;
+        input.heavyPressed=w.polly.position.y>=460&&a.count%2===1;
+      }
+      stepWorld(w,input,16);gigStep(w,input,16);
+    }
+    assert.equal(a.done,true);assert.equal(a.won,!idle);
+  }
+});
+function ready(d:string,g:string){
+  const w=createWorld();w.jax.enabled=true;
+  resume(w,createRatHoleEncounter(),equip(equip(all,d),g));clubStep(w,3300);
+  const boss=w.enemies.find(e=>e.boss)!;w.enemies=[boss];
+  boss.position={x:250,y:420};w.polly.position={x:205,y:420};
+  return w;
+}
+test('Blitz sends three strikes and Pit Stop boosts only the last',()=>{
+  for(const trained of [true,false]){
+    const w=ready('blitz','vix');w.club.bass=false;
+    if(trained)w.workshop.training.push(lesson('blitz'));
+    for(let i=0;i<110;i++){w.elapsedMs=i*16;bandStep(w);}
+    assert.equal(w.club.attacks.jax.hits,3);
+    assert.equal(w.enemies[0].hp,trained?14.85:16.35);
+  }
+});
+test('Lux can bounce a second hit off a lone boss after Mirror Ball training',()=>{
+  for(const trained of [true,false]){
+    const w=ready('jax','lux');
+    if(trained)w.workshop.training.push(lesson('lux'));
+    stageStep(w);assert.equal(w.enemies[0].hp,trained?15.9:16.9);
+  }
+});
+test('two light contacts then heavy fire only matching rivalries with a cooldown',()=>{
+  for(const [d,g,name] of [['blitz','lux','Hair War'],['rook','sable','Black Ice'],['jax','lux','']]){
+    const w=ready(d,g),s=w.club.stage;
+    s.strum=s.call=100000;
+    function land(heavy=false){
+      w.elapsedMs+=500;w.polly.attack=null;w.polly.state='IDLE';
+      if(heavy)startHeavy(w.polly);else updatePolly(w.polly,{...rest,lightPressed:true},16);
+      w.polly.attack!.hitVictimIds.add(w.enemies[0].id);stageStep(w);
+    }
+    land();stageStep(w);assert.equal(s.finishBy,0);
+    land();const hp=w.enemies[0].hp;land(true);
+    assert.equal(s.duelName,name);assert.equal(w.enemies[0].hp,Number((hp-(d==='rook'?3:d==='blitz'?1.75:0)).toFixed(2)));
+    if(d==='blitz')assert.equal(w.polly.invulnerableMs,1550);
+    const until=s.duelUntil;land();land();land(true);assert.equal(s.duelUntil,until);
   }
 });

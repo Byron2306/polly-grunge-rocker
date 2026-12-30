@@ -3,7 +3,7 @@ import type {WorldState} from './world.js';
 
 export type Shot={
   target:string; start:number; x:number; y:number; tx:number; ty:number;
-  hit:number; ko:boolean; second?:boolean; interrupted?:boolean;
+  hit:number; ko:boolean; beat?:number; second?:boolean; interrupted?:boolean;
 };
 function weapon(){
   return {ready:0,shot:null as Shot|null,hits:0,kills:0,interrupts:0,damage:0};
@@ -18,12 +18,19 @@ export function bandStep(w:WorldState){
   for(const name of ['jax','bass'] as const){
     const gun=w.club.attacks[name];
     const bass=name==='bass';
+    const blitz=!bass&&w.lineup.drums.id==='blitz';
     const rook=!bass&&w.lineup.drums.id==='rook';
     const f=bass?w.club.bassist:w.club.drummer;
     if(!w.jax.enabled||(bass&&!w.club.bass)||w.polly.hp<=0){gun.shot=null;continue;}
     const s=gun.shot;
     if(s){
       const age=now-s.start;
+      if(blitz&&s.hit&&(s.beat??1)<3&&age>=CONTACT+65){
+        const targets=live.filter(e=>e.hp>0&&Math.hypot(e.position.x-f.x,e.position.y-f.y)<575);
+        const next=targets.find(e=>e.id!==s.target)??targets[0];
+        gun.shot=next?{target:next.id,beat:(s.beat??1)+1,start:now-CONTACT+125,x:f.x,y:f.y-62,tx:next.position.x,ty:next.position.y-68,hit:0,ko:false}:null;
+        continue;
+      }
       if(rook&&s.hit&&!s.ko&&!s.second&&age>=CONTACT+110){
         const alternatives=live.filter(e=>e.id!==s.target&&e.hp>0&&Math.hypot(e.position.x-f.x,e.position.y-f.y)<575);
         const next=alternatives.find(e=>e.state==='THREATEN'||e.state==='ATTACK')??live.find(e=>e.id===s.target&&e.hp>0);
@@ -39,8 +46,8 @@ export function bandStep(w:WorldState){
       if(!victim){gun.shot=null;gun.ready=now+240;continue;}
       s.tx=victim.position.x;s.ty=victim.position.y-68;
       if(age<CONTACT)continue;
-      const boost=bass?(gun.hits%3===2&&trigger(w,'dex')):rook?(s.second&&trigger(w,'rook')):(gun.hits%2===1&&trigger(w,'jax'));
-      s.hit=Math.min(victim.hp,(bass?1.5:rook ? .75 : 1)+(boost?(bass?2:1):0));
+      const boost=bass?(gun.hits%3===2&&trigger(w,'dex')):blitz?(s.beat===3&&trigger(w,'blitz')):rook?(s.second&&trigger(w,'rook')):(gun.hits%2===1&&trigger(w,'jax'));
+      s.hit=Math.min(victim.hp,(bass?1.5:blitz ? .55 : rook ? .75 : 1)+(boost?(bass?2:blitz?1.5:1):0));
       gun.damage+=s.hit;
       victim.hp=Math.round((victim.hp-s.hit)*100)/100;
       gun.hits++;

@@ -242,6 +242,9 @@ export function installRehearsal(ctx?:AudioContext){
   let wasBlocked=blocked();
   return {
     live,performanceMix,
+    rivalry(kit:string,guitar:string){
+      if(usingParts&&live.running&&requested.kit===kit&&requested.guitar===guitar)live.cue('trade');
+    },
     clockMs(){return quiet()?undefined:songTime()*1000;},
     city(on:boolean,pair:Pair=pairs[0]){
       if(usingParts)live.pause();

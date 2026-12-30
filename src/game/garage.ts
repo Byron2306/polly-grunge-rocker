@@ -21,7 +21,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
   #bay nav,#bay aside,#bay footer{background:#100a18ef;border:1px solid #925066;padding:1.25cqw;box-shadow:.35cqw .35cqw #14091b99}
   #bay article{align-items:stretch;min-height:0;justify-content:space-between;position:relative}
   #bay nav{width:19%;flex-direction:column;gap:.35cqw;align-items:stretch}
-  #bay nav button{text-align:left;padding:.42cqw .7cqw;flex:1}
+  #bay nav button{text-align:left;padding:.18cqw .7cqw;font-size:1.25cqw;flex:1}
   #bay nav span{float:right;color:#ffcb63}
   #bay aside{width:39%;display:flex;flex-direction:column;justify-content:space-between}
   #bay strong{font-size:2.2cqw;display:block}
@@ -65,6 +65,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
     }
     const [sheet,cols,rows,row]=({
       jax:['band',4,4,0],dex:['band',4,4,1],vix:['band',4,4,2],finn:['band',4,4,3],
+      blitz:['rivals14',4,2,0],lux:['rivals14',4,2,1],
       polly:['polly',4,4,0],rook:['rook',3,3,1],sable:['visitors',4,2,0],iris:['visitors',4,2,1]
     } as const)[id];
     Object.assign(el('i').style,{backgroundImage:'url("'+asset('assets/motion/'+sheet+'.png')+'")',backgroundSize:cols*100+'% '+rows*100+'%',backgroundPosition:'0 '+(100*row/(rows-1))+'%'});

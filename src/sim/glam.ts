@@ -29,6 +29,7 @@ export function prepare(w:WorldState){
   w.polly.hp=w.polly.maxHp;w.polly.state='IDLE';w.polly.buffered=undefined;
   w.polly.queuedLight=false;
   w.club.stage.answer=w.club.stage.call=w.club.stage.strum=w.club.stage.pulses=0;
+  w.club.stage.finishBy=w.club.stage.duelUntil=w.club.stage.duelReady=w.club.stage.lights=0;
   a.locked=a.guard=false;a.flash=a.left=0;a.hits=0;
 }
 function hurt(w:WorldState,amount:number){

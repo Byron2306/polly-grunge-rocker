@@ -25,6 +25,8 @@ const lines={
  iris:'Iris / Seven, seven, two. Hear it, Polly?',
  vix:"Vix / I’ll hold the lane. You hit him twice!",
  finn:"Finn / When I call, you bring the hammer!",
+ blitz:'Blitz / Keep up, Polly. Two quick, then two big!',
+ lux:'Lux / Pink for the flash. Gold for the smash!',
  rook:"Rook / Two kicks, Polly! Make ’em count!",
  intro:"Polly   /   You ready, Jax? Let's wake the neighbors!",
  count:"Jax   /   Count me in, Polly!",
@@ -77,7 +79,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     stop();
     const ticket=serial;
     caption.textContent=lines[id];caption.hidden=false;
-    if(voices&&id!=='finn'){
+    if(voices&&!['finn','blitz','lux'].includes(id)){
       voice.src=asset('assets/voices/'+id+'.wav');
       deck.duck(true);
       voice.onended=()=>{if(ticket===serial)deck.duck(false);};
@@ -138,7 +140,8 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     deck.setVolume(save.settings.volume);
     w.lineup=loadout([save.seats.drums],save.seats.rhythm);
     if(id){
-      deck.lineup(id==='rook'?'rook':'jax',id==='rook'?'vix':id);
+      if(id==='blitz'||id==='lux')deck.performanceMix(id==='blitz'?'chainsaw':'glam',{kit:'blitz',guitar:'lux'});
+      else deck.lineup(id==='rook'?'rook':'jax',id==='rook'?'vix':id);
       duo=false;start();beginGig(w,id);speak(id);
     }else{
       deck.lineup(w.lineup.drums.id,w.lineup.rhythm);start();resume(w,encounter,save);
@@ -244,7 +247,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
           if(a.won)saves.recruit(a.id);
           stop();deck.stop();
           room.open(a.won?a.id.toUpperCase()+' joined! Select their card to equip.':
-            (w.polly.hp<=0?'KO':a.id==='iris'?'Missed the pattern':a.id==='rook'?a.count+'/2 charges':'Lane lost or too few hits')+' • '+gigs[a.id].tip);
+            (w.polly.hp<=0?'KO':a.id==='lux'?a.count+'/4 spotlights':a.id==='iris'||a.id==='blitz'?'Missed the pattern':a.id==='rook'?a.count+'/2 charges':'Lane lost or too few hits')+' • '+gigs[a.id].tip);
         }
         return;
       }

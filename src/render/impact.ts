@@ -50,13 +50,15 @@ export class ImpactLayer {
     const label=this.labels[bass?1:0],g=this.front;
     label.setVisible(false);
     if(!s)return;
+    const blitz=!bass&&w.lineup.drums.id==='blitz';
     const rook=!bass&&w.lineup.drums.id==='rook';
-    const age=w.elapsedMs-s.start, color=bass?0xffbd37:rook?0xff533e:0x44ffde;
-    if(!bass)label.setColor(rook?'#ff9672':'#70ffe8');
+    const age=w.elapsedMs-s.start, color=bass?0xffbd37:blitz?0xbfff28:rook?0xff533e:0x44ffde;
+    if(!bass)label.setColor(blitz?'#bcff38':rook?'#ff9672':'#70ffe8');
     const x=s.x-offset,y=s.y,tx=s.tx-offset,ty=s.ty;
     if(age<CONTACT){
       const sprite=bass?this.bassist:this.jax;
-      if(rook)sprite.setTexture('rook',age<WINDUP?4:s.second?6:5).setFlipX(tx<x);
+      if(blitz)sprite.setTexture('rivals14',age<WINDUP?1:(s.beat===3?3:2)).setFlipX(tx<x);
+      else if(rook)sprite.setTexture('rook',age<WINDUP?4:s.second?6:5).setFlipX(tx<x);
       else if(age<320)sprite.setTexture('band',(bass?4:0)+(age<125?0:age<WINDUP?1:2)).setFlipX(tx<x);
       if(age<WINDUP){
         g.lineStyle(3,color,.95);g.strokeCircle(x,y,36-26*age/WINDUP);
@@ -64,7 +66,7 @@ export class ImpactLayer {
         return;
       }
       const t=(age-WINDUP)/(CONTACT-WINDUP);
-      const point=(u:number)=>({x:x+(tx-x)*u,y:y+(ty-y)*u-(bass?15:rook?(s.second?36:5):65)*Math.sin(u*Math.PI)});
+      const point=(u:number)=>({x:x+(tx-x)*u,y:y+(ty-y)*u-(bass?15:blitz?(s.beat??1)*10:rook?(s.second?36:5):65)*Math.sin(u*Math.PI)});
       for(let i=12;i>=0;i--){
         const u=Math.max(0,t-i*.026),p=point(u),q=point(Math.min(t,u+.026));
         g.lineStyle(13-i*.85,color,(1-i/13)*.66);g.lineBetween(p.x,p.y,q.x,q.y);
@@ -82,7 +84,7 @@ export class ImpactLayer {
       g.lineStyle(4,color,1-t/.45);g.strokeCircle(tx,ty,16+t*145);
       for(let i=0;i<9;i++)flare(g,tx,ty,52+t*60,5,i*tau/9,color,1-t/.45);
     }
-    label.setVisible(true).setText((bass?'BASS ':rook?(s.second?'ROOK II ':'ROOK I '):'JAX ')+(s.ko?'KO':s.interrupted?'BREAK':'−'+Number(s.hit.toFixed(2))))
+    label.setVisible(true).setText((bass?'BASS ':blitz?'BLITZ '+(s.beat??1)+' ':rook?(s.second?'ROOK II ':'ROOK I '):'JAX ')+(s.ko?'KO':s.interrupted?'BREAK':'−'+Number(s.hit.toFixed(2))))
       .setPosition(Math.max(55,Math.min(905,tx)),ty-88-t*32).setAlpha(Math.min(1,(1-t)*4));
   }
   constructor(private scene:any){
@@ -108,7 +110,7 @@ export class ImpactLayer {
     for(const key of ['jax','bass'] as const){
       const s=w.club.attacks[key].shot;
       if(s&&w.elapsedMs-s.start>=WINDUP&&!this.cues.has(s)){
-        this.foley.play(key==='bass'?'bass':w.lineup.drums.id==='rook'?(s.second?'kick2':'kick1'):'snare');
+        this.foley.play(key==='bass'?'bass':w.lineup.drums.id==='blitz'?(s.beat===3?'snare':'kick1'):w.lineup.drums.id==='rook'?(s.second?'kick2':'kick1'):'snare');
         this.cues.add(s);
       }
     }
@@ -155,6 +157,7 @@ export class ImpactLayer {
       sprite.setVisible(on);name.setVisible(on);
       if(!on)return;
       const lift=w.glam?49:0;
+      sprite.x=name.x=guest?163:i?634:326;
       sprite.y=277+lift;name.y=282+lift;
       if(w.glam){
         base.fillStyle(0x160c24,.94);base.fillRoundedRect(sprite.x-65,321,130,27,4);
@@ -162,10 +165,13 @@ export class ImpactLayer {
       }
       const hot=i?s.answer>t:s.burst>t;
       const f=Math.floor(beat*(hot?4:2))%4;
-      if(i||id==='vix')sprite.setTexture('band',8+i*4+f);
+      const special=!i&&(id==='blitz'||id==='lux');
+      sprite.setScale(special ? .31 : .78);
+      if(special)sprite.setTexture('rivals14',(id==='lux'?4:0)+f);
+      else if(i||id==='vix')sprite.setTexture('band',8+i*4+f);
       else if(id==='rook')sprite.setTexture('rook',[3,4,5,6][f]);
       else sprite.setTexture('visitors',(id==='iris'?4:0)+f);
-      const move=id==='iris'?(s.weakUntil>t?'K NOW':'7 + 7 + 2'):id==='sable'?'TREMOLO':'RIFF';
+      const move=id==='lux'?'STAR':id==='iris'?(s.weakUntil>t?'K NOW':'7 + 7 + 2'):id==='sable'?'TREMOLO':'RIFF';
       name.setText(i?(hot?'CALL!  K NOW':'FINN / VOX'):guest?guest.toUpperCase():id.toUpperCase()+' / '+move);
       base.fillStyle(i?0xffb963:0xcb6bff,hot?.28:.09);
       base.fillTriangle(sprite.x,128,sprite.x-67,sprite.y,sprite.x+67,sprite.y);
@@ -173,8 +179,39 @@ export class ImpactLayer {
     if(guitar(w)&&s.burst>t){
       if(this.lastBurst!==s.burst){this.foley.play('swish');this.lastBurst=s.burst;}
       const a=(s.burst-t)/500;
-      g.lineStyle(3,w.lineup.rhythm==='iris'?0x4bfcff:w.lineup.rhythm==='sable'?0xff345d:0xee91ff,.8*a);g.lineBetween(326,w.glam?267:218,w.polly.position.x,s.lane-24);
-      for(let j=-1;j<=1;j++)g.strokeEllipse(w.polly.position.x,s.lane-24,600*(1-a)+15,48+j*17);
+      if(w.lineup.rhythm==='lux'){
+        const x=s.starX,y=s.starY-64;
+        g.lineStyle(5,0xff55bc,a);g.lineBetween(326,w.glam?260:205,x,y);
+        for(let j=0;j<10;j++)flare(g,x,y,(j%2?38:82)*(1.4-a),5,j*tau/10+a, j%2?0xff5bc9:0xffde58,a);
+        g.lineStyle(3,0xfff1c2,a);g.strokeCircle(x,y,75*(1-a)+12);
+        if(s.bounceX&&a<.8){
+          const bx=s.bounceX,by=s.bounceY-64,mx=(x+bx)/2+36;
+          g.lineStyle(3,0xffda62,a);g.lineBetween(x,y,mx,y-82);g.lineBetween(mx,y-82,bx,by);
+          for(let j=0;j<6;j++)flare(g,bx,by,35,4,j*tau/6-a,0xffe855,a);
+        }
+      }else{
+        g.lineStyle(3,w.lineup.rhythm==='iris'?0x4bfcff:w.lineup.rhythm==='sable'?0xff345d:0xee91ff,.8*a);
+        g.lineBetween(326,w.glam?267:218,w.polly.position.x,s.lane-24);
+        for(let j=-1;j<=1;j++)g.strokeEllipse(w.polly.position.x,s.lane-24,600*(1-a)+15,48+j*17);
+      }
+    }
+    if(s.duelUntil>t){
+      const u=1-(s.duelUntil-t)/1100,x=w.polly.position.x,y=w.polly.position.y-65;
+      const ice=s.duelName==='Black Ice',color=ice?0x9dfaff:0xff50b0;
+      g.lineStyle(5,color,1-u);
+      if(ice){
+        for(let j=-7;j<=7;j++){
+          const sx=x+j*64,sy=y+57;
+          g.fillStyle(j%2?0x997bff:color,.55*(1-u));
+          g.fillTriangle(sx-20,sy,sx+17,sy,sx+32,sy-(j%2?140:90)*Math.sin(u*Math.PI));
+        }
+      }else{
+        g.strokeEllipse(x,y,154,170);
+        for(let j=0;j<22;j++){
+          const theta=tau*j/22+u*.65;
+          flare(g,x+500*u*Math.cos(theta),y+150*u*Math.sin(theta),84,6,theta,j%2?0xcfff29:color,1-u);
+        }
+      }
     }
     if(singer(w)&&s.shout>0&&t-s.shout<600){
       if(this.lastShout!==s.shout){this.foley.play('slam');this.lastShout=s.shout;}
@@ -200,12 +237,19 @@ export class ImpactLayer {
       const held=w.enemies.find(e=>e.id===j.target);
       this.jax.setPosition(x,y).setTexture(f.walking?'crew':'band',f.walking?Math.floor(f.steps/20)%4:Math.floor(beat*(held?4:2))%4).setAlpha(Math.abs(f.x-w.polly.position.x)<51?.42:1).setFlipX(f.left).setDepth(y-.5);
       const rook=w.lineup.drums.id==='rook';
+      const blitz=w.lineup.drums.id==='blitz';
+      this.jax.setScale(blitz ? .29 : .73);
+      if(blitz){
+        const shot=w.club.attacks.jax.shot;
+        const frame=shot&&t-shot.start<780?3:[0,1,2,1][Math.floor(f.walking?f.steps/22:beat*2)%4];
+        this.jax.setTexture('rivals14',frame);
+      }
       if(rook){
         const s=w.club.attacks.jax.shot;
         const frame=w.club.finished?8:s&&w.elapsedMs-s.start<820?7:f.walking?[0,1,2,1][Math.floor(f.steps/20)%4]:3;
         this.jax.setTexture('rook',frame);
       }
-      base.lineStyle(2,rook?0xff533e:0x4feacc,.7);base.strokeEllipse(x,y,66,12);
+      base.lineStyle(2,blitz?0xcfff29:rook?0xff533e:0x4feacc,.7);base.strokeEllipse(x,y,66,12);
       if(held){
         const tx=held.position.x-offset,ty=held.position.y;
         const age=w.elapsedMs-(j.until-1750);
