@@ -84,5 +84,5 @@ export function installTour(saves:ReturnType<typeof installSaves>,actions:{
   btn('crew').onclick=()=>{close();actions.band();};
   btn('leaveMap').onclick=()=>{close();actions.home();};
   return {visible:()=>!el.hidden,dispose:()=>el.remove(),back:()=>btn('leaveMap').click(),
-    open(){const s=saves.tour();el.hidden=false;draw(s.glam===3?2:s.node===7?1:0);btn('drive').focus();}};
+    open(){const s=saves.tour();el.hidden=false;draw(s.glam===3?2:s.node===7?1:0);btn('drive').focus({preventScroll:true});}};
 }

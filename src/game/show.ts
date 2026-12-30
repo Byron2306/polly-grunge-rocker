@@ -234,7 +234,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     if(garage.visible()){garage.key(e);return;}
     if(atlas.visible()){if(e.code==='Escape')atlas.back();return;}
     if(room.visible())return;
-    if(active&&(w.glam||w.punk)&&(e.code==='Escape'||e.code==='KeyB'||(w.club.finished&&e.code==='Enter'))){exitCity();return;}
+    if(active&&(w.glam||w.punk)&&(e.code==='Escape'||e.code==='KeyB'||(w.club.finished&&e.code==='Enter'))){e.preventDefault();exitCity();return;}
     if(active&&(w.glam||w.punk)&&e.code==='KeyG')return;
     if(active&&!e.repeat&&e.code==='KeyG'&&!w.gig&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
       if(w.polly.hp>0){
