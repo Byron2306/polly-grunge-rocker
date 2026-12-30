@@ -1,3 +1,4 @@
+import {slip} from './breakdown.js';
 import { readiness } from './duo.js';
 import type { Actor, AttackDefinition, PlayerIntent } from './types.js';
 import { COMBO_RESET_MS, HEAVY_LANE_TOLERANCE, SPRINT_RATIO, STANDARD_LANE_TOLERANCE, VERTICAL_SPEED_RATIO, WALK_SPEED } from './constants.js';
@@ -20,7 +21,7 @@ function startLight(actor:Actor,index:1|2|3):void {
   actor.attack={definition:LIGHTS[index-1],phase:'STARTUP',elapsedMs:0,hitVictimIds:new Set()};
 }
 export function startHeavy(actor: Actor): void {
-  actor.state='ATTACK'; actor.attack={definition:HEAVY_ATTACK,phase:'STARTUP',elapsedMs:0,hitVictimIds:new Set()}; actor.queuedLight=false;
+  actor.comboIndex=0;actor.state='ATTACK'; actor.attack={definition:HEAVY_ATTACK,phase:'STARTUP',elapsedMs:0,hitVictimIds:new Set()}; actor.queuedLight=false;
 }
 function advanceAttack(actor:Actor,dtMs:number):void {
   const a=actor.attack; if(!a) return;
@@ -38,7 +39,18 @@ function advanceAttack(actor:Actor,dtMs:number):void {
 }
 export function updatePolly(actor:Actor,intent:PlayerIntent,dtMs:number):void {
   if(actor.state==='KO')return;
+  if(slip(actor,intent,dtMs))return;
   const timing=readiness(actor);
+  // Keep a quick third tap attached to the queued cross. A whiff still
+  // plays the move, but never earns a finisher bonus.
+  if(actor.attack?.definition.id==='L1'&&(!timing.canQueue||actor.attack.hitVictimIds.size)&&actor.queuedLight&&(intent.heavyPressed||intent.lightPressed)){
+    actor.attack.finisher=intent.heavyPressed?'K':'J';
+    intent={...intent,lightPressed:false,heavyPressed:false};
+  }
+  if(actor.attack?.definition.id.startsWith('L')&&(actor.attack.hitVictimIds.size||actor.comboIndex===2)){
+    if(intent.heavyPressed){actor.queuedLight=false;actor.buffered='K';}
+    else if(intent.lightPressed)actor.buffered=undefined;
+  }
   if(timing.canQueue&&(intent.lightPressed||intent.heavyPressed)){
     actor.buffered=intent.heavyPressed?'K':'J';
     if(intent.heavyPressed)actor.queuedLight=false;
@@ -55,6 +67,10 @@ export function updatePolly(actor:Actor,intent:PlayerIntent,dtMs:number):void {
     if(actor.attack!==previous){
       const next=actor.buffered;
       actor.buffered=undefined;
+      if(actor.attack&&previous.finisher){
+        actor.buffered=previous.finisher;
+        actor.queuedLight=previous.finisher==='J';
+      }
       if(!actor.attack && next==='K')startHeavy(actor);
       else if(!actor.attack && next==='J')startLight(actor,1);
     }
@@ -66,7 +82,8 @@ export function updatePolly(actor:Actor,intent:PlayerIntent,dtMs:number):void {
     if(next==='K')startHeavy(actor);else startLight(actor,1);
     return;
   }
-  if(intent.lightPressed){ startLight(actor,1); return; }
+  if(intent.moveX)actor.facing=intent.moveX>0?1:-1;
+  if(intent.lightPressed){ startLight(actor,actor.comboIndex===1?2:actor.comboIndex===2?3:1); return; }
   if(intent.heavyPressed){ startHeavy(actor); return; }
   const sprint=intent.sprint?SPRINT_RATIO:1;
   const targetX=intent.moveX*WALK_SPEED*sprint;

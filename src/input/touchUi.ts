@@ -54,6 +54,8 @@ export function installTouchControls(controller: TouchController, doc: Document 
       action();
     }, options);
   };
+  const dodge=doc.getElementById('touch-dodge');
+  if(dodge)bindEdge(dodge,()=>controller.pressDodge());
   bindEdge(light, () => controller.pressLight());
   bindEdge(heavy, () => controller.pressHeavy());
   bindEdge(interact, () => controller.pressInteract());

@@ -6,10 +6,10 @@ for mask in ['assets/tour.png','data/pattern-maps/punk.json','sonoris/tour/*/*.o
   mime={'.flac':'audio/flac','.wav':'audio/wav','.png':'image/png','.json':'application/json','.ogg':'audio/ogg','.mp3':'audio/mpeg'}[f.suffix]
   files[str(f)]=[mime,base64.b64encode(f.read_bytes()).decode()]
 code=subprocess.check_output(['esbuild','src/main.ts','--bundle','--minify']).decode()
-html=Path('index.html').read_text().split('<script src=')[0].replace('Shitty Block Fighter','Rat Hole • Sonoris R16E')
+html=Path('index.html').read_text().split('<script src=')[0].replace('Shitty Block Fighter','Rat Hole • R17AB • Breakdown')
 def script(js):return '<script>'+js.replace('</script','<\\/script')+'</script>\n'
 html+=script('/*'+Path('vendor/LICENSE.md').read_text()+'*/\n'+Path('vendor/phaser.min.js').read_text())
-with Path('Polly-Rat-Hole-R16E.html').open('w') as out:
+with Path('Polly-Rat-Hole-R17AB.html').open('w') as out:
  out.write(html)
  out.write(script('window.pollyAssets={};function embed(p,type,b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);pollyAssets[p]=URL.createObjectURL(new Blob([a],{type}));}'))
  for path,(mime,data) in files.items():

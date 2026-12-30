@@ -32,7 +32,7 @@ export function installRehearsal(ctx?:AudioContext){
   panel.id='deck';
   panel.innerHTML=`
     <style>
-    #deck{position:fixed;top:1%;right:1%;width:min(43vw,380px);z-index:40;background:#130e18ed;color:#fff3db;font:bold clamp(10px,1.3vw,13px) monospace;border:1px solid #a54667;border-radius:8px;padding:5px 8px;box-shadow:0 3px 14px #0007}
+    #deck{position:fixed;top:1%;right:1%;box-sizing:border-box;width:min(42vw,91vh,380px);z-index:40;background:#130e18ed;color:#fff3db;font:bold clamp(10px,1.3vw,13px) monospace;border:1px solid #a54667;border-radius:8px;padding:5px 8px;box-shadow:0 3px 14px #0007}
     #deck div{display:flex;gap:6px;align-items:center;min-height:20px;justify-content:space-between}
     #deck button,#deck select{border:0;border-radius:4px;padding:5px;background:#352230;color:#fff3db;font:inherit;cursor:pointer}
     #deck select{flex:1;min-width:0}
@@ -42,6 +42,7 @@ export function installRehearsal(ctx?:AudioContext){
     #deck output{color:#ffcf7d}
     #deck time{white-space:nowrap}
     #fusion button{flex:1;white-space:nowrap;font-size:clamp(8px,1.08vw,12px);padding:4px 1px}
+    @media(max-height:440px){#deck{font-size:10px;padding:3px 5px}#deck div{gap:4px}#deck button{padding:4px}}
     #deck a{color:#ffadcd}
     </style>
     <div><button id="rehearsal">▶ M</button><select aria-label="Song">
@@ -245,6 +246,9 @@ export function installRehearsal(ctx?:AudioContext){
     live,performanceMix,
     rivalry(kit:string,guitar:string){
       if(usingParts&&live.auto&&live.running&&requested.kit===kit&&requested.guitar===guitar)live.perform(cueFor(live.skills,{kit,guitar})==='duet'?'anticipate':'answer');
+    },
+    accent(cue:'lead'|'duet'|'kit'){
+      if(usingParts&&live.running&&live.auto&&(!live.spotlight||cue!=='lead'))live.cue(cue);
     },
     clockMs(){return quiet()?undefined:songTime()*1000;},
     city(on:boolean,pair:Pair=pairs[0],song:Song='glam'){

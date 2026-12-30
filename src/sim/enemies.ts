@@ -21,7 +21,20 @@ export interface EnemyWorldView { polly:Actor; tokens:AttackTokenPool; seed01:nu
 function reasonFor(kind:EnemyKind):TokenReason { return kind==='PUNK'?'PUNK_CHARGE':kind==='GLAM'?'GLAM_BACKHAND':'PROG_POKE'; }
 export function updateEnemy(enemy:Actor,view:EnemyWorldView,dtMs:number):void {
   if(enemy.state==='KO'){ if(enemy.tokenOwned){view.tokens.release(enemy.id); enemy.tokenOwned=false;} return; }
-  if(enemy.state==='HURT'||enemy.state==='KNOCKBACK'){ if(enemy.tokenOwned){view.tokens.release(enemy.id);enemy.tokenOwned=false;} enemy.archetypeTimerMs+=dtMs; if(enemy.archetypeTimerMs>=180){enemy.archetypeTimerMs=0;enemy.state='APPROACH';} return; }
+  if(enemy.state==='HURT'||enemy.state==='KNOCKBACK'){
+    if(enemy.tokenOwned){view.tokens.release(enemy.id);enemy.tokenOwned=false;}
+    if(enemy.hitstopMs>0){enemy.hitstopMs=Math.max(0,enemy.hitstopMs-dtMs);return;}
+    enemy.archetypeTimerMs+=dtMs;
+    enemy.hitstunMs=Math.max(0,enemy.hitstunMs-dtMs);
+    const decay=Math.exp(-dtMs/165);
+    enemy.position.x+=enemy.velocity.x*(1-decay)*.165*(enemy.boss?.46:1);
+    enemy.velocity.x*=decay;
+    if(enemy.archetypeTimerMs>=180&&!enemy.hitstunMs){
+      enemy.velocity.x=0;enemy.archetypeTimerMs=0;enemy.state='APPROACH';
+    }
+    return;
+  }
+  enemy.stagger=Math.max(0,enemy.stagger-dtMs*.0025);
   const c=CONFIGS[enemy.kind as EnemyKind];
   if(enemy.state==='SPAWN'){enemy.state='APPROACH';}
   const dx=view.polly.position.x-enemy.position.x, dy=view.polly.position.y-enemy.position.y;

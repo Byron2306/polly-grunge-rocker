@@ -18,7 +18,7 @@ export function startPassage(w:WorldState,to:Destination){
   const p=w.polly,{x,y}=p.position;
   const distance=(to==='club'?2620:985)-x;
   w.passage={to,elapsed:0,x,y,exit:350+Math.min(2350,Math.max(620,distance*3.6)),crossed:false};
-  p.attack=null;p.buffered=undefined;p.queuedLight=false;
+  p.performance=undefined;p.attack=null;p.buffered=undefined;p.queuedLight=false;
   p.hitstopMs=p.hitstunMs=p.comboIndex=0;p.state='IDLE';
   p.velocity={x:0,y:0};
   w.club.attacks.jax.shot=w.club.attacks.bass.shot=null;

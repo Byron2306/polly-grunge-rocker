@@ -1,3 +1,4 @@
+import {animateMember,answerFX,warning} from './ensemble.js';
 import {guitar,singer} from '../sim/stage.js';
 import {CONTACT,WINDUP,type Shot} from '../sim/band.js';
 import {Foley} from './foley.js';
@@ -57,6 +58,8 @@ export class ImpactLayer {
   private jax:any;
   private bassist:any;
   private foley:Foley;
+  private slipping=false;
+  private played=new WeakSet<object>();
   private previous:Actor['attack']=null;
   private labels:any[]=[];
   private cues=new WeakSet<Shot>();
@@ -123,6 +126,13 @@ export class ImpactLayer {
   // Called after damage, before the encounter can remove the last victim.
   capture(w:WorldState){
     this.sync(w);
+    const f=w.polly.performance;
+    if(f?.dodge&&!this.slipping)this.foley.play('swish');
+    this.slipping=!!f?.dodge;
+    for(const q of f?.parts??[])if(q.landed&&!this.played.has(q)){
+      this.played.add(q);
+      this.foley.play(q.id==='dex'?'bass':q.id==='finn'?'slam':q.id===w.lineup.rhythm?'swing':q.id==='rook'?'kick2':'snare');
+    }
     for(const key of ['jax','bass'] as const){
       const s=w.club.attacks[key].shot;
       if(s&&w.elapsedMs-s.start>=WINDUP&&!this.cues.has(s)){
@@ -188,6 +198,7 @@ export class ImpactLayer {
       else if(i||id==='vix')sprite.setTexture('band',8+i*4+f);
       else if(id==='rook')sprite.setTexture('rook',[3,4,5,6][f]);
       else sprite.setTexture('visitors',(id==='iris'?4:0)+f);
+      animateMember(w,i?'finn':id,sprite,beat);
       const move=id==='lux'?'STAR':id==='iris'?(s.weakUntil>t?'K NOW':'7 + 7 + 2'):id==='sable'?'TREMOLO':'RIFF';
       name.setText(i?(hot?'CALL!  K NOW':'FINN / VOX'):guest?guest.toUpperCase():id.toUpperCase()+' / '+move);
       base.fillStyle(i?0xffb963:0xcb6bff,hot?.28:.09);
@@ -284,10 +295,14 @@ export class ImpactLayer {
     }
     this.drawAttack(w,offset,false);
     this.drawAttack(w,offset,true);
+    if(j.enabled)animateMember(w,w.lineup.drums.id,this.jax,beat,w.club.drummer.walking);
+    if(w.club.bass)animateMember(w,'dex',this.bassist,beat,w.club.bassist.walking);
+    answerFX(w,g,offset,this.stageBand,this.jax,this.bassist);
     for(const [id,c] of this.corpses){
       const p=(w.elapsedMs-c.born)/850;
       if(p<0||p>=1){c.sprite.destroy();this.corpses.delete(id);continue;}
-      c.sprite.setX(c.x-offset).setAlpha(Math.min(1,2-2*p));
+      const fall=Math.min(1,p*3.5),dir=c.sprite.flipX?1:-1;
+      c.sprite.setX(c.x-offset+dir*fall*29).setAngle(dir*(1-fall)*21).setAlpha(Math.min(1,2-2*p));
     }
     for(const item of w.pickups){
       if(item.broken)continue;
@@ -330,14 +345,28 @@ export class ImpactLayer {
           const p=Math.min(t,1),alpha=Math.min(1,(1.45-t)*2.2);
           const end=h?-.36+1.44*p:kick?.44-1.1*p:-.1+.48*p;
           const span=(h?2.2:kick?-1.38:.92)*(.55+.45*p);
-          sweep(g,x,y-(h?73:kick?59:79),d,h?91:def.rangeX+10,h?75:kick?49:32,end-span,end,h?0xffad21:kick?0x51fbff:0xff3781,alpha);
+          sweep(g,x,y-(h?73:kick?59:79),d,h?def.rangeX+5:def.rangeX+10,h?75:kick?49:32,end-span,end,h?0xffad21:kick?0x51fbff:0xff3781,alpha);
+          if(atk.special){
+            const tint=atk.special==='sweep'?0x48ffd8:atk.special==='counter'?0x66caff:0xff4d92;
+            sweep(g,x,y-(kick?28:74),d,def.rangeX+12,kick?23:65,end-span-.44,end-.25,tint,alpha*.88);
+          }
           if(!h)for(let i=0;i<3;i++)flare(g,x+d*(38+i*7),y-68-i*7,29,1.8,d>0?Math.PI:0,0xffebe0,alpha*.85);
         }
       }
       if(a.kind==='POLLY')continue;
       const color=ink[a.kind],ms=a.archetypeTimerMs;
       if(a.state==='THREATEN'){
-        const t=Math.min(1,ms/(a.kind==='PUNK'?180:a.kind==='GLAM'?420:470));
+        const t=warning(a);
+        if(a!== (w.glam&&w.enemies[0])){
+          const reach=a.kind==='PUNK'?(w.punk?193:159):a.kind==='PROG'?88:70;
+          const tx=x+d*reach;
+          base.fillStyle(color,.12+.12*t);base.fillEllipse((x+tx)/2,y,reach,23);
+          base.lineStyle(3,t>.72?0xffbf50:color,.9);
+          base.lineBetween(x,y,x+d*reach*t,y);
+          base.lineBetween(tx-10*d,y-8,tx,y);base.lineBetween(tx-10*d,y+8,tx,y);
+          g.lineStyle(3,0xffbe59,1);g.strokeCircle(x,y-149,4+t*5);
+          g.fillStyle(0xffbe59);g.fillRect(x-1,y-154,3,6);g.fillRect(x-1,y-146,3,2);
+        }
         const head=x+d*18;
         for(let i=0;i<4;i++)flare(g,head,y-108,5+t*10,2,tau*i/4+t,color,.95);
         base.fillStyle(color,.15+t*.3);base.fillEllipse(x+d*35,y,92*t,9);

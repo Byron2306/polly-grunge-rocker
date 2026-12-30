@@ -56,9 +56,9 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   </div>
   <div id="guide" hidden>
     <h2>THE RAT HOLE</h2>
-    <p>Move with WASD, arrows or the pad. Line up with their boots. Hold Shift or Run to sprint.</p>
-    <p><b>J · Light</b> Tap three times for jab, cross, kick. <b>K · Heavy</b> Swing 0.30s before impact. <b>L · Use</b> Grab or drop a weapon.</p>
-    <p>The bar above Polly fills until she's ready. Tap during the gold window to queue a hit. J and K count down to the next on-beat press. Tap at NOW for timing credit. You can still hit offbeat.</p>
+    <p>WASD / arrows / pad to move. Shift to run. <b>Space / Dodge</b> slips out of recovery. Dodge through a hit, then J or K to counter.</p>
+    <p><b>J J J</b> sweeps a wide lane. <b>J J K</b> lands a guitar smash. Connect both lights and finish with K while BAND is ready for a group attack. L grabs or drops a weapon.</p>
+    <p>Gold lets you queue a strike. J and K count down to the beat. Tap at NOW for brief protection and a musical reply with Sonoris Live.</p>
     <p><b>Story</b> Win club fights to recruit Dex, Vix and Finn. Land two lights for a riff or a heavy on CALL for a shield. Tour Book exports progress. Solo and Encore are practice.</p>
     <p><b>Soundcheck</b> picks your Encore drummer. Jax stuns a second rival. Rook fires two interrupts. Audio controls only change the music.</p>
     <button id="back">BACK</button>

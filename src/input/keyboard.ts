@@ -7,6 +7,7 @@ export function readKeyboardIntent(current: ReadonlySet<string>, previous: Reado
   return {
     moveX: (down(current,'ArrowRight','KeyD') ? 1 : 0) - (down(current,'ArrowLeft','KeyA') ? 1 : 0),
     moveY: (down(current,'ArrowDown','KeyS') ? 1 : 0) - (down(current,'ArrowUp','KeyW') ? 1 : 0),
+    ...(edge('Space')?{dodgePressed:true}:{}),
     sprint: down(current,'ShiftLeft','ShiftRight'),
     lightPressed: edge('KeyJ'),
     heavyPressed: edge('KeyK'),

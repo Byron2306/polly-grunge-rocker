@@ -1,3 +1,4 @@
+import {evade,resetChain} from './breakdown.js';
 import {enterClub,follower} from './club.js';
 import {createEnemy} from './enemies.js';
 import {startPassage} from './passage.js';
@@ -78,7 +79,9 @@ export function punkStep(w:WorldState,dt:number){
   if(a.lane&&phase<period-938&&!a.blast){
     if(phase<300){
       a.blast=time+220;
+      if(p.performance?.dodge&&Math.min(Math.abs(p.position.y-a.lane),Math.abs(p.performance.avoidY-a.lane))<30)evade(w,boss);
       if(Math.abs(p.position.y-a.lane)<30&&p.invulnerableMs<=0){
+        resetChain(p);
         p.hp=Math.max(0,p.hp-(a.patch?1:2));p.invulnerableMs=500;
         p.attack=null;p.state=p.hp?'HURT':'KO';p.hitstunMs=200;
       }

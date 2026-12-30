@@ -8,15 +8,26 @@ export function pose(a:Actor,age:number) {
     a.state==='ATTACK'?5:a.state==='THREATEN'?4:a.state==='APPROACH'||a.state==='ALIGN'?[1,2,3,2][Math.floor(age/116)%4]:0);
   if(a.state==='KO')return pick('react',row+3);
   if(a.state==='KNOCKBACK'||a.state==='HURT'){
+    if(a.kind!=='POLLY'&&a.state==='KNOCKBACK'&&a.archetypeTimerMs>100){
+      return pick('react',row+(a.archetypeTimerMs<185?3:2));
+    }
     const lean=Math.min(1,age/70)*Math.max(0,1-age/215);
     return pick('react',row+(age<102?1:2),-16*lean);
   }
   if(a.kind==='POLLY'){
+    if(a.performance?.dodge){
+      const u=1-a.performance.dodge/180;
+      return pick('polly',[5,7,5,4][Math.floor(u*4)],0,-5*Math.sin(u*Math.PI));
+    }
     const atk=a.attack;
     if(atk){
       const def=atk.definition;
       const heavy=def.id==='HEAVY';
       const t=atk.elapsedMs-def.startupMs;
+      if(atk.special==='counter')return pick('polly',t<0?5:t<def.activeMs?(heavy?14:10):8,t<0?0:t<def.activeMs?36:7);
+      if(atk.special==='sweep')return pick('polly',t< -55?5:t<0?7:t<def.activeMs?11:8,t<0?-5:13,t>=0&&t<def.activeMs?-9:0);
+      if(atk.special==='breakdown')return pick('polly',t< -190?12:t<0?13:t<def.activeMs?14:t<def.activeMs+190?15:12,
+        t<0?-10:t<def.activeMs?26:10,t<0?-14*Math.sin(Math.PI*atk.elapsedMs/def.startupMs):0);
       if(t<0)return heavy?pick('polly',t< -160?12:13,-5):pick('polly',8,-4);
       const back=t-def.activeMs;
       if(back<0){
@@ -26,6 +37,7 @@ export function pose(a:Actor,age:number) {
       if(heavy)return pick('polly',back<210?15:12,Math.max(0,14-back/16));
       return pick('polly',back<65?8:12);
     }
+    if(a.performance?.victory)return pick('polly',[12,13,13,12,14,15,12,13][Math.floor(age/185)%8]);
     const speed=Math.hypot(a.velocity.x,a.velocity.y);
     if(speed>1){
       const run=speed>185;

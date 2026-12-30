@@ -18,12 +18,16 @@ export interface AttackDefinition {
   hitstopMs: number;
 }
 export interface AttackRuntime {
+  finisher?:'J'|'K';
+  armed?:boolean;
+  special?:'counter'|'sweep'|'breakdown';
   definition: AttackDefinition;
   phase: AttackPhase;
   elapsedMs: number;
   hitVictimIds: Set<string>;
 }
 export interface Actor {
+  performance?:import('./breakdown.js').PerformanceState;
   boss?:boolean; vice?:boolean;
   id: string;
   kind: 'POLLY' | EnemyKind;
@@ -52,6 +56,7 @@ export interface Actor {
 export interface PlayerIntent {
   moveX: number;
   moveY: number;
+  dodgePressed?:boolean;
   sprint: boolean;
   lightPressed: boolean;
   heavyPressed: boolean;

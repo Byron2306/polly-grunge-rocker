@@ -1,3 +1,4 @@
+import {evade,resetChain} from './breakdown.js';
 import {startPassage} from './passage.js';
 import {enterClub,follower} from './club.js';
 import {createEnemy} from './enemies.js';
@@ -34,7 +35,8 @@ export function prepare(w:WorldState){
 }
 function hurt(w:WorldState,amount:number){
   const p=w.polly;
-  if(p.invulnerableMs>0||p.hp<=0)return;
+  if(p.invulnerableMs>0||p.hp<=0){if(w.enemies[0])evade(w,w.enemies[0]);return;}
+  resetChain(p);
   p.hp=Math.max(0,p.hp-amount);p.invulnerableMs=520;p.hitstunMs=180;
   p.state=p.hp?'HURT':'KO';p.attack=null;
 }
@@ -75,6 +77,7 @@ export function glamStep(w:WorldState,dt:number){
     a.locked=false;
     if(phase<330){
       a.hits++;a.left=w.elapsedMs+220;
+      if(p.performance?.dodge&&Math.abs(p.performance.avoidY-a.lane)<(enraged?36:26))evade(w,e);
       if(Math.abs(p.position.y-a.lane)<(enraged?36:26))hurt(w,[1.25,1.45,enraged?2.25:1.8][a.room]);
       e.position.y=a.lane;
     }

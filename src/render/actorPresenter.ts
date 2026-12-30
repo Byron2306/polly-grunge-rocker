@@ -83,6 +83,11 @@ export class ActorPresenter {
     }
     const age=now-phase.start;
     const action=pose(actor,age);
+    const d=actor.facing,atk=actor.attack,slip=actor.performance?.dodge??0;
+    const fly=actor.state==='KNOCKBACK'?Math.sin(Math.min(1,actor.archetypeTimerMs/235)*Math.PI):0;
+    const tilt=slip?18*Math.sin(slip/180*Math.PI):atk?.special==='sweep'?12:
+      atk?.special==='breakdown'?(atk.phase==='STARTUP'?-9:atk.phase==='ACTIVE'?8:0):0;
+    sprite.setAngle?.(d*(tilt-fly*16));
     const frame=rivalFrame(visual.key,age);
     const usePose=action && this.scene.textures.exists(action.sheet);
     const useRival=frame!==null && this.scene.textures.exists('rivals');
@@ -90,7 +95,7 @@ export class ActorPresenter {
     if(sprite.texture?.key!==key) sprite.setTexture?.(key);
     sprite.setFrame?.(usePose?action.frame:useRival?frame:desired.frameIndex);
     sprite.setScale?.(actor.boss?1:usePose?.82:1);
-    if(usePose)sprite.setPosition(presentation.x+action.x,presentation.y+action.y);
+    if(usePose)sprite.setPosition(presentation.x+action.x,presentation.y+action.y-fly*13);
     if(actor.kind!=='POLLY'&&actor.state==='KO')sprite.setVisible(false);
     if((actor.state==='HURT'||actor.state==='KNOCKBACK')&&age<62)sprite.setTintFill?.(0xffedcd);
     else sprite.clearTint?.();

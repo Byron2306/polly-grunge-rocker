@@ -1,3 +1,4 @@
+import {arm,contact,evade,answers,resetChain} from './breakdown.js';
 import {walk,type Passage} from './passage.js';
 import {counter,type Glam} from './glam.js';
 import {checkContact,type Gig} from './visitors.js';
@@ -67,13 +68,20 @@ function resolvePlayerCombat(world:WorldState):void {
     }
     const result=resolveAttackHit(world.polly,enemy,attack);
     if(result.hit&&attack.id==='HEAVY'&&trigger(world,'polly'))world.polly.invulnerableMs=Math.max(world.polly.invulnerableMs,600);
-    if(result.hit)checkContact(world,prior);
+    if(result.hit){checkContact(world,prior);contact(world,enemy);}
     if(result.hit && held && !pickupConsumed){ usePickup(held); pickupConsumed=true; if(held.broken) world.polly.heldPickupId=null; }
   }
 }
 function resolveEnemyCombat(world:WorldState):void {
   for(const enemy of world.enemies){
-    if(enemy.state==='ATTACK' && (enemy.archetypeTimerMs===0||(world.punk&&enemy.kind==='PUNK')) && world.polly.invulnerableMs<=0 && Math.abs(enemy.position.x-world.polly.position.x)<70 && Math.abs(enemy.position.y-world.polly.position.y)<28 && world.polly.state!=='KO'){
+    if(enemy.state!=='ATTACK'||(enemy.archetypeTimerMs!==0&&enemy.kind!=='PUNK')||world.polly.state==='KO')continue;
+    const f=world.polly.performance;
+    const reach=enemy.kind==='PROG'?88:enemy.kind==='PUNK'&&!world.punk?36:70;
+    const touches=(x:number,y:number)=>Math.abs(enemy.position.x-x)<reach&&Math.abs(enemy.position.y-y)<28;
+    if(f?.dodge&&touches(f.avoidX,f.avoidY))evade(world,enemy);
+    if(touches(world.polly.position.x,world.polly.position.y)){
+      if(world.polly.invulnerableMs>0){evade(world,enemy);continue;}
+      resetChain(world.polly);
       world.polly.hp=Math.max(0,world.polly.hp-(enemy.boss?1.3:0.7)); world.polly.state=world.polly.hp<=0?'KO':'HURT'; world.polly.hitstunMs=180; world.polly.invulnerableMs=520;
       if(world.polly.state==='KO')world.polly.attack=null;
     }
@@ -83,23 +91,44 @@ export function stepWorld(world:WorldState,intent:PlayerIntent,dtMs:number):void
   world.elapsedMs+=dtMs;
   if(world.passage){walk(world,dtMs);return;}
   if(intent.interactPressed) handleInteraction(world);
+  const prior=world.polly.attack;
   updatePolly(world.polly,intent,dtMs);
+  if(prior&&prior!==world.polly.attack&&!prior.hitVictimIds.size&&world.polly.performance){
+    world.polly.performance.lights=world.polly.performance.hits=0;
+  }
   const a=world.polly.attack;
+  const f=world.polly.performance;
+  if(f)f.victory=world.club.finished;
   if(a?.definition.id==='HEAVY'&&a.elapsedMs===0){
     const {rangeX,recoveryMs}=rigs[world.workshop.rig];
     a.definition={...a.definition,rangeX,recoveryMs};
   }
+  if(a){
+    if(!a.armed&&a.definition.id.startsWith("L")&&!world.gig){
+      const p=world.polly;
+      const gap=Math.min(...world.enemies.filter(e=>e.hp>0&&Math.abs(e.position.y-p.position.y)<25)
+        .map(e=>(e.position.x-p.position.x)*p.facing).filter(n=>n>0));
+      if(gap<70)p.position.x+=p.facing*Math.max(0,Math.min(14,gap-37));
+    }
+    const f=world.polly.performance;
+    if(!a.armed&&f?.counter){
+      const target=world.enemies.find(e=>e.id===f.attacker&&e.hp>0);
+      if(target)world.polly.facing=target.position.x>=world.polly.position.x?1:-1;
+    }
+    arm(world.polly);
+  }
   resolvePlayerCombat(world);
+  answers(world);
   if(world.lineup.drums.id==='jax')cover(world);
   bandStep(world);
   stageStep(world);
   for(const enemy of world.enemies) if((!world.glam||enemy!==world.enemies[0])&&enemy.id!==world.jax.target)updateEnemy(enemy,{polly:world.polly,tokens:world.tokens,seed01:.5},dtMs);
   resolveEnemyCombat(world);
-  separateBodies([world.polly,...world.enemies]);
+  separateBodies(world.polly.performance?.dodge?world.enemies:[world.polly,...world.enemies]);
   clampActorsToWalkBand([world.polly,...world.enemies]);
   if(world.club.inside){
     for(const a of [world.polly,...world.enemies])a.position.x=Math.max(50,Math.min(910,a.position.x));
-  }else world.polly.position.x=Math.max(55,Math.min(2535,world.polly.position.x));
+  }else for(const actor of [world.polly,...world.enemies])actor.position.x=Math.max(55,Math.min(2535,actor.position.x));
   const winding=(gun:typeof world.club.attacks.jax)=>gun.shot&&world.elapsedMs-gun.shot.start<320;
   if(world.jax.enabled&&!(world.lineup.drums.id==='rook'&&world.club.attacks.jax.shot&&world.elapsedMs-world.club.attacks.jax.shot.start<900)&&!winding(world.club.attacks.jax))follow(world.club.drummer,world,0,dtMs);
   if(world.club.bass&&!winding(world.club.attacks.bass))follow(world.club.bassist,world,1,dtMs);

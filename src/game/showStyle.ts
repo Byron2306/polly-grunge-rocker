@@ -30,7 +30,7 @@ export function mountShowStyle(){
     #guide h2,#guide b{color:#ffce60}#guide h2{margin:0}#guide button{width:100%}
     #caption{position:fixed;z-index:24;bottom:6%;left:50%;transform:translateX(-50%);background:#130b19eb;color:#fff1cf;font:bold clamp(12px,1.4vw,19px) monospace;text-align:center;padding:6px 12px;border-left:4px solid #ff3880;pointer-events:none}
     body.touch-capable #caption{bottom:12%;max-width:38%}
-    @media(max-width:850px){#deck{width:46vw!important}#deck button{padding:4px!important}#deck a{display:none}}
+    @media(max-width:850px){#deck button{padding:4px!important}#deck a{display:none}}
 
     body.opening #game-root{visibility:hidden}
     #title #poster{background-color:#140916}

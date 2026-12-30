@@ -7,6 +7,8 @@ export class TouchController {
   private moveX = 0;
   private moveY = 0;
   private sprint = false;
+  private dodge=false;
+  pressDodge(){this.dodge=true;}
   private light = false;
   private heavy = false;
   private interact = false;
@@ -20,6 +22,7 @@ export class TouchController {
 
   consumeIntent():PlayerIntent {
     const intent:PlayerIntent={moveX:this.moveX,moveY:this.moveY,sprint:this.sprint,lightPressed:this.light,heavyPressed:this.heavy,interactPressed:this.interact};
+    if(this.dodge)intent.dodgePressed=true;this.dodge=false;
     this.light=false; this.heavy=false; this.interact=false;
     return intent;
   }
@@ -31,6 +34,7 @@ export function mergePlayerIntents(...intents:PlayerIntent[]):PlayerIntent {
     result.moveX=clampAxis(result.moveX+intent.moveX);
     result.moveY=clampAxis(result.moveY+intent.moveY);
     result.sprint ||= intent.sprint;
+    if(intent.dodgePressed)result.dodgePressed=true;
     result.lightPressed ||= intent.lightPressed;
     result.heavyPressed ||= intent.heavyPressed;
     result.interactPressed ||= intent.interactPressed;
