@@ -1,3 +1,4 @@
+import {startPassage} from './passage.js';
 import {enterClub,follower} from './club.js';
 import {createEnemy} from './enemies.js';
 import type {WorldState} from './world.js';
@@ -20,7 +21,7 @@ export function beginGlam(w:WorldState,s:Save,room=0){
   prepare(w);
 }
 export interface Glam {room:number;lane:number;left:number;locked:boolean;guard:boolean;flash:number;phase:number;clock:number;warning:number;hits:number}
-function prepare(w:WorldState){
+export function prepare(w:WorldState){
   const a=w.glam!;
   w.club.delay=3800;w.enemies=[];w.tokens.clear();w.jax.target='';
   w.club.attacks.jax.shot=w.club.attacks.bass.shot=null;
@@ -45,6 +46,7 @@ export function glamStep(w:WorldState,dt:number){
   const a=w.glam!,c=w.club,p=w.polly;
   if(c.finished||p.hp<=0)return;
   a.clock=w.songMs??a.clock+dt;
+  if(w.passage)return;
   const phase=a.clock%2500;
   a.phase=phase;
   if(c.delay){
@@ -61,7 +63,7 @@ export function glamStep(w:WorldState,dt:number){
   const e=w.enemies[0];
   if(!w.enemies.some(x=>x.hp>0)){
     if(a.room===2){c.finished=true;w.sliceComplete=true;return;}
-    a.room++;prepare(w);return;
+    startPassage(w,a.room===0?'mirrors':'vice');return;
   }
   if(e.hp<=0){a.locked=a.guard=false;return;}
   const enraged=e.boss&&e.hp<=19;

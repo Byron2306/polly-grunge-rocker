@@ -1,3 +1,4 @@
+import {walk,type Passage} from './passage.js';
 import {counter,type Glam} from './glam.js';
 import {checkContact,type Gig} from './visitors.js';
 import {stageStep} from './stage.js';
@@ -15,8 +16,8 @@ import { WALKABLE_Y_MIN, WALKABLE_Y_MAX } from './constants.js';
 import {loadout} from './roster.js';
 import {bandStep} from './band.js';
 import {clubState,follow} from './club.js';
-export interface WorldState { glam?:Glam; workshop:ReturnType<typeof workshop>; flash?:{text:string;until:number}; gig?:Gig; songMs?:number; lineup:ReturnType<typeof loadout>; owned:string[]; club:ReturnType<typeof clubState>; jax:ReturnType<typeof drummer>; polly:Actor; enemies:Actor[]; pickups:PickupState[]; tokens:AttackTokenPool; elapsedMs:number; sliceComplete:boolean; }
-export function createWorld():WorldState { return {workshop:workshop(),lineup:loadout(["jax"]),owned:["jax"],club:clubState(),jax:drummer(),polly:createPolly(),enemies:[],pickups:[],tokens:new AttackTokenPool(2),elapsedMs:0,sliceComplete:false}; }
+export interface WorldState { passage?:Passage; glam?:Glam; workshop:ReturnType<typeof workshop>; flash?:{text:string;until:number}; gig?:Gig; songMs?:number; lineup:ReturnType<typeof loadout>; owned:string[]; club:ReturnType<typeof clubState>; jax:ReturnType<typeof drummer>; polly:Actor; enemies:Actor[]; pickups:PickupState[]; tokens:AttackTokenPool; elapsedMs:number; sliceComplete:boolean; }
+export function createWorld():WorldState { return {passage:undefined,workshop:workshop(),lineup:loadout(["jax"]),owned:["jax"],club:clubState(),jax:drummer(),polly:createPolly(),enemies:[],pickups:[],tokens:new AttackTokenPool(2),elapsedMs:0,sliceComplete:false}; }
 
 export function separateBodies(actors:Actor[]):void {
   for(let i=0;i<actors.length;i++) for(let j=i+1;j<actors.length;j++) {
@@ -80,6 +81,7 @@ function resolveEnemyCombat(world:WorldState):void {
 }
 export function stepWorld(world:WorldState,intent:PlayerIntent,dtMs:number):void {
   world.elapsedMs+=dtMs;
+  if(world.passage){walk(world,dtMs);return;}
   if(intent.interactPressed) handleInteraction(world);
   updatePolly(world.polly,intent,dtMs);
   const a=world.polly.attack;

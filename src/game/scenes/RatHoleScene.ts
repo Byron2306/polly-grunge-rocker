@@ -1,5 +1,5 @@
 import {gigStep} from '../../sim/visitors.js';
-import {encore,clubStep,enterClub,groove} from '../../sim/club.js';
+import {encore,clubStep,groove} from '../../sim/club.js';
 import {installShow} from '../show.js';
 import {readiness} from '../../sim/duo.js';
 import { asset } from '../../platform/asset.js';
@@ -20,12 +20,23 @@ import { TouchController, mergePlayerIntents } from '../../input/touch.js';
 import { installTouchControls } from '../../input/touchUi.js';
 import { isGameplayInputBlocked } from '../../platform/mobileShell.js';
 
+import {PassageArt} from '../../render/passage.js';
+import {startPassage} from '../../sim/passage.js';
 import {glamStep,venues,stars,lines} from '../../sim/glam.js';
-interface SceneRuntime { bandText:any; venue:any; show:ReturnType<typeof installShow>; taps:Set<string>; status:any; guide:any; fx:ImpactLayer; rehearsal:ReturnType<typeof installRehearsal>; world:ReturnType<typeof createWorld>; encounter:ReturnType<typeof createRatHoleEncounter>; clock:FixedStepClock; currentKeys:Set<string>; previousKeys:Set<string>; touchController:TouchController; disposeTouch:()=>void; graphics:any; text:any; hpText:any; moveText:any; presenter:ActorPresenter; debugMode:DebugGeometryMode; layers:any[]; }
+interface SceneRuntime { passageArt:PassageArt; bandText:any; venue:any; show:ReturnType<typeof installShow>; taps:Set<string>; status:any; guide:any; fx:ImpactLayer; rehearsal:ReturnType<typeof installRehearsal>; world:ReturnType<typeof createWorld>; encounter:ReturnType<typeof createRatHoleEncounter>; clock:FixedStepClock; currentKeys:Set<string>; previousKeys:Set<string>; touchController:TouchController; disposeTouch:()=>void; graphics:any; text:any; hpText:any; moveText:any; presenter:ActorPresenter; debugMode:DebugGeometryMode; layers:any[]; }
 function runtime(scene:any):SceneRuntime { return scene.__pollyRuntime as SceneRuntime; }
 function isMoveStage(stage:string):boolean { return stage==='MOVE1'||stage==='MOVE2'; }
-function render(scene:any):void {const r=runtime(scene),g=r.graphics,w=r.world,c=w.club,offset=c.inside?0:cameraOffsetX(w.polly.position.x);g.clear();r.venue.setVisible(c.inside);
+function render(scene:any):void {const r=runtime(scene),g=r.graphics,w=r.world,c=w.club,offset=c.inside?0:cameraOffsetX(w.polly.position.x);g.clear();r.passageArt.draw(w.passage);r.venue.setVisible(c.inside);
 if(c.inside&&r.venue.texture?.key!==(w.glam?'glam'+w.glam.room:'club'))r.venue.setTexture?.(w.glam?'glam'+w.glam.room:'club');for(let i=0;i<r.layers.length;i++){const def=RAT_HOLE_LAYERS[i];r.layers[i].setVisible(!c.inside);r.layers[i].setPosition?.(ratHoleLayerScreenX(def,offset),0);}const actors=[w.polly,...w.enemies].sort((a,b)=>a.position.y-b.position.y);r.presenter.removeMissing(actors.map(a=>a.id));const fallbackIds=new Set<string>();for(const actor of actors)if(r.presenter.syncActor(actor,offset).fallback)fallbackIds.add(actor.id);for(const b of blockDescriptors(w).filter(b=>fallbackIds.has(b.id)).sort((a,b)=>a.depth-b.depth)){const sx=b.x-offset,sy=b.y;g.fillStyle(0x000000,.35);g.fillEllipse(sx-20,sy-8,40,12);g.fillStyle(b.color,1);g.fillRect(sx-b.width/2,sy-b.height,b.width,b.height);g.fillStyle(0x111111,1);g.fillRect(sx-24,sy-b.height-12,48,6);g.fillStyle(0x7bd36d,1);g.fillRect(sx-24,sy-b.height-12,48*(Math.max(0,b.hp)/b.maxHp),6);}r.fx.draw(w,offset,r.rehearsal.beat(w.elapsedMs));if(r.debugMode==='GEOMETRY')for(const d of debugGeometryDescriptors(w)){const color=d.kind==='BODY'?0x55ccff:d.kind==='HURT'?0x66ff88:0xffee55;g.lineStyle(d.kind==='ATTACK'?3:2,color,.95);g.strokeRect(d.x-offset,d.y,d.width,d.height);}g.fillStyle(0x0e0b19,.89);g.fillRoundedRect(12,12,288,62,5);
+r.guide.setVisible(!w.passage);
+if(w.passage){
+  g.clear();r.moveText.setVisible(false);
+  g.fillStyle(0x140b1d,.9);g.fillRoundedRect(12,12,282,60,4);
+  g.fillStyle(0xffbe59);g.fillRect(12,12,4,60);
+  r.text.setText(w.passage.crossed?'SOUNDCHECK':'ROOM CLEAR');
+  r.hpText.setText(w.passage.crossed?'TAKE YOUR PLACES':'FOLLOW THE BAND  >>>');
+  r.status.setText('');r.bandText.setText('');return;
+}
 g.fillStyle(0xe93875);g.fillRect(12,12,4,62);
 g.fillStyle(0x493040);g.fillRect(26,42,259,7);
 g.fillStyle(0xff5282);g.fillRect(26,42,259*w.polly.hp/w.polly.maxHp,7);
@@ -161,14 +172,14 @@ else if(w.gig)gigStep(w,intent,dt,w.songMs);
 else if(w.club.inside)clubStep(w,dt);
 else{
   updateEncounter(w,r.encounter,dt);
-  if(w.sliceComplete&&r.encounter.stageMs>=1000&&w.polly.hp>0)enterClub(w);
+  if(w.sliceComplete&&!w.passage&&w.polly.hp>0)startPassage(w,'club');
 }
 r.show.update(w.club.inside?'CLUB'+w.club.round:r.encounter.stage);r.previousKeys=new Set(r.currentKeys);}
 export const RatHoleScene={key:'RatHoleScene',preload(this:any){for(let i=0;i<3;i++)this.load.image('glam'+i,asset('assets/glam'+i+'.png'));this.load.image('club',asset("assets/club.png"));for(const sheet of sheets)this.load.spritesheet(sheet,asset('assets/motion/'+sheet+'.png'),{frameWidth:192,frameHeight:160});this.load.spritesheet('rivals',asset('assets/enemies/rivals.png'),{frameWidth:128,frameHeight:128});for(const sheet of spriteSheetsForManifest())this.load.spritesheet(sheet.assetKey,asset(sheet.path),{frameWidth:sheet.frameWidth,frameHeight:sheet.frameHeight});for(const layer of RAT_HOLE_LAYERS)this.load.image(layer.assetKey,asset(layer.path));},create(this:any){const world=createWorld();world.pickups=[createPickup('BOTTLE',230,340),createPickup('MIC_STAND',1320,320)];const currentKeys=new Set<string>(),touchController=new TouchController(),disposeTouch=installTouchControls(touchController),presenter=new ActorPresenter(this);const layers=RAT_HOLE_LAYERS.map(layer=>this.add.image(layer.worldX,0,layer.assetKey).setOrigin(0,0).setDepth(layer.depth));const rehearsal=installRehearsal(this.sound?.context),encounter=createRatHoleEncounter(),show=installShow(world,rehearsal,encounter),taps=new Set<string>();
 const status=this.add.text(26,78,'',{fontFamily:'monospace',fontSize:'13px',fontStyle:'bold',color:'#8cffdf'}).setDepth(10000);
 const guide=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'13px',fontStyle:'bold',color:'#fff7d4'}).setOrigin(.5,0).setDepth(10000);
 const bandText=this.add.text(26,109,'',{fontFamily:'monospace',fontSize:'13px',fontStyle:'bold',color:'#fff3c0'}).setDepth(10000);
-this.__pollyRuntime={bandText,venue:this.add.image(0,0,"club").setOrigin(0,0).setDepth(-400).setVisible(false),show,taps,status,guide,rehearsal,fx:new ImpactLayer(this),world,encounter,clock:new FixedStepClock(),currentKeys,previousKeys:new Set<string>(),touchController,disposeTouch,presenter,debugMode:'AESTHETIC',layers,graphics:this.add.graphics().setDepth(9900),text:this.add.text(26,19,'',{fontFamily:'monospace',fontSize:'15px',fontStyle:'bold',color:'#ffdb89'}).setScrollFactor(0).setDepth(10000),hpText:this.add.text(26,54,'',{fontFamily:'monospace',fontSize:'11px',color:'#e5d7dc'}).setScrollFactor(0).setDepth(10000),moveText:this.add.text(720,88,'',{fontFamily:'monospace',fontSize:'34px',fontStyle:'bold',color:'#ffe276',stroke:'#111111',strokeThickness:5}).setScrollFactor(0).setDepth(10000)} as SceneRuntime;const keys=new AbortController();
+this.__pollyRuntime={passageArt:new PassageArt(this),bandText,venue:this.add.image(0,0,"club").setOrigin(0,0).setDepth(-400).setVisible(false),show,taps,status,guide,rehearsal,fx:new ImpactLayer(this),world,encounter,clock:new FixedStepClock(),currentKeys,previousKeys:new Set<string>(),touchController,disposeTouch,presenter,debugMode:'AESTHETIC',layers,graphics:this.add.graphics().setDepth(9900),text:this.add.text(26,19,'',{fontFamily:'monospace',fontSize:'15px',fontStyle:'bold',color:'#ffdb89'}).setScrollFactor(0).setDepth(10000),hpText:this.add.text(26,54,'',{fontFamily:'monospace',fontSize:'11px',color:'#e5d7dc'}).setScrollFactor(0).setDepth(10000),moveText:this.add.text(720,88,'',{fontFamily:'monospace',fontSize:'34px',fontStyle:'bold',color:'#ffe276',stroke:'#111111',strokeThickness:5}).setScrollFactor(0).setDepth(10000)} as SceneRuntime;const keys=new AbortController();
 const reset=()=>{currentKeys.clear();taps.clear();runtime(this).previousKeys.clear();touchController.resetMove();touchController.setSprint(false);};
 window.addEventListener('keydown',(ev:KeyboardEvent)=>{
   if(!show.running()||ev.ctrlKey||ev.altKey||ev.metaKey)return;

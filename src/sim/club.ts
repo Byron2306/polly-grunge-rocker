@@ -14,7 +14,7 @@ export function follow(f:ReturnType<typeof follower>,w:WorldState,slot:number,dt
   const p=w.polly.position;
   const limit=w.club.inside?905:2535;
   const home=slot===0?100:185;
-  const targetX=clamp(p.x-home,slot===0?60:48,limit);
+  const targetX=w.passage?p.x-home:clamp(p.x-home,slot===0?60:48,limit);
   const targetY=clamp(p.y+(slot===1&&p.x<240?65:slot===0?-30:-52),WALKABLE_Y_MIN,WALKABLE_Y_MAX);
   const dx=targetX-f.x,dy=targetY-f.y;
   const gap=Math.hypot(dx,dy);
@@ -49,7 +49,7 @@ export function encore(w:WorldState){
 }
 export function clubStep(w:WorldState,dt:number){
   const c=w.club;
-  if(!c.inside||c.finished||w.polly.hp<=0)return;
+  if(w.passage||!c.inside||c.finished||w.polly.hp<=0)return;
   if(c.delay>0){
     c.delay=Math.max(0,c.delay-dt);
     if(c.delay>0)return;

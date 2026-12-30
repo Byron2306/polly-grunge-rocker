@@ -1,3 +1,4 @@
+import {Live,nameOf,pairs,type Pair} from './live.js';
 import {guests,recording} from './soundcheck.js';
 import {installFusion} from './fusion.js';
 import { asset } from '../platform/asset.js';
@@ -74,10 +75,15 @@ export function installRehearsal(ctx?:AudioContext){
     }
     picker.value=choice;
   }
+  const live=new Live(ctx);
+  let usingParts=false,requested=pairs[0];
+  const songTime=()=>usingParts?live.time:audio.currentTime;
+  const quiet=()=>usingParts?!live.running||!live.unlocked:audio.paused||audio.seeking||audio.readyState<2;
+  const tag=document.createElement("span");tag.textContent="AUDIO ONLY";
   let drummer='jax';
   options('band');
   const row=document.createElement('div');
-  row.append('AUDIO ONLY ',picker);
+  row.append(tag,picker);
   panel.append(row);
   audio.loop=true;
   audio.volume=Number(volume.value);
@@ -92,7 +98,12 @@ export function installRehearsal(ctx?:AudioContext){
   }
   function sync(){
     if(disposed||button.disabled) return;
-    if(!wanted||blocked()){audio.pause(); return;}
+    if(!wanted||blocked()){audio.pause();if(usingParts)live.pause();return;}
+    if(usingParts){
+      live.unlock();
+      if(!live.running)live.play(requested);
+      return;
+    }
     const rev=revision;
     report('Starting…');
     void audio.play().catch((err:DOMException)=>{
@@ -105,6 +116,7 @@ export function installRehearsal(ctx?:AudioContext){
   function release(){urls.forEach(url=>URL.revokeObjectURL(url));urls=[];}
   async function load(offset=0){
     const rev=++revision;
+    usingParts=false;tag.textContent=select.value==='glam'?'LOADING':'AUDIO ONLY';
     const id=select.value;
     const mode=picker.value;
     const file=recording(id,mode);
@@ -152,20 +164,44 @@ export function installRehearsal(ctx?:AudioContext){
       map=parsed;
     }).catch(()=>{if(rev===revision)report('Map missing · audio only');});
     sync();
+    if(id==='glam'){
+      try{
+        await live.ready();
+        if(rev!==revision||disposed)return;
+        if(!live.unlocked&&wanted&&!blocked())throw Error('Web Audio blocked');
+        const position=audio.currentTime;
+        audio.pause();usingParts=true;live.volume(audio.volume);live.seek(position);
+        picker.replaceChildren();
+        for(const pair of pairs)picker.add(new Option(nameOf(pair),pair.kit+'-'+pair.guitar));
+        picker.value=requested.kit+'-'+requested.guitar;
+        picker.disabled=false;tag.textContent='LIVE MIX';
+        sync();
+      }catch{
+        if(rev!==revision||disposed)return;
+        live.pause();usingParts=false;tag.textContent='STEREO';
+        picker.replaceChildren(new Option('Original mix','host'));picker.disabled=true;
+        sync();
+      }
+    }
   }
   audio.onwaiting=()=>{if(wanted)report('Buffering…');};
   audio.onpause=()=>{if(!wanted&&!audio.error)report('Paused · M');};
   function toggle(){
     if(blocked()||button.disabled)return;
-    if(!urls.length||audio.networkState===3||audio.error){wanted=true;load();}
+    if(!usingParts&&(!urls.length||audio.networkState===3||audio.error)){wanted=true;load();}
     else {wanted=!wanted;sync();}
     button.blur();
   }
   button.onclick=toggle;
-  picker.onchange=()=>{load(audio.currentTime);picker.blur();};
+  picker.onchange=()=>{
+    if(usingParts){
+      requested=pairs[picker.selectedIndex];live.queue(requested);
+    }else void load(audio.currentTime);
+    picker.blur();
+  };
   select.onchange=()=>{options(select.value==='backline'?drummer:drummer==='rook'?'death':'band');load();select.blur();};
   let ducked=false;
-  function mix(){audio.volume=Number(volume.value)*(ducked?.22:1);}
+  function mix(){audio.volume=Number(volume.value)*(ducked?.22:1);if(usingParts)live.volume(audio.volume);}
   volume.oninput=mix;
   seek.oninput=()=>{
     if(Number.isFinite(audio.duration))audio.currentTime=Number(seek.value);
@@ -179,8 +215,13 @@ export function installRehearsal(ctx?:AudioContext){
   let wasBlocked=blocked();
   load();
   return {
-    clockMs(){return audio.paused||audio.seeking||audio.readyState<2?undefined:audio.currentTime*1000;},
-    city(on:boolean){
+    live,
+    clockMs(){return quiet()?undefined:songTime()*1000;},
+    city(on:boolean,pair:Pair=pairs[0]){
+      if(usingParts)live.pause();
+      usingParts=false;requested=pair;
+      if(!on)revision++;
+      if(on)live.unlock();
       select.disabled=picker.disabled=seek.disabled=on;
       if(on){
         if(!select.querySelector('[value="glam"]'))select.add(new Option('Glass Crown · Glam','glam'));
@@ -198,11 +239,11 @@ export function installRehearsal(ctx?:AudioContext){
     settings:()=>({volume:Number(volume.value),music:wanted}),
     setVolume(value:number){volume.value=String(value);mix();},
     stop(){wanted=false;sync();},
-    start(){wanted=true;sync();},
+    start(){wanted=true;live.unlock();sync();},
     duck(on:boolean){ducked=on;mix();},
     prompts(lightMs:number){
-      if(!map||audio.paused||audio.seeking||audio.readyState<3)return '';
-      const ms=audio.currentTime*1000;
+      if(!map||quiet())return '';
+      const ms=songTime()*1000;
       const cue=(events:{startMs:number}[],startup:number)=>{
         const aim=(ms+startup)%map!.durationMs;
         const delta=events.reduce((best,e)=>{
@@ -214,15 +255,15 @@ export function installRehearsal(ctx?:AudioContext){
       return 'J '+cue(map.layers.DRUMS.events,lightMs)+'   K '+cue(map.alignments,300);
     },
     beat(elapsed:number){
-      if(!map||audio.paused)return elapsed/625;
-      const pos=positionAt(map,audio.currentTime*1000%map.durationMs);
+      if(!map||quiet())return elapsed/625;
+      const pos=positionAt(map,songTime()*1000%map.durationMs);
       return pos.beatIndex+pos.beatPhase;
     },
     step(attack:Actor['attack']){
       if(!attack?.hitVictimIds.size||attack===lastAttack)return;
       lastAttack=attack;
-      if(!map||audio.paused||audio.seeking||audio.readyState<2)return;
-      feedback=judgeImpact(map,audio.currentTime*1000,attack.definition.id==='HEAVY');
+      if(!map||quiet())return;
+      feedback=judgeImpact(map,songTime()*1000,attack.definition.id==='HEAVY');
       streak=feedback==='IN TIME'||feedback==='BAND LOCK'?streak+1:0;
       expires=performance.now()+650;
       return streak>0;
@@ -230,22 +271,26 @@ export function installRehearsal(ctx?:AudioContext){
     frame(jax=false,bass=false){
       if(picker.value==='band')fusion.tick(jax,bass);
       if(wasBlocked!==blocked()){wasBlocked=blocked();sync();}
-      if(!button.disabled&&audio.error){wanted=false;report('Audio failed · try MP3');}
+      if(!usingParts&&!button.disabled&&audio.error){wanted=false;report('Audio failed · try MP3');}
       const label=wanted?'Ⅱ M':'▶ M';
       if(button.textContent!==label)button.textContent=label;
-      const duration=Number.isFinite(audio.duration)?audio.duration:80;
-      const stamp=clock(audio.currentTime)+' / '+clock(duration);
+      if(usingParts){
+        const left=live.left;
+        tag.textContent=left>0?nameOf(live.current)+' → '+left.toFixed(1)+'s':'LIVE MIX';
+      }
+      const duration=usingParts?80:Number.isFinite(audio.duration)?audio.duration:80;
+      const stamp=clock(songTime())+' / '+clock(duration);
       if(time.textContent!==stamp)time.textContent=stamp;
-      seek.value=String(audio.currentTime);
-      if(audio.paused||audio.seeking||audio.readyState<3)return;
+      seek.value=String(songTime());
+      if(quiet())return;
       if(!map){report('Audio only');return;}
-      const p=positionAt(map,audio.currentTime*1000%map.durationMs);
+      const p=positionAt(map,songTime()*1000%map.durationMs);
       const cue=performance.now()<expires?feedback:p.sectionId;
       report(p.tempoBpm+' · '+cue+' ×'+streak);
       panel.style.borderColor=p.beatPhase<.22?'#ffd47a':'#a54667';
     },
     dispose(){
-      fusion.dispose();disposed=true;
+      live.dispose();fusion.dispose();disposed=true;
       window.removeEventListener('keydown',key);
       document.removeEventListener('visibilitychange',sync);
       audio.pause();audio.replaceChildren();audio.load();release();panel.remove();
