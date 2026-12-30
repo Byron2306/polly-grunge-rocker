@@ -1,3 +1,5 @@
+import {learning,cueFor,type Learning} from '../sim/learning.js';
+import {overdub} from './influence.js';
 import {asset} from '../platform/asset.js';
 
 import {barTime,kits,guitars,signature,span,trading,highlight,type Song,type Cue} from './chemistry.js';
@@ -23,6 +25,13 @@ type Bus={src:AudioBufferSourceNode;gain:GainNode;id:Part};
 
 // All tracks loop from the same sample. Switching a seat only automates its gains.
 export class Live {
+  skills:Learning=learning();
+  trained=true;
+  private layers:{source:AudioBufferSourceNode;gain:GainNode}[]=[];
+  useLessons(on:boolean){
+    this.trained=on;
+    for(const layer of this.layers)layer.gain.gain.setTargetAtTime(on?1:0,this.ctx!.currentTime,.008);
+  }
   current:Pair=pairs[0];
   pending?:{pair:Pair;at:number};
   song:Song='glam';
@@ -89,7 +98,9 @@ export class Live {
     this.nextAuto+=10;
     if(!this.auto||at<now+.012||this.spotlight||this.pending)return;
     const order:Cue[]=['trade','bass','guitar','duet','kit','lead','trade','duet'];
-    this.cue(order[Math.round((at-this.origin-5)/10)%8],at);
+    const step=Math.round((at-this.origin-5)/10)%8;
+    const instinct=step%2===0?cueFor(this.skills,this.current):undefined;
+    this.cue(instinct??order[step],at);
   }
   private buses:Bus[]=[];
   private origin=0;
@@ -178,13 +189,21 @@ export class Live {
       gain.gain.value=0;gain.gain.linearRampToValueAtTime(this.amount(id,pair),start+.012);
       src.connect(gain);gain.connect(this.strips[channel(id)].bed);src.start(start,this.position);
       this.buses.push({src,gain,id});
+      const extra=overdub(ctx,this.song,id,this.skills,this.buffers);
+      if(extra){
+        const source=ctx.createBufferSource(),wet=ctx.createGain();
+        source.buffer=extra;source.loop=true;wet.gain.value=this.trained?1:0;
+        source.connect(wet);wet.connect(gain);source.start(start,this.position%extra.duration);
+        this.layers.push({source,gain:wet});
+      }
     }
   }
   pause(){
     this.clearBreaks();this.position=this.time;
     this.current=this.selected;this.pending=undefined;
     for(const {src,gain} of this.buses){src.stop();src.disconnect();gain.disconnect();}
-    this.buses=[];
+    for(const {source,gain} of this.layers){source.stop();source.disconnect();gain.disconnect();}
+    this.layers=[];this.buses=[];
   }
   seek(seconds:number){
     if(this.running)this.play(this.selected,seconds);

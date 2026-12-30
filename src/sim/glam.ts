@@ -20,7 +20,7 @@ export function beginGlam(w:WorldState,s:Save,room=0){
   w.glam={room,lane:420,left:0,locked:false,guard:false,flash:0,phase:0,clock:0,warning:0,hits:0};
   prepare(w);
 }
-export interface Glam {room:number;lane:number;left:number;locked:boolean;guard:boolean;flash:number;phase:number;clock:number;warning:number;hits:number}
+export interface Glam {practice?:boolean;room:number;lane:number;left:number;locked:boolean;guard:boolean;flash:number;phase:number;clock:number;warning:number;hits:number}
 export function prepare(w:WorldState){
   const a=w.glam!;
   w.club.delay=3800;w.enemies=[];w.tokens.clear();w.jax.target='';

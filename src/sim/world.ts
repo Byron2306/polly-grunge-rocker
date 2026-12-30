@@ -16,7 +16,7 @@ import { WALKABLE_Y_MIN, WALKABLE_Y_MAX } from './constants.js';
 import {loadout} from './roster.js';
 import {bandStep} from './band.js';
 import {clubState,follow} from './club.js';
-export interface WorldState { punk?:import("./punk.js").Punk; passage?:Passage; glam?:Glam; workshop:ReturnType<typeof workshop>; flash?:{text:string;until:number}; gig?:Gig; songMs?:number; lineup:ReturnType<typeof loadout>; owned:string[]; club:ReturnType<typeof clubState>; jax:ReturnType<typeof drummer>; polly:Actor; enemies:Actor[]; pickups:PickupState[]; tokens:AttackTokenPool; elapsedMs:number; sliceComplete:boolean; }
+export interface WorldState { musicSkills?:import('./learning.js').Learning; punk?:import("./punk.js").Punk; passage?:Passage; glam?:Glam; workshop:ReturnType<typeof workshop>; flash?:{text:string;until:number}; gig?:Gig; songMs?:number; lineup:ReturnType<typeof loadout>; owned:string[]; club:ReturnType<typeof clubState>; jax:ReturnType<typeof drummer>; polly:Actor; enemies:Actor[]; pickups:PickupState[]; tokens:AttackTokenPool; elapsedMs:number; sliceComplete:boolean; }
 export function createWorld():WorldState { return {passage:undefined,workshop:workshop(),lineup:loadout(["jax"]),owned:["jax"],club:clubState(),jax:drummer(),polly:createPolly(),enemies:[],pickups:[],tokens:new AttackTokenPool(2),elapsedMs:0,sliceComplete:false}; }
 
 export function separateBodies(actors:Actor[]):void {

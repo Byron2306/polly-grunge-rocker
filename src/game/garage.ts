@@ -1,3 +1,4 @@
+import {installCross} from './cross.js';
 import {moves,rigs,lesson,judge,beat,type Musician,type Rig} from '../sim/garage.js';
 import type {installSaves} from './saves.js';
 import {asset} from '../platform/asset.js';
@@ -34,7 +35,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
   #bay footer button{flex:1;text-align:left;line-height:1.5}
   #bay output{color:#89ffe0;font-size:1.32cqw}
   </style><div id="bay"><main>
-  <header><h2>THE GARAGE</h2><output></output><button id="mute"></button><button id="exitBay">BACK ↗</button></header>
+  <header><h2>THE GARAGE</h2><output></output><button id="cross16" class="go">CROSS-TRAIN</button><button id="mute"></button><button id="exitBay">BACK ↗</button></header>
   <article><nav></nav><i></i><aside>
   <h3></h3><strong></strong><p></p><div class="row" id="notes"></div>
   <div id="cue" role="status"></div>
@@ -90,6 +91,8 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
       b.onclick=()=>{stop();saves.equip(id);draw('Lineup saved.');};el('header').insertBefore(b,el('#mute'));
     }
   }
+  const cross=installCross(panel,saves,()=>draw());
+  el("#cross16").onclick=()=>{stop();draw();cross.open(audio.muted);};
   function clock(){return silent?performance.now()-start:audio.currentTime*1000;}
   function hit(key:string){
     if(!attempt)return;
@@ -141,10 +144,15 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
     open(){panel.hidden=false;audio.muted=!saves.tour().settings.music;id='jax';draw();el('#teach').focus();},
     visible:()=>!panel.hidden,
     key(e:KeyboardEvent){
+      if(cross.visible()){
+        if(e.code==="Escape")cross.close();
+        if(!e.repeat&&["KeyJ","KeyK"].includes(e.code)){e.preventDefault();cross.key(e.code.slice(-1));}
+        e.stopImmediatePropagation();return;
+      }
       if(e.code==='Escape')close();
       if(['KeyJ','KeyK'].includes(e.code)){e.preventDefault();if(!e.repeat)hit(e.code.slice(-1));}
       e.stopImmediatePropagation();
     },
-    dispose(){stop();panel.remove();}
+    dispose(){if(cross.visible())cross.close();stop();panel.remove();}
   };
 }

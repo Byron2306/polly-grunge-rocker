@@ -1,3 +1,4 @@
+import {learning,readLearning} from './learning.js';
 import {road,ledger} from './road.js';
 import {workshop,lesson,rigs,type Musician} from './garage.js';
 import {loadout} from './roster.js';
@@ -13,7 +14,7 @@ export type Settings={music:boolean,voices:boolean,volume:number};
 export type Lessons={riff:boolean,reply:boolean};
 export function profile(node:number,settings:Settings,lessons:Lessons){
   const roster=members.slice(0,Math.min(5,2+Math.max(0,node-3)));
-  return {game:'Polly Grunge Rocker',version:3,road:road(),glam:0,workshop:workshop(),node,roster,
+  return {game:'Polly Grunge Rocker',version:3,learning:learning(),road:road(),glam:0,workshop:workshop(),node,roster,
     seats:Object.fromEntries(roster.map((id,i)=>[seats[i],id])),
     settings:{music:settings.music,voices:settings.voices,volume:settings.volume},
     lessons:{riff:lessons.riff,reply:lessons.reply}};
@@ -41,6 +42,7 @@ export function parseSave(raw:string):Save{
   if(JSON.stringify(v.roster)!==JSON.stringify(ok.roster)||!v.seats||Array.isArray(v.seats)||
     Object.keys(v.seats).length!==Object.keys(ok.seats).length||Object.entries(ok.seats).some(([k,id])=>v.seats[k]!==id))throw Error('Invalid lineup');
   if(v.version===3){
+    ok.learning=readLearning(v.learning,ok.roster);
     if(v.glam!==undefined){
       if(!Number.isInteger(v.glam)||v.glam<0||v.glam>3||(v.glam&&v.node!==7))throw Error('Invalid Glam checkpoint');
       ok.glam=v.glam;

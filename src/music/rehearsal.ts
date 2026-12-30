@@ -1,3 +1,4 @@
+import {cueFor} from '../sim/learning.js';
 import {chemistry,type Song} from './chemistry.js';
 import {Live,nameOf,pairs,type Pair} from './live.js';
 import {guests,recording} from './soundcheck.js';
@@ -243,7 +244,7 @@ export function installRehearsal(ctx?:AudioContext){
   return {
     live,performanceMix,
     rivalry(kit:string,guitar:string){
-      if(usingParts&&live.running&&requested.kit===kit&&requested.guitar===guitar)live.cue('trade');
+      if(usingParts&&live.running&&requested.kit===kit&&requested.guitar===guitar)live.cue(cueFor(live.skills,{kit,guitar})??'trade');
     },
     clockMs(){return quiet()?undefined:songTime()*1000;},
     city(on:boolean,pair:Pair=pairs[0],song:Song='glam'){

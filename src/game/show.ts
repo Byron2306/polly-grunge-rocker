@@ -108,8 +108,12 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   };
   btn('help').onclick=()=>{guide.hidden=false;btn('back').focus();};
   btn('back').onclick=()=>{guide.hidden=true;btn('start').focus();};
+  function applyLearning(data:ReturnType<typeof profile>['learning']){
+    w.musicSkills=deck.live.skills=data;
+  }
   function start(){
     if(active||!guide.hidden||isGameplayInputBlocked())return;
+    applyLearning(saves.tour().learning);deck.live.useLessons(true);
     active=true;w.jax.enabled=duo;
     if(duo)w.workshop=saves.tour().workshop;
     if(duo)w.tokens=new AttackTokenPool(1);
@@ -127,7 +131,8 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     if(save.node===7)deck.lineup(save.seats.drums,save.seats.rhythm);
     start();
     if(active)resume(w,encounter,save);
-  });
+  },applyLearning);
+  applyLearning(saves.tour().learning);
   function fresh(){
     stop();ended=false;stage='OPENING';uses=0;active=false;
     Object.assign(w,createWorld(),{punk:undefined,glam:undefined,gig:undefined,songMs:undefined,flash:undefined});
@@ -164,6 +169,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     w.lineup=loadout([tour.seats.drums],tour.seats.rhythm);
     if(preview)startedMusic=true;
     deck.city(true,preview??{kit:tour.seats.drums,guitar:tour.seats.rhythm});start();beginGlam(w,tour,retry??(tour.glam===3?0:tour.glam));
+    w.glam!.practice=!!preview;
   }
   function punk(side=false,choice?:Pair,retry?:number){
     if(retry===undefined)preview=choice;

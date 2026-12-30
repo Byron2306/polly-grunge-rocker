@@ -1,3 +1,4 @@
+import {bond,relation,cueFor} from '../sim/learning.js';
 import {chemistry} from '../music/chemistry.js';
 import {gigs,type Guest} from '../sim/visitors.js';
 import type {installSaves} from './saves.js';
@@ -48,7 +49,12 @@ export function installBackstage(saves:ReturnType<typeof installSaves>,run:(id?:
     const save=saves.saved()!;
     const duo=chemistry({kit:save.seats.drums,guitar:save.seats.rhythm});
     get('output').textContent=note;
-    get('#feud').textContent=duo.feud?'⚡ '+duo.name.toUpperCase()+' • Land J J then K within 4s for '+(save.seats.drums==='blitz'?'a crowd blast and shield.':'a lane shatter.'):'Pair Blitz + Lux or Rook + Sable to ignite a rivalry.';
+    const {drums:d,rhythm:g}=save.seats;
+    const stats=bond(save.learning,d,g);
+    const together=cueFor(save.learning,{kit:d,guitar:g})==='duet';
+    get('#feud').textContent=relation(save.learning,d,g).toUpperCase()+' • TRUST '+stats.trust+' / TENSION '+stats.tension+
+      (duo.feud?'   J J K • '+duo.name.toUpperCase()+(together?' DUET • 6.2s':' RIVALRY • 8.5s'):
+        together?'   AUTO DUETS':'   Jam together in Garage → Cross-train.');
     const slots=panel.querySelectorAll('em');
     slots[0].textContent=save.seats.drums.toUpperCase();
     slots[1].textContent=save.seats.rhythm.toUpperCase();

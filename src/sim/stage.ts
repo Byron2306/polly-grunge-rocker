@@ -1,3 +1,4 @@
+import {cueFor} from './learning.js';
 import {chemistry} from '../music/chemistry.js';
 import {trigger} from './garage.js';
 import type {WorldState} from './world.js';
@@ -47,7 +48,7 @@ export function stageStep(w:WorldState){
     if(duel.feud&&t>=s.duelReady){
       if(riff)s.finishBy=t+4000;
       if(t<s.finishBy&&landed&&attack?.definition.id==='HEAVY'){
-        s.finishBy=0;s.duelReady=t+8500;s.duelUntil=t+1100;s.duelName=duel.name;
+        s.finishBy=0;s.duelReady=t+(w.musicSkills&&cueFor(w.musicSkills,{kit:w.lineup.drums.id,guitar:w.lineup.rhythm})==='duet'?6200:8500);s.duelUntil=t+1100;s.duelName=duel.name;
         const ice=w.lineup.drums.id==='rook';
         for(const e of live){
           if(ice&&Math.abs(e.position.y-p.position.y)>55&&!attack.hitVictimIds.has(e.id))continue;

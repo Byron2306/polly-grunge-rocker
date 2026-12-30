@@ -1,10 +1,11 @@
+import {gig,type Learning} from '../sim/learning.js';
 import {buyPatch,stamp} from '../sim/road.js';
 import {equip,recruit,chapters,profile,parseSave,checkpoint,type Save,type Settings} from '../sim/profile.js';
 import type {Guest} from '../sim/visitors.js';
 import type {WorldState} from '../sim/world.js';
 import {asset} from '../platform/asset.js';
 const key='polly.rat-hole.profile.v1';
-export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Settings,play:(save:Save)=>void){
+export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Settings,play:(save:Save)=>void,changed?:(l:Learning)=>void){
   let current:Save|undefined,candidate:Save|undefined;
   let message='',memory=false,invalid=false,previous=-1;
   try{
@@ -77,7 +78,7 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
   }
   let toast=0;
   function write(save:Save){
-    current=save;
+    current=save;changed?.(save.learning);
     try{localStorage.setItem(key,JSON.stringify(save));memory=false;}
     catch{memory=true;}
     refresh();
@@ -86,6 +87,26 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
       clearTimeout(toast);
       toast=window.setTimeout(()=>{info.textContent='EXPORT SAVE ↓';},2300);
     }
+  }
+  let run:WorldState['club']|undefined,room=-1,combo=false,clash=false,done=false;
+  function performance(){
+    if(!current||current.node!==7||w.gig||w.club.encore||!w.jax.enabled||!w.club.bass||
+      w.punk?.practice||w.glam?.practice||!w.club.inside)return;
+    const index=w.punk?.room??w.glam?.room??w.club.round;
+    if(w.club!==run||index!==room){
+      run=w.club;room=index;combo=clash=done=false;
+    }
+    if(done||w.club.delay||w.passage?.crossed)return;
+    const pair={kit:w.lineup.drums.id,guitar:w.lineup.rhythm};
+    if(pair.kit!==current.seats.drums||pair.guitar!==current.seats.rhythm)return;
+    const stage=w.club.stage;
+    let data=current.learning;
+    if(!combo&&stage.bonus>w.elapsedMs){combo=true;data=gig(data,pair,'combo');}
+    if(!clash&&stage.duelUntil>w.elapsedMs){clash=true;data=gig(data,pair,'clash');}
+    if(w.club.finished||w.passage||w.polly.hp<=0){
+      done=true;data=gig(data,pair,w.polly.hp<=0?'loss':'win');
+    }
+    if(data!==current.learning)write({...current,learning:data});
   }
   function download(){
     if(!current)return;
@@ -125,6 +146,11 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
     tour:()=>current??profile(0,settings(),{riff:false,reply:false}),
     protected:()=>invalid,
     session:()=>memory,
+    updateLearning(learning:Learning){
+      if(invalid)return;
+      const s=current??profile(0,settings(),{riff:false,reply:false});
+      write(parseSave(JSON.stringify({...s,learning})));
+    },
     updateBench(workshop:Save['workshop']){
       if(invalid)return;
       const tour=current??profile(0,settings(),{riff:false,reply:false});
@@ -135,6 +161,7 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
     navigation,
     patch(){if(current)write(buyPatch(current));},
     record(stage:string){
+      performance();
       if(w.punk){
         if(current&&!w.punk.practice&&w.polly.hp>0&&(w.club.finished||w.passage)){
           const next=stamp(current,w.punk.room+Number(w.club.finished||!w.passage?.crossed),w.punk.side);
@@ -154,7 +181,7 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
       if(invalid||n<(current?.node??0))return;
       const s=w.club.stage;
       const next=profile(n,settings(),{riff:s.riff||!!current?.lessons.riff,reply:s.reply||!!current?.lessons.reply});
-      if(current)next.workshop=current.workshop;
+      if(current){next.workshop=current.workshop;next.learning=current.learning;}
       if(current?.node===7){next.road=current.road;next.glam=current.glam;next.roster=current.roster;next.seats=current.seats;}
       write(next);
     },

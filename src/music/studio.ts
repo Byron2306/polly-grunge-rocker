@@ -1,3 +1,5 @@
+import {influences} from './influence.js';
+import {relation,cueFor} from '../sim/learning.js';
 import {setlist,barTime,bars,chemistry,type Song,type Cue} from './chemistry.js';
 import {asset} from '../platform/asset.js';
 import {Live,nameOf,pairs,type Pair} from './live.js';
@@ -45,7 +47,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
   <article id="songs">${Object.entries(setlist).map(([id,s])=>'<button data-song="'+id+'">'+s.title.toUpperCase()+'</button>').join('')}</article>
   <article><label>DRUMS</label><button data-kit="jax">JAX<small>Punk • backbeat</small></button><button data-kit="rook">ROOK<small>Death • double kick</small></button><button data-kit="blitz">BLITZ<small>Thrash • gallop</small></button></article>
   <article><label>RHYTHM</label><button data-guitar="vix">VIX<small>Power chords</small></button><button data-guitar="sable">SABLE<small>Black • tremolo</small></button><button data-guitar="iris">IRIS<small>Prog • 7 + 7 + 2</small></button><button data-guitar="lux">LUX<small>Glam • harmony</small></button></article>
-  <div id="chem"><b></b><button id="auto">AUTO ON</button><button id="trade">TRADE SOLOS</button></div>
+  <div id="chem"><b></b><button id="learned">LESSONS ON</button><button id="auto">AUTO ON</button><button id="trade">TRADE SOLOS</button></div>
   <article id="calls"><label>SIGNATURE</label>${['kit','guitar','bass','lead','duet'].map(c=>'<button data-call="'+c+'"></button>').join('')}</article>
   <article id="stems"><label>ISOLATE</label>${['DRUMS','RHYTHM','DEX • BASS','POLLY • LEAD'].map(label=>'<button aria-pressed="false">'+label+'<i></i></button>').join('')}</article>
   <nav><output></output><span id="spot"></span></nav>
@@ -76,11 +78,20 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
     }else if(play&&!live.running)live.play(pair);
     else if(!play&&live.running)live.pause();
   }
+  function label(p:Pair){
+    const parts=[p.kit,p.guitar].flatMap(id=>influences(live.skills,id).map(x=>id.toUpperCase()+' • '+x.title));
+    get('#learned').textContent=parts.length?(live.trained?'LESSONS ON':'LESSONS OFF'):'NO LESSONS';
+    get('#learned').disabled=!parts.length||state==='stereo';
+    get('p').textContent=relation(live.skills,p.kit,p.guitar).toUpperCase()+'  /  '+
+      (parts.length?parts.join('   +   '):'Garage → Cross-train to learn new parts. Lineup switches every four bars.');
+  }
+  get('#learned').onclick=()=>{live.useLessons(!live.trained);label(pair);};
   function select(p:Pair){
+    label(p);
     pair=p;
     const info=chemistry(p);
     get('#chem b').textContent=info.name.toUpperCase()+'  /  '+info.style;
-    get('#trade').textContent=info.feud?'⚡ RIVALRY':'TRADE SOLOS';
+    get('#trade').textContent=cueFor(live.skills,p)==='duet'?'PLAY DUET':info.feud?'⚡ RIVALRY':'TRADE SOLOS';
     el.querySelectorAll('button[data-call]').forEach((b,i)=>b.textContent=[p.kit,p.guitar,'Dex','Polly','Duet'][i].toUpperCase());
     if(state==='live')live.queue(p);
     el.querySelectorAll<HTMLButtonElement>('[data-kit],[data-guitar]').forEach(b=>{
@@ -95,7 +106,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
     if(state!=='live')return;
     isolate(-1);live.unlock();intended=true;sync();live.cue(c);
   }
-  get('#trade').onclick=()=>call('trade');
+  get('#trade').onclick=()=>call(cueFor(live.skills,pair)??'trade');
   get('#auto').onclick=()=>{live.setAuto(!live.auto);get('#auto').textContent=live.auto?'AUTO ON':'AUTO OFF';};
   el.querySelectorAll<HTMLButtonElement>('[data-call]').forEach(b=>b.onclick=()=>call(b.dataset.call as Cue));
   el.querySelectorAll<HTMLButtonElement>('[data-song]').forEach(b=>b.onclick=()=>void load(b.dataset.song as Song));
@@ -118,7 +129,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
     get('#transport').textContent=intended?'PAUSE':'PLAY';
     frame=requestAnimationFrame(draw);
   }
-  function close(){isolate(-1);serial++;el.hidden=true;cancelAnimationFrame(frame);live.pause();fallback.pause();}
+  function close(){live.useLessons(true);isolate(-1);serial++;el.hidden=true;cancelAnimationFrame(frame);live.pause();fallback.pause();}
   get('#leaveLive').onclick=close;
   get('#takeLive').onclick=()=>{close();launch(pair,song);};
   document.addEventListener('visibilitychange',sync);
@@ -140,7 +151,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
       if(key!==serial)return;
       state='stereo';fallback.src=asset('assets/music/'+(id==='backline'?'backline-jax':id)+'.mp3');fallback.volume=volume()||.85;
     }
-    controls.forEach(b=>b.disabled=state!=='live');
+    label(pair);controls.forEach(b=>b.disabled=state!=='live');
     slider.disabled=false;sync();
   }
   return {visible:()=>!el.hidden,close,dispose(){close();document.removeEventListener('visibilitychange',sync);el.remove();},
