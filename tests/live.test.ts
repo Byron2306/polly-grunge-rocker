@@ -27,10 +27,10 @@ test('pause and seek keep the selected pair even without an active clock',()=>{
 });
 
 import {setlist,bars,barTime,chemistry,signature,trading,type Song} from '../src/music/chemistry.js';
-test('all four hosts stay on the 80 second grid with their own phrase length',()=>{
+test('all five hosts stay on the 80 second grid with their own phrase length',()=>{
   for(const id of Object.keys(setlist) as Song[]){
     assert.equal(bars(id)*barTime(id),80);
-    assert.equal(nextPhrase(3,barTime(id)*4),id==='chainsaw'?5:10);
+    assert.equal(nextPhrase(3,barTime(id)*4),setlist[id].bpm===192?5:10);
     assert.equal(nextPhrase(79.8,barTime(id)*4),80);
   }
 });

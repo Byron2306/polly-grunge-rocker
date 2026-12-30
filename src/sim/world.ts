@@ -16,7 +16,7 @@ import { WALKABLE_Y_MIN, WALKABLE_Y_MAX } from './constants.js';
 import {loadout} from './roster.js';
 import {bandStep} from './band.js';
 import {clubState,follow} from './club.js';
-export interface WorldState { passage?:Passage; glam?:Glam; workshop:ReturnType<typeof workshop>; flash?:{text:string;until:number}; gig?:Gig; songMs?:number; lineup:ReturnType<typeof loadout>; owned:string[]; club:ReturnType<typeof clubState>; jax:ReturnType<typeof drummer>; polly:Actor; enemies:Actor[]; pickups:PickupState[]; tokens:AttackTokenPool; elapsedMs:number; sliceComplete:boolean; }
+export interface WorldState { punk?:import("./punk.js").Punk; passage?:Passage; glam?:Glam; workshop:ReturnType<typeof workshop>; flash?:{text:string;until:number}; gig?:Gig; songMs?:number; lineup:ReturnType<typeof loadout>; owned:string[]; club:ReturnType<typeof clubState>; jax:ReturnType<typeof drummer>; polly:Actor; enemies:Actor[]; pickups:PickupState[]; tokens:AttackTokenPool; elapsedMs:number; sliceComplete:boolean; }
 export function createWorld():WorldState { return {passage:undefined,workshop:workshop(),lineup:loadout(["jax"]),owned:["jax"],club:clubState(),jax:drummer(),polly:createPolly(),enemies:[],pickups:[],tokens:new AttackTokenPool(2),elapsedMs:0,sliceComplete:false}; }
 
 export function separateBodies(actors:Actor[]):void {
@@ -73,7 +73,7 @@ function resolvePlayerCombat(world:WorldState):void {
 }
 function resolveEnemyCombat(world:WorldState):void {
   for(const enemy of world.enemies){
-    if(enemy.state==='ATTACK' && enemy.archetypeTimerMs===0 && world.polly.invulnerableMs<=0 && Math.abs(enemy.position.x-world.polly.position.x)<70 && Math.abs(enemy.position.y-world.polly.position.y)<28 && world.polly.state!=='KO'){
+    if(enemy.state==='ATTACK' && (enemy.archetypeTimerMs===0||(world.punk&&enemy.kind==='PUNK')) && world.polly.invulnerableMs<=0 && Math.abs(enemy.position.x-world.polly.position.x)<70 && Math.abs(enemy.position.y-world.polly.position.y)<28 && world.polly.state!=='KO'){
       world.polly.hp=Math.max(0,world.polly.hp-(enemy.boss?1.3:0.7)); world.polly.state=world.polly.hp<=0?'KO':'HURT'; world.polly.hitstunMs=180; world.polly.invulnerableMs=520;
       if(world.polly.state==='KO')world.polly.attack=null;
     }

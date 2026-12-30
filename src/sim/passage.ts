@@ -1,8 +1,9 @@
+import {preparePunk} from './punk.js';
 import type {WorldState} from './world.js';
 import {enterClub,follow,follower} from './club.js';
 import {prepare} from './glam.js';
 
-export type Destination='club'|'mirrors'|'vice';
+export type Destination='club'|'mirrors'|'vice'|'park'|'warehouse';
 export interface Passage {
   to:Destination; elapsed:number; x:number; y:number; exit:number; crossed:boolean;
 }
@@ -31,6 +32,7 @@ export function walk(w:WorldState,dt:number){
   if(t>=0&&!a.crossed){
     a.crossed=true;
     if(a.to==='club')enterClub(w);
+    else if(w.punk){w.punk.room++;preparePunk(w);}
     else {w.glam!.room++;prepare(w);w.club.delay=2600;}
     w.club.drummer=follower(-124,390);
     w.club.bassist=follower(-214,470);

@@ -1,4 +1,5 @@
 """Blitz and Lux guest session. Mirrors the clock and key of each tour arrangement."""
+import sys
 from extreme import S,np,Path,mono,filt,instruments,sp
 def save(name,x):
     x=np.clip(x,-.975,.975).astype('f')
@@ -6,7 +7,8 @@ def save(name,x):
     sp.run(['ffmpeg','-v','error','-y','-f','f32le','-ar',str(S),'-ac',str(x.ndim),'-i','-','-c:a','libvorbis','-q:a','4',str(out/(name+'.ogg'))],input=x.tobytes(),check=True)
 
 L=S*5//2
-for song,key in [('glam',82.407),('rent',73.416),('chainsaw',82.407),('backline',73.416)]:
+for song,key in [('glam',82.407),('rent',73.416),('chainsaw',82.407),('backline',73.416),('punk',73.416)]:
+    if len(sys.argv)>1 and song not in sys.argv:continue
     out=Path('sonoris/tour')/song
     rng=np.random.default_rng(680)
     def take(n):
@@ -29,17 +31,18 @@ for song,key in [('glam',82.407),('rent',73.416),('chainsaw',82.407),('backline'
             y=filt(g[:,c],145,6800);delay=round((.214+.035*c)*S)
             y[delay:]+=.31*y[:-delay];g[:,c]=y
         g[-420:]*=np.linspace(1,0,420)[:,None]
-    take(L*32)
-    for b in range(32):
-        k=root(b)
-        for j in range(32):attack(b*2.5+j*.078125,j,b%4==3)
-        for j,l in [(0,5),(6,2),(8,3),(11,1),(12,4)]:
-            play(b*2.5+j*.15625,[k+7,k+12,k+(16 if j in [6,11] else 19)],l*.152)
-        if b%2:
-            for j,p in enumerate([24,26,28,31]):play(b*2.5+(12+j)*.15625,[k+p],.18,clean=True)
-    shine()
-    scale=.37 if song=='chainsaw' else 1
-    save('lux',mono(g)*.087*scale);save('blitz',.63*np.tanh(mono(kit)*.156)*scale)
+    if song!='punk':
+        take(L*32)
+        for b in range(32):
+            k=root(b)
+            for j in range(32):attack(b*2.5+j*.078125,j,b%4==3)
+            for j,l in [(0,5),(6,2),(8,3),(11,1),(12,4)]:
+                play(b*2.5+j*.15625,[k+7,k+12,k+(16 if j in [6,11] else 19)],l*.152)
+            if b%2:
+                for j,p in enumerate([24,26,28,31]):play(b*2.5+(12+j)*.15625,[k+p],.18,clean=True)
+        shine()
+        scale=.37 if song=='chainsaw' else 1
+        save('lux',mono(g)*.087*scale);save('blitz',.63*np.tanh(mono(kit)*.156)*scale)
     clips=[]
     # Two individual solos, then six guitar and kit pairs interleaved.
     for idx,(d,r) in enumerate([(2,-1),(-1,3),(2,0),(2,1),(2,2),(0,3),(1,3),(2,3)]):

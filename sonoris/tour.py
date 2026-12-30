@@ -109,7 +109,7 @@ def bank():
             step={2:4,3:1,4:2,6:2}[style]
             for j in range(0,32,step):
                 idx=j//(4 if style==3 else step)
-                pitch=line[(idx+dict(glam=0,rent=2,backline=3,chainsaw=5)[song])%len(line)]
+                pitch=line[(idx+dict(glam=0,rent=2,backline=3,chainsaw=5,punk=1)[song])%len(line)]
                 if song=='chainsaw' and j%8==4:pitch+=1
                 if i>=10:pitch+=7 if j<16 else 0
                 notes=[pitch,pitch+7] if style==2 else [pitch+12]
@@ -124,8 +124,8 @@ def bank():
         clip=mono(g)*.109+mono(kit)[:,None]*.103+mono(bass)[:,None]*.132
         clip[-640:]*=np.linspace(1,0,640)[:,None];clips.append(clip)
     save('breaks',np.concatenate(clips+answers))
-for song,key in [('glam',82.407),('rent',73.416),('chainsaw',82.407),('backline',73.416)]:
+for song,key in [('glam',82.407),('rent',73.416),('chainsaw',82.407),('backline',73.416),('punk',73.416)]:
     if len(sys.argv)>1 and song not in sys.argv and '--banks' not in sys.argv:continue
     out=Path('sonoris/tour')/song;out.mkdir(parents=True,exist_ok=True)
     bank()
-    if song!='glam' and '--banks' not in sys.argv:parts()
+    if song not in ('glam','punk') and '--banks' not in sys.argv:parts()

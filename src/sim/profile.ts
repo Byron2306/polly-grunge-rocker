@@ -1,3 +1,4 @@
+import {road,ledger} from './road.js';
 import {workshop,lesson,rigs,type Musician} from './garage.js';
 import {loadout} from './roster.js';
 import {gigs,type Guest} from './visitors.js';
@@ -12,7 +13,7 @@ export type Settings={music:boolean,voices:boolean,volume:number};
 export type Lessons={riff:boolean,reply:boolean};
 export function profile(node:number,settings:Settings,lessons:Lessons){
   const roster=members.slice(0,Math.min(5,2+Math.max(0,node-3)));
-  return {game:'Polly Grunge Rocker',version:3,glam:0,workshop:workshop(),node,roster,
+  return {game:'Polly Grunge Rocker',version:3,road:road(),glam:0,workshop:workshop(),node,roster,
     seats:Object.fromEntries(roster.map((id,i)=>[seats[i],id])),
     settings:{music:settings.music,voices:settings.voices,volume:settings.volume},
     lessons:{riff:lessons.riff,reply:lessons.reply}};
@@ -43,6 +44,12 @@ export function parseSave(raw:string):Save{
     if(v.glam!==undefined){
       if(!Number.isInteger(v.glam)||v.glam<0||v.glam>3||(v.glam&&v.node!==7))throw Error('Invalid Glam checkpoint');
       ok.glam=v.glam;
+    }
+    if(v.road!==undefined){
+      const {punk,patch,benefit}=v.road;
+      if(!Number.isInteger(punk)||punk<0||punk>3||(punk&&ok.glam!==3)||typeof patch!=="boolean"||typeof benefit!=="boolean"||(benefit&&punk<2))throw Error("Invalid tour");
+      ok.road={punk,patch,benefit};
+      if(ledger(ok).cash<0)throw Error("Overdrawn");
     }
     const a=v.workshop;
     if(typeof a?.rig!=='string'||!Object.hasOwn(rigs,a.rig)||!Array.isArray(a.training)||

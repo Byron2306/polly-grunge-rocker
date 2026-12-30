@@ -37,7 +37,7 @@ export function installBackstage(saves:ReturnType<typeof installSaves>,run:(id?:
   #wall #job{float:right;margin-left:.7cqw}
   #wall footer span{font-size:1.25cqw}
   </style><div id="wall"><main>
-  <header><h2>BACKSTAGE / RAT HOLE</h2><button id="backBay">GARAGE</button><button id="backupTour">EXPORT SAVE ↓</button><button id="returnTitle">TITLE</button></header>
+  <header><h2>BACKSTAGE / RAT HOLE</h2><button id="tourBack">TOUR MAP</button><button id="backBay">GARAGE</button><button id="backupTour">EXPORT SAVE ↓</button><button id="returnTitle">TITLE</button></header>
   <output></output><article></article><aside><button id="job" class="go">PLAY GIG ▶</button><div></div></aside>
   <output id="feud" style="color:#ffcd5b"></output><footer><span>POLLY · <em></em> · DEX · <em></em> · FINN</span><button id="glamGig" class="go">GLAM CITY ▶</button><button class="go" id="live">PLAY FINALE ▶</button></footer>
   </main></div>`;

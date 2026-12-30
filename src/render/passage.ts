@@ -1,6 +1,8 @@
 import {curtain,holdMs,type Passage} from '../sim/passage.js';
 
 const signs={
+  park:['PUNK DISTRICT   /   02','THE BOWL','Jax’s old crew kept the original gig flyers.'],
+  warehouse:['PUNK DISTRICT   /   HEADLINER','UNIT 13','Tonight only   ★   RATCHET'],
   club:['RAT HOLE   /   SIDE ENTRANCE','INSIDE THE CLUB','Through the fire door. The crowd is waiting.'],
   mirrors:['GLAM CITY   /   02','DRESSING ROOM','Follow the sound of breaking glass.'],
   vice:['GLAM CITY   /   HEADLINER','THE STAR PIT','On stage tonight   ★   VELVET VICE']

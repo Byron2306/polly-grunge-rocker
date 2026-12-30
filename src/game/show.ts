@@ -1,3 +1,5 @@
+import {installTour} from './tour.js';
+import {beginPunk} from '../sim/punk.js';
 import {installStudio} from '../music/studio.js';
 import type {Pair} from '../music/live.js';
 import {installGarage} from './garage.js';
@@ -45,7 +47,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   const title=document.createElement('section');
   title.id='title';
   title.setAttribute('aria-label','Polly Grunge Rocker');
-  title.innerHTML=`<div id="poster"><div id="tour"><button id="city" style="background:#b51e5d;color:white">GLAM CITY</button><button id="openBay">GARAGE</button><button id="backstage" hidden>BACKSTAGE</button><button id="continue" hidden>CONTINUE</button><button id="book">TOUR BOOK</button></div><div id="menu">
+  title.innerHTML=`<div id="poster"><div id="tour"><button id="worldTour" style="background:#ffcc48;color:#180d20">WORLD TOUR</button><button id="city" style="background:#b51e5d;color:white">GLAM CITY</button><button id="openBay">GARAGE</button><button id="backstage" hidden>BACKSTAGE</button><button id="continue" hidden>CONTINUE</button><button id="book">TOUR BOOK</button></div><div id="menu">
     <button id="liveRoom" style="background:#741440;color:#92ffeb">★ SONORIS LIVE</button><button id="start">PLAY RAT HOLE <span>▶</span></button>
     <button id="mode">◆ STORY  /  POLLY + JAX</button>
     <div><button id="talk">VOICES ON</button><button id="music">MUSIC ON</button></div>
@@ -128,10 +130,10 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   });
   function fresh(){
     stop();ended=false;stage='OPENING';uses=0;active=false;
-    Object.assign(w,createWorld(),{glam:undefined,gig:undefined,songMs:undefined,flash:undefined});
+    Object.assign(w,createWorld(),{punk:undefined,glam:undefined,gig:undefined,songMs:undefined,flash:undefined});
     Object.assign(encounter,createRatHoleEncounter());
     w.pickups=[createPickup('BOTTLE',230,340),createPickup('MIC_STAND',1320,320)];
-    deck.city(false);deck.stop();window.dispatchEvent(new Event('blur'));
+    saves.navigation();deck.city(false);deck.stop();window.dispatchEvent(new Event('blur'));
   }
   const room=installBackstage(saves,id=>{
     const save=saves.saved()!;
@@ -163,7 +165,38 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     if(preview)startedMusic=true;
     deck.city(true,preview??{kit:tour.seats.drums,guitar:tour.seats.rhythm});start();beginGlam(w,tour,retry??(tour.glam===3?0:tour.glam));
   }
+  function punk(side=false,choice?:Pair,retry?:number){
+    if(retry===undefined)preview=choice;
+    const old=saves.saved();
+    const tour=old?.node===7?old:profile(7,{...deck.settings(),music:startedMusic,voices},{riff:true,reply:true});
+    const practice=!!preview||tour.glam!==3;
+    const startRoom=retry??(side?1:practice||tour.road.punk===3?0:tour.road.punk);
+    room.close();fresh();duo=true;
+    if(retry===undefined)startedMusic=!!preview||tour.settings.music;
+    deck.setVolume(tour.settings.volume);
+    const pair=preview??{kit:tour.seats.drums,guitar:tour.seats.rhythm};
+    w.lineup=loadout([pair.kit],pair.guitar);
+    deck.city(true,pair,'punk');start();
+    beginPunk(w,{...tour,seats:{...tour.seats,drums:pair.kit,rhythm:pair.guitar}},startRoom,practice,side);
+    if(preview)w.owned=[...new Set([...w.owned,pair.kit,pair.guitar])];
+    saves.navigation();
+  }
+  function home(){
+    room.close();fresh();duo=true;deck.choose('band');
+    btn('mode').textContent='◆ STORY  /  POLLY + JAX';
+    btn('music').textContent=startedMusic?'MUSIC ON':'MUSIC OFF';
+    title.style.display='';document.body.classList.add('opening');
+  }
+  const atlas=installTour(saves,{
+    home,garage:()=>garage.open(),band:backstage,
+    rat:()=>{if(saves.saved())btn('continue').click();else start();},
+    glam:()=>city(),punk:side=>punk(side)
+  });
+  function openMap(){home();atlas.open();}
+  btn('worldTour').onclick=openMap;
+  document.querySelector<HTMLButtonElement>('#tourBack')!.onclick=openMap;
   const studio=installStudio(deck.live,()=>deck.settings().volume,(p,song)=>{
+    if(song==='punk'){punk(false,p);return;}
     if(song==='glam'){city(undefined,p);return;}
     fresh();startedMusic=true;duo=true;
     const seats=saves.saved()?.seats;
@@ -173,10 +206,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   btn('liveRoom').onclick=()=>void studio.open();
   btn('city').onclick=()=>city();
   document.querySelector<HTMLButtonElement>('#glamGig')!.onclick=()=>city();
-  function exitCity(){
-    if(saves.saved()?.node===7){backstage();return;}
-    fresh();deck.choose('band');title.style.display='';document.body.classList.add('opening');
-  }
+  function exitCity(){openMap();}
   let paused=false,resumeMusic=false;
   const garage=installGarage(saves,()=>{
     if(room.visible())room.open('Garage saved • select a gig or play the finale.');
@@ -202,9 +232,10 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   function key(e:KeyboardEvent){
     if(studio.visible()){if(e.code==='Escape')studio.close();return;}
     if(garage.visible()){garage.key(e);return;}
+    if(atlas.visible()){if(e.code==='Escape')atlas.back();return;}
     if(room.visible())return;
-    if(active&&w.glam&&(e.code==='Escape'||e.code==='KeyB'||(w.club.finished&&e.code==='Enter'))){exitCity();return;}
-    if(active&&w.glam&&e.code==='KeyG')return;
+    if(active&&(w.glam||w.punk)&&(e.code==='Escape'||e.code==='KeyB'||(w.club.finished&&e.code==='Enter'))){exitCity();return;}
+    if(active&&(w.glam||w.punk)&&e.code==='KeyG')return;
     if(active&&!e.repeat&&e.code==='KeyG'&&!w.gig&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
       if(w.polly.hp>0){
         if(!duo||w.club.encore)return;
@@ -231,6 +262,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   return {
     running:()=>active&&!room.visible()&&!garage.visible(),backstage,exitCity,
     retry(){
+      if(w.punk){startedMusic=deck.settings().music;punk(w.punk.side,preview,w.club.finished&&!w.punk.side?0:w.punk.room);return true;}
       if(w.glam){startedMusic=deck.settings().music;city(w.club.finished?0:w.glam.room);return true;}
       const save=saves.memorySave();
       if(!save)return false;
@@ -252,7 +284,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
         return;
       }
       saves.record(next);
-      if(w.glam)return;
+      if(w.punk||w.glam)return;
       if(ended&&!w.club.finished&&w.polly.hp>0)ended=false;
       if(ended)return;
       if(w.club.finished||w.polly.hp<=0){
@@ -275,6 +307,6 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
         else if(uses%3===0)speak('hit');
       }
     },
-    dispose(){studio.dispose();garage.dispose();room.dispose();saves.dispose();lab.close();stop();window.removeEventListener('keydown',key,true);style.remove();caption.remove();title.remove();voiceButton.remove();}
+    dispose(){atlas.dispose();studio.dispose();garage.dispose();room.dispose();saves.dispose();lab.close();stop();window.removeEventListener('keydown',key,true);style.remove();caption.remove();title.remove();voiceButton.remove();}
   };
 }

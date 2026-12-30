@@ -1,0 +1,25 @@
+import type {Save} from './profile.js';
+
+export function road(){
+  return {punk:0,patch:false,benefit:false};
+}
+// Derive the ledger from high water marks, including pre-tour saves.
+export function ledger(s:Save){
+  const {punk,patch,benefit}=s.road;
+  const stops=Number(s.node===7)+s.glam+punk;
+  return {cash:stops*60+Number(benefit)*40-Number(patch)*100,
+    rep:stops*10+Number(benefit)*15};
+}
+export function stamp(s:Save,cleared:number,side:boolean){
+  if(s.glam!==3)return s;
+  if(side){
+    if(s.road.punk<2||s.road.benefit)return s;
+    return {...s,road:{...s.road,benefit:true}};
+  }
+  if(cleared!==s.road.punk+1||cleared>3)return s;
+  return {...s,road:{...s.road,punk:cleared}};
+}
+export function buyPatch(s:Save){
+  if(s.road.patch||ledger(s).cash<100)return s;
+  return {...s,road:{...s.road,patch:true}};
+}

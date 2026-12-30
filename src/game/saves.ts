@@ -1,3 +1,4 @@
+import {buyPatch,stamp} from '../sim/road.js';
 import {equip,recruit,chapters,profile,parseSave,checkpoint,type Save,type Settings} from '../sim/profile.js';
 import type {Guest} from '../sim/visitors.js';
 import type {WorldState} from '../sim/world.js';
@@ -24,11 +25,15 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
   document.querySelector('#deck')!.append(info);
   const green=document.createElement('button');
   green.id='lineup';green.textContent='B · BACKSTAGE';green.hidden=true;
-  green.onclick=()=>title.querySelector<HTMLButtonElement>('#backstage')!.click();
+  green.onclick=()=>w.punk?title.querySelector<HTMLButtonElement>('#worldTour')!.click():title.querySelector<HTMLButtonElement>('#backstage')!.click();
   document.querySelector('#deck')!.append(green);
+  function navigation(){
+    green.hidden=current?.node!==7&&!w.punk;
+    green.textContent=w.punk?"B · TOUR MAP":"B · BACKSTAGE";
+  }
   function refresh(){
     title.querySelector<HTMLButtonElement>('#city')!.textContent=current?.node!==7?'GLAM CITY • PRACTICE':['GLAM CITY ▶','GLAM CITY 2/3','GLAM CITY 3/3','GLAM CITY ✓'][current.glam];
-    green.hidden=current?.node!==7;
+    navigation();
     resumeButton.hidden=!current;
     title.querySelector<HTMLButtonElement>('#backstage')!.hidden=current?.node!==7;
     resumeButton.textContent=current?.node===7?'REPLAY FINALE ▶':'CONTINUE ▶';
@@ -127,7 +132,16 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
     },
     equip(id:string){if(current)write(equip(current,id));},
     recruit(id:Guest){if(current)write(recruit(current,id));},
+    navigation,
+    patch(){if(current)write(buyPatch(current));},
     record(stage:string){
+      if(w.punk){
+        if(current&&!w.punk.practice&&w.polly.hp>0&&(w.club.finished||w.passage)){
+          const next=stamp(current,w.punk.room+Number(w.club.finished||!w.passage?.crossed),w.punk.side);
+          if(next!==current)write(next);
+        }
+        return;
+      }
       if(w.glam){
         const glam=w.club.finished?3:w.glam.room;
         if(current?.node===7&&glam>current.glam)write({...current,glam});
@@ -141,7 +155,7 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
       const s=w.club.stage;
       const next=profile(n,settings(),{riff:s.riff||!!current?.lessons.riff,reply:s.reply||!!current?.lessons.reply});
       if(current)next.workshop=current.workshop;
-      if(current?.node===7){next.glam=current.glam;next.roster=current.roster;next.seats=current.seats;}
+      if(current?.node===7){next.road=current.road;next.glam=current.glam;next.roster=current.roster;next.seats=current.seats;}
       write(next);
     },
     memorySave(){return memory&&w.jax.enabled&&!w.club.encore?current:undefined;},

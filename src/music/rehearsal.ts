@@ -45,7 +45,7 @@ export function installRehearsal(ctx?:AudioContext){
     </style>
     <div><button id="rehearsal">▶ M</button><select aria-label="Song">
       <option value="rent">Rent’s Due · Grunge</option>
-      <option value="backline">Backline</option><option value="chainsaw">Chainsaw · Thrash</option><option value="glam">Glass Crown · Glam</option>
+      <option value="backline">Backline</option><option value="chainsaw">Chainsaw · Thrash</option><option value="punk">No Cover Charge · Punk</option><option value="glam">Glass Crown · Glam</option>
     </select></div>
     <div><time>00:00 / 01:20</time><input id="seek" aria-label="Track position" type="range" min="0" max="80" step=".01" value="0"></div>
     <div><output></output><a target="_blank" rel="noopener">MP3</a><input aria-label="Volume" id="volume" type="range" min="0" max="1" step=".01" value=".85"></div>`;
@@ -64,7 +64,7 @@ export function installRehearsal(ctx?:AudioContext){
   picker.setAttribute('aria-label','Guest arrangement');
   function options(choice:string){
     picker.replaceChildren();
-    if(select.value==='glam')picker.add(new Option('Glam City · Live','host'));
+    if(select.value==='punk')picker.add(new Option('Punk District · Live','host'));else if(select.value==='glam')picker.add(new Option('Glam City · Live','host'));
     else if(select.value==='backline'){
       picker.add(new Option('Jax · Punk','jax'));
       picker.add(new Option('Rook · Death','rook'));
@@ -246,13 +246,13 @@ export function installRehearsal(ctx?:AudioContext){
       if(usingParts&&live.running&&requested.kit===kit&&requested.guitar===guitar)live.cue('trade');
     },
     clockMs(){return quiet()?undefined:songTime()*1000;},
-    city(on:boolean,pair:Pair=pairs[0]){
+    city(on:boolean,pair:Pair=pairs[0],song:Song='glam'){
       if(usingParts)live.pause();
       usingParts=false;requested=pair;
       if(!on)revision++;
       if(on)live.unlock();
       select.disabled=picker.disabled=seek.disabled=on;
-      if(on)performanceMix('glam',pair);
+      if(on)performanceMix(song,pair);
       else {prepared=false;audio.pause();select.value='rent';}
     },
     lineup(d:string,g:string){

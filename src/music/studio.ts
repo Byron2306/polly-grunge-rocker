@@ -12,6 +12,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
   #console main{padding:1.7cqw 4cqw;height:100%;background:linear-gradient(100deg,#100a19fa,#170822b8);font:700 1.4cqw monospace;color:#ffeed3;display:flex;flex-direction:column;justify-content:space-between}
   #console header,#console footer,#console article,#console nav{display:flex;gap:1cqw;align-items:center}
   #console h1{margin:0 auto 0 0;font:italic 1000 3.4cqw sans-serif;letter-spacing:-.2cqw;text-shadow:.3cqw .3cqw #c32060}
+
   #console h3,#console p{margin:0}
   #console h3{color:#ffce69;letter-spacing:.12em}
   #console button{font:inherit;color:inherit;cursor:pointer;background:#231129eb;border:1px solid #9f5679;padding:.7cqw .9cqw;touch-action:manipulation}
@@ -50,7 +51,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
   <nav><output></output><span id="spot"></span></nav>
   <nav><button id="transport">PAUSE</button><time></time><input aria-label="Song position" type="range" min="0" max="79.99" step=".01" value="0"><button id="restart">↻ START</button></nav>
   <footer><button id="compare">JAX + VIX</button><button id="extreme">ROOK + SABLE</button><button id="hair">BLITZ + LUX</button><button id="takeLive">PLAY GLAM CITY ▶</button></footer>
-  <p>4-bar lineup changes • Signatures start on the next bar • Music only, saved combat lineup stays equipped.</p>
+  <p>4-bar lineup changes • Signatures start on the next bar • Punk practice uses the selected duo. Your save stays intact.</p>
   </main></div>`;
   document.body.append(el);
   const get=(s:string)=>el.querySelector<HTMLButtonElement>(s)!;
@@ -126,7 +127,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
     live.pause();fallback.pause();isolate(-1);song=id;state='loading';slider.disabled=true;
     get('output').textContent='Loading live parts…';
     get('h3').textContent=setlist[id].bpm+' BPM  /  '+bars(id)+' BARS';
-    get('#takeLive').textContent=id==='glam'?'PLAY GLAM CITY ▶':'PLAY RAT HOLE ▶';
+    get('#takeLive').textContent=id==='punk'?'PLAY PUNK ▶':id==='glam'?'PLAY GLAM CITY ▶':'PLAY RAT HOLE ▶';
     el.querySelectorAll<HTMLButtonElement>('[data-song]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.song===id)));
     const controls=el.querySelectorAll<HTMLButtonElement>('#stems button,[data-call],#trade,#auto');
     controls.forEach(b=>b.disabled=true);
