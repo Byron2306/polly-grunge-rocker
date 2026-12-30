@@ -1,3 +1,6 @@
+import {cabinet,roomTrack} from './tone.js';
+import {decideJam,slotLength,simulate,type Setup} from './jam.js';
+import {home} from '../sim/mastery.js';
 import {decide,grid,names,variations,phraseBuffer,type Reaction,type Variation} from './director.js';
 import type {WorldState} from '../sim/world.js';
 import {learning,cueFor,type Learning} from '../sim/learning.js';
@@ -27,9 +30,81 @@ type Bus={src:AudioBufferSourceNode;gain:GainNode;id:Part};
 
 // All tracks loop from the same sample. Switching a seat only automates its gains.
 export class Live {
+  jam?:Setup;
+  onPhrase?:(name:string,bar:number)=>void;
+  room=true;
+  private kit?:AudioBuffer;
+  private rooms=new Map<string,AudioBuffer>();
+  private ambience:{source:AudioBufferSourceNode;gain:GainNode}[]=[];
+  private turnJam=0;
+  private previousJam='';
+  private nextJam=0;
+  private accents=new Map<Part,GainNode>();
+  setRoom(on:boolean){
+    this.room=on;
+    for(const s of this.strips)s.sound(on);
+    for(const a of this.ambience)a.gain.gain.setTargetAtTime(on?1:0,this.ctx!.currentTime,.018);
+  }
+  color(){
+    const mix=this.jam?.mix;
+    for(const [id,bus] of this.accents){
+      const genre=home[id==='drums'?'jax':id==='guitars'?'vix':id];
+      bus.gain.setTargetAtTime(mix?mix[genre]*.005:0,this.ctx!.currentTime,.032);
+    }
+  }
+  changeLesson(student:string){
+    const id=student==='jax'?'drums':student==='vix'?'guitars':student;
+    const bus=this.buses.find(b=>b.id===id);
+    if(!bus)return;
+    this.addLesson(bus,this.origin+nextPhrase(this.ctx!.currentTime-this.origin,barTime(this.song)/4));
+  }
+  private addLesson(bus:Bus,at:number){
+    const {id,gain}=bus,ctx=this.ctx!;
+    const extra=overdub(ctx,this.song,id,this.skills,this.buffers);
+    const start=Math.max(at,ctx.currentTime+.007);
+    const old=this.layers.find(x=>x.id===id);
+    if(old){
+      this.layers=this.layers.filter(l=>l!==old);
+      old.gain.gain.cancelScheduledValues(ctx.currentTime);
+      old.gain.gain.setTargetAtTime(0,ctx.currentTime,.009);
+      old.source.stop(ctx.currentTime+.05);
+      old.source.onended=()=>{old.source.disconnect();old.gain.disconnect();};
+    }
+    if(!extra)return;
+    const source=ctx.createBufferSource(),wet=ctx.createGain();
+    source.buffer=extra;source.loop=true;wet.gain.value=0;
+    wet.gain.setTargetAtTime(this.trained?1:0,start,.006);
+    source.connect(wet);wet.connect(gain);source.start(start,wrap(start-this.origin)%extra.duration);
+    this.layers.push({source,gain:wet,id});
+  }
+  private report(name:string,at:number){
+    this.onPhrase?.(name,1+Math.floor(wrap(at-this.origin+.0001)/barTime(this.song)));
+  }
+  restartJam(){
+    this.turnJam=0;this.previousJam='';this.nextJam=0;
+    this.clearBreaks();this.stopResponse();
+  }
+  nextPhraseNow(){
+    if(!this.running||!this.jam?.jam||this.pending)return;
+    this.clearBreaks();this.stopResponse();this.nextJam=0;
+    this.improvise(this.jam,this.ctx!.currentTime);
+  }
+  private improvise(s:Setup,now:number){
+    if(now<this.nextJam||this.spotlight||this.pending)return;
+    const decision=decideJam(s,this.turnJam++,this.previousJam);
+    this.previousJam=decision.name.split(' ')[0];
+    const mode=decision.mode;
+    const at=grid(this.origin,now,this.song,1);
+    this.nextJam=at+slotLength(s)-.18;
+    this.report(decision.name,at);
+    if(mode==='hold')return;
+    if(typeof mode==='string'&&['lead','bass','kit','guitar','duet','trade'].includes(mode))this.cue(mode as Cue,at,false);
+    else this.perform(mode as Reaction|Variation,at);
+    if(typeof mode==='string')simulate(s,mode);
+  }
   skills:Learning=learning();
   trained=true;
-  private layers:{source:AudioBufferSourceNode;gain:GainNode}[]=[];
+  private layers:{id:Part;source:AudioBufferSourceNode;gain:GainNode}[]=[];
   useLessons(on:boolean){
     this.trained=on;if(!on)this.stopResponse();
     for(const layer of this.layers)layer.gain.gain.setTargetAtTime(on?1:0,this.ctx!.currentTime,.008);
@@ -61,13 +136,14 @@ export class Live {
     if(!line)return '';
     return (line.at>now?'NEXT ':'► ')+line.name;
   }
-  cue(c:Cue,when?:number){
+  cue(c:Cue,when?:number,log=true){
     if(!this.running)return;
     this.refresh();
     const ctx=this.ctx!,now=ctx.currentTime;
     const first=when??Math.max(this.pending?.at??0,this.origin+nextPhrase(now-this.origin,barTime(this.song)));
     const p=this.pending&&this.pending.at<=first+.001?this.pending.pair:this.current;
     this.clearBreaks();
+    if(log)this.report(c==='trade'?'Trade solos':highlight(p,c),first);
     const sequence=c==='trade'?trading(p):[c];
     const cut=c==='trade'&&cueFor(this.skills,p)==='trade'?barTime(this.song)/4:0;
     sequence.forEach((action,i)=>{
@@ -107,16 +183,16 @@ export class Live {
     const r=this.response;
     if(r){r.source.stop();r.source.disconnect();r.gain.disconnect();this.response=undefined;}
   }
-  perform(mode:Reaction|Variation){
+  perform(mode:Reaction|Variation,scheduled?:number){
     if(!this.running||this.pending)return;
     const ctx=this.ctx!,now=ctx.currentTime;
-    const at=grid(this.origin,now,this.song,mode==='swell'?16:8);
+    const at=scheduled??grid(this.origin,now,this.song,mode==='swell'?16:8);
     const p=this.current;
     if(mode==='victory'||mode==='answer'||mode==='anticipate'){
       this.stopResponse();
       const pickup=mode==='anticipate';
-      const when=grid(this.origin,now+(pickup?barTime(this.song)/8:0),this.song,pickup?2:8);
-      this.cue(mode==='victory'?'guitar':pickup?'duet':'trade',when);
+      const when=scheduled??grid(this.origin,now+(pickup?barTime(this.song)/8:0),this.song,pickup?2:8);
+      this.cue(mode==='victory'?'guitar':pickup?'duet':'trade',when,!scheduled);
       if(this.calls[0])this.calls[0].name=names[mode];
       if(pickup){
         // A short kit pickup lands one subdivision before the harmony.
@@ -134,6 +210,7 @@ export class Live {
       }
       return;
     }
+    if(!scheduled)this.report(typeof mode==='string'?names[mode]:mode.id+' • '+mode.genre,at);
     const custom=typeof mode==='object';
     const id=custom?mode.id:mode==='blast'||mode==='rush'?p.kit:p.guitar;
     const index=id===p.kit?0:id==='dex'?2:id==='polly'||id==='finn'?3:1;
@@ -165,6 +242,7 @@ export class Live {
     if(!this.running)return;
     this.refresh();
     const now=this.ctx!.currentTime;
+    if(!world&&this.jam?.jam&&this.auto){this.improvise(this.jam,now);return;}
     if(this.auto&&world)this.react(world);
     if(world&&(world.club.finished||world.polly.hp<=0||world.passage))return;
     if(now+.24<this.nextAuto)return;
@@ -184,7 +262,7 @@ export class Live {
 
   private master?:GainNode;
   private limiter?:WaveShaperNode;
-  private strips:{node:GainNode;bed:GainNode;meter:AnalyserNode}[]=[];
+  private strips:{node:GainNode;bed:GainNode;meter:AnalyserNode;sound:(on:boolean)=>void}[]=[];
   private samples=new Float32Array(1024);
   solo(index=-1){
     this.strips.forEach(({node},i)=>node.gain.setTargetAtTime(index===-1||i===index?1:0,this.ctx!.currentTime,.009));
@@ -204,9 +282,9 @@ export class Live {
         return Math.abs(v)<.75?v:Math.sign(v)*(.75+.23*Math.tanh((Math.abs(v)-.75)/.23));
       });
       this.master.connect(limiter);limiter.connect(ctx.destination);
-      this.strips=Array.from({length:4},()=>{
+      this.strips=Array.from({length:4},(_,index)=>{
         const node=ctx.createGain(),meter=ctx.createAnalyser();meter.fftSize=1024;
-        const bed=ctx.createGain();bed.connect(meter);meter.connect(node);node.connect(this.master!);return {node,meter,bed};
+        const bed=ctx.createGain();bed.connect(meter);meter.connect(node);const sound=cabinet(ctx,node,this.master!,index);return {node,meter,bed,sound};
       });
     }
   }
@@ -219,6 +297,9 @@ export class Live {
     const controller=this.controller=new AbortController();
     const decoder=new OfflineAudioContext(2,1,32000);
     const buffers=new Map<string,AudioBuffer>();
+    const room=this.kit?Promise.resolve(this.kit):fetch(asset('assets/music/room-kit.wav'),{signal:controller.signal})
+      .then(r=>r.arrayBuffer()).then(data=>new OfflineAudioContext(1,1,16000).decodeAudioData(data))
+      .then(b=>b.length===25600?b:undefined).catch(()=>undefined);
     const queue:string[]=[...parts,'breaks','rivals'];
     const work=async()=>{
       while(queue.length&&ticket===this.ticket){
@@ -237,6 +318,10 @@ export class Live {
     try{await Promise.all([work(),work(),work()]);}
     catch(e){controller.abort();throw e;}
     if(ticket!==this.ticket)throw Error('Superseded');
+    const kit=await room;
+    if(ticket!==this.ticket)throw Error('Superseded');
+    this.rooms.clear();this.kit=kit;
+    if(kit)for(const id of ['drums','rook','blitz'] as Part[])this.rooms.set(id,roomTrack(decoder,id,buffers.get(id)!,kit));
     this.buffers=buffers;this.song=song;
   }
   unlock(){if(this.ctx?.state==='suspended')void this.ctx.resume().catch(()=>{});}
@@ -256,6 +341,7 @@ export class Live {
   play(pair=this.selected,offset=this.position){
     this.pause();
     const ctx=this.ctx!;
+    this.turnJam=0;this.previousJam='';this.nextJam=ctx.currentTime;
     const start=ctx.currentTime+.03;
     this.position=wrap(offset);this.origin=start-this.position;this.current=pair;
     this.nextAuto=this.origin+5+10*Math.ceil((this.position-4.98)/10);
@@ -264,15 +350,22 @@ export class Live {
       src.buffer=this.buffers.get(id)!;src.loop=true;src.loopEnd=duration;
       gain.gain.value=0;gain.gain.linearRampToValueAtTime(this.amount(id,pair),start+.012);
       src.connect(gain);gain.connect(this.strips[channel(id)].bed);src.start(start,this.position);
-      this.buses.push({src,gain,id});
-      const extra=overdub(ctx,this.song,id,this.skills,this.buffers);
-      if(extra){
-        const source=ctx.createBufferSource(),wet=ctx.createGain();
-        source.buffer=extra;source.loop=true;wet.gain.value=this.trained?1:0;
-        source.connect(wet);wet.connect(gain);source.start(start,this.position%extra.duration);
-        this.layers.push({source,gain:wet});
+      const bus={src,gain,id};
+      this.buses.push(bus);
+      const kit=this.rooms.get(id);
+      if(kit){
+        const room=ctx.createBufferSource(),level=ctx.createGain();
+        room.buffer=kit;room.loop=true;level.gain.value=this.room?1:0;
+        room.connect(level);level.connect(gain);room.start(start,this.position);
+        this.ambience.push({source:room,gain:level});
+      }
+      if(channel(id)<2){
+        const color=ctx.createGain();color.gain.value=0;
+        src.connect(color);color.connect(this.strips[channel(id)].bed);this.accents.set(id,color);
       }
     }
+    for(const bus of this.buses)this.addLesson(bus,start);
+    this.color();
   }
   pause(){
     this.stopResponse();this.last.clear();this.victory=false;this.until=0;
@@ -280,6 +373,8 @@ export class Live {
     this.current=this.selected;this.pending=undefined;
     for(const {src,gain} of this.buses){src.stop();src.disconnect();gain.disconnect();}
     for(const {source,gain} of this.layers){source.stop();source.disconnect();gain.disconnect();}
+    for(const {source,gain} of this.ambience){source.stop();source.disconnect();gain.disconnect();}
+    this.ambience=[];this.accents.clear();
     this.layers=[];this.buses=[];
   }
   seek(seconds:number){
@@ -312,5 +407,5 @@ export class Live {
     }
     this.pending=same(this.current,pair)?undefined:{pair,at};
   }
-  dispose(){this.ticket++;this.controller?.abort();this.pause();this.master?.disconnect();this.limiter?.disconnect();this.buffers.clear();}
+  dispose(){this.ticket++;this.controller?.abort();this.pause();this.master?.disconnect();this.limiter?.disconnect();this.buffers.clear();this.rooms.clear();}
 }
