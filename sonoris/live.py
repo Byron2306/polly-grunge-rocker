@@ -1,4 +1,5 @@
 """Glass Crown • alternate seats, rendered against the original Sonoris bar grid."""
+from pathlib import Path
 import sys
 delivery=Path(sys.argv[1]) if len(sys.argv)>1 else Path('dist')
 delivery.mkdir(parents=True,exist_ok=True)

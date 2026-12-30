@@ -112,7 +112,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     title.style.display='none';document.body.classList.remove('opening');
     const canvas=document.querySelector('canvas');
     if(canvas){canvas.tabIndex=-1;canvas.focus({preventScroll:true});}
-    if(startedMusic)deck.start();
+    if(startedMusic)deck.start(duo);
     if(duo)speak(w.lineup.drums.voice);
   }
   const saves=installSaves(title,w,()=>({...deck.settings(),music:active?deck.settings().music:startedMusic,voices}),save=>{
@@ -160,7 +160,13 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     if(preview)startedMusic=true;
     deck.city(true,preview??{kit:tour.seats.drums,guitar:tour.seats.rhythm});start();beginGlam(w,tour,retry??(tour.glam===3?0:tour.glam));
   }
-  const studio=installStudio(deck.live,()=>deck.settings().volume,p=>city(undefined,p));
+  const studio=installStudio(deck.live,()=>deck.settings().volume,(p,song)=>{
+    if(song==='glam'){city(undefined,p);return;}
+    fresh();startedMusic=true;duo=true;
+    const seats=saves.saved()?.seats;
+    if(seats)w.lineup=loadout([seats.drums],seats.rhythm);
+    deck.performanceMix(song,p);start();
+  });
   btn('liveRoom').onclick=()=>void studio.open();
   btn('city').onclick=()=>city();
   document.querySelector<HTMLButtonElement>('#glamGig')!.onclick=()=>city();

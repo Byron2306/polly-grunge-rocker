@@ -1,3 +1,4 @@
+import {chemistry,type Song} from './chemistry.js';
 import {Live,nameOf,pairs,type Pair} from './live.js';
 import {guests,recording} from './soundcheck.js';
 import {installFusion} from './fusion.js';
@@ -44,7 +45,7 @@ export function installRehearsal(ctx?:AudioContext){
     </style>
     <div><button id="rehearsal">▶ M</button><select aria-label="Song">
       <option value="rent">Rent’s Due · Grunge</option>
-      <option value="backline">Backline · Drum Swap</option><option value="chainsaw">Chainsaw V5 · Thrash</option>
+      <option value="backline">Backline</option><option value="chainsaw">Chainsaw · Thrash</option><option value="glam">Glass Crown · Glam</option>
     </select></div>
     <div><time>00:00 / 01:20</time><input id="seek" aria-label="Track position" type="range" min="0" max="80" step=".01" value="0"></div>
     <div><output></output><a target="_blank" rel="noopener">MP3</a><input aria-label="Volume" id="volume" type="range" min="0" max="1" step=".01" value=".85"></div>`;
@@ -73,6 +74,7 @@ export function installRehearsal(ctx?:AudioContext){
     picker.add(new Option('Punk + Doom layers','band'));
   for(const [id,style,name] of guests)picker.add(new Option(id==='host'?'Original recording':style+' · '+name,id));
     }
+    picker.add(new Option('Sonoris Live','live'));
     picker.value=choice;
   }
   const live=new Live(ctx);
@@ -80,10 +82,14 @@ export function installRehearsal(ctx?:AudioContext){
   const songTime=()=>usingParts?live.time:audio.currentTime;
   const quiet=()=>usingParts?!live.running||!live.unlocked:audio.paused||audio.seeking||audio.readyState<2;
   const tag=document.createElement("span");tag.textContent="AUDIO ONLY";
-  let drummer='jax';
+  let prepared=false;
+  const trade=document.createElement('button');
+  trade.textContent='⚡';trade.title='Trade solos';
+  trade.onclick=()=>{live.cue('trade');trade.blur();};
+  trade.hidden=true;
   options('band');
   const row=document.createElement('div');
-  row.append(tag,picker);
+  row.append(tag,picker,trade);
   panel.append(row);
   audio.loop=true;
   audio.volume=Number(volume.value);
@@ -114,11 +120,19 @@ export function installRehearsal(ctx?:AudioContext){
   }
   let urls:string[]=[];
   function release(){urls.forEach(url=>URL.revokeObjectURL(url));urls=[];}
-  async function load(offset=0){
+  function performanceMix(song:Song,pair:Pair=requested){
+    select.value=song;requested=pair;options('host');
+    picker.disabled=true;void load(0,true);
+  }
+  async function load(offset=0,interactive=false){
+    prepared=true;
+    if(usingParts)live.pause();
+    trade.hidden=true;
     const rev=++revision;
-    usingParts=false;tag.textContent=select.value==='glam'?'LOADING':'AUDIO ONLY';
+    usingParts=false;tag.textContent=interactive?'LOADING':'AUDIO ONLY';
     const id=select.value;
-    const mode=picker.value;
+    const mode=interactive?'host':picker.value;
+    const partsReady=interactive?live.ready(id as Song).then(()=>true,()=>false):undefined;
     const file=recording(id,mode);
     panel.querySelector<HTMLElement>('#fusion')!.style.display=mode==='band'?'flex':'none';
     fusion.tick(false,false);
@@ -164,9 +178,9 @@ export function installRehearsal(ctx?:AudioContext){
       map=parsed;
     }).catch(()=>{if(rev===revision)report('Map missing · audio only');});
     sync();
-    if(id==='glam'){
+    if(interactive){
       try{
-        await live.ready();
+        if(!await partsReady)throw Error('Missing live parts');
         if(rev!==revision||disposed)return;
         if(!live.unlocked&&wanted&&!blocked())throw Error('Web Audio blocked');
         const position=audio.currentTime;
@@ -174,12 +188,16 @@ export function installRehearsal(ctx?:AudioContext){
         picker.replaceChildren();
         for(const pair of pairs)picker.add(new Option(nameOf(pair),pair.kit+'-'+pair.guitar));
         picker.value=requested.kit+'-'+requested.guitar;
-        picker.disabled=false;tag.textContent='LIVE MIX';
+        picker.disabled=false;trade.hidden=false;tag.textContent='LIVE MIX';
+        if(!select.disabled){
+          picker.add(new Option('Original stereo','original'));
+          if(id==='rent'||id==='chainsaw')picker.add(new Option('Punk + Doom layers','band'));
+        }
         sync();
       }catch{
         if(rev!==revision||disposed)return;
         live.pause();usingParts=false;tag.textContent='STEREO';
-        picker.replaceChildren(new Option('Original mix','host'));picker.disabled=true;
+        picker.replaceChildren(new Option('Original mix','host'),new Option('Retry live','live'));picker.disabled=false;
         sync();
       }
     }
@@ -188,23 +206,32 @@ export function installRehearsal(ctx?:AudioContext){
   audio.onpause=()=>{if(!wanted&&!audio.error)report('Paused · M');};
   function toggle(){
     if(blocked()||button.disabled)return;
+    if(!prepared){wanted=true;live.unlock();performanceMix('rent');return;}
     if(!usingParts&&(!urls.length||audio.networkState===3||audio.error)){wanted=true;load();}
     else {wanted=!wanted;sync();}
     button.blur();
   }
   button.onclick=toggle;
   picker.onchange=()=>{
-    if(usingParts){
+    if(usingParts&&picker.selectedIndex>=pairs.length){
+      const choice=picker.value;
+      if(choice==='original')options(select.value==='backline'?'jax':'host');
+      else options('band');
+      void load(live.time);
+    }else if(usingParts){
       requested=pairs[picker.selectedIndex];live.queue(requested);
+    }else if(picker.value==='live'){
+      performanceMix(select.value as Song);
     }else void load(audio.currentTime);
     picker.blur();
   };
-  select.onchange=()=>{options(select.value==='backline'?drummer:drummer==='rook'?'death':'band');load();select.blur();};
+  select.onchange=()=>{performanceMix(select.value as Song);select.blur();};
   let ducked=false;
   function mix(){audio.volume=Number(volume.value)*(ducked?.22:1);if(usingParts)live.volume(audio.volume);}
   volume.oninput=mix;
   seek.oninput=()=>{
-    if(Number.isFinite(audio.duration))audio.currentTime=Number(seek.value);
+    if(usingParts)live.seek(Number(seek.value));
+    else if(Number.isFinite(audio.duration))audio.currentTime=Number(seek.value);
     streak=expires=0;
   };
   function key(e:KeyboardEvent){
@@ -213,9 +240,8 @@ export function installRehearsal(ctx?:AudioContext){
   window.addEventListener('keydown',key);
   document.addEventListener('visibilitychange',sync);
   let wasBlocked=blocked();
-  load();
   return {
-    live,
+    live,performanceMix,
     clockMs(){return quiet()?undefined:songTime()*1000;},
     city(on:boolean,pair:Pair=pairs[0]){
       if(usingParts)live.pause();
@@ -223,23 +249,26 @@ export function installRehearsal(ctx?:AudioContext){
       if(!on)revision++;
       if(on)live.unlock();
       select.disabled=picker.disabled=seek.disabled=on;
-      if(on){
-        if(!select.querySelector('[value="glam"]'))select.add(new Option('Glass Crown · Glam','glam'));
-        select.value='glam';options('host');void load();
-      }else select.querySelector('[value="glam"]')?.remove();
+      if(on)performanceMix('glam',pair);
+      else {prepared=false;audio.pause();select.value='rent';}
     },
     lineup(d:string,g:string){
-      drummer=g==='vix'?d:d+'-'+g;
-      select.value='backline';options(drummer);void load();
+      performanceMix('backline',{kit:d,guitar:g});
     },
     choose(id:string){
-      drummer=id==='rook'||id==='death'?'rook':'jax';
-      select.value=id==='rook'||id==='jax'?'backline':'rent';
-      options(id);void load();},
+      if(id==='band'){prepared=false;requested=pairs[0];return;}
+      if(id==='rook'||id==='jax'){performanceMix('backline',{kit:id,guitar:'vix'});return;}
+      select.value='rent';options(id);picker.disabled=false;void load();},
     settings:()=>({volume:Number(volume.value),music:wanted}),
     setVolume(value:number){volume.value=String(value);mix();},
     stop(){wanted=false;sync();},
-    start(){wanted=true;live.unlock();sync();},
+    start(duo=true){
+      wanted=true;live.unlock();
+      if(!prepared){
+        if(duo)performanceMix('rent');
+        else {options('host');picker.disabled=false;void load();}
+      }else sync();
+    },
     duck(on:boolean){ducked=on;mix();},
     prompts(lightMs:number){
       if(!map||quiet())return '';
@@ -266,6 +295,7 @@ export function installRehearsal(ctx?:AudioContext){
       feedback=judgeImpact(map,songTime()*1000,attack.definition.id==='HEAVY');
       streak=feedback==='IN TIME'||feedback==='BAND LOCK'?streak+1:0;
       expires=performance.now()+650;
+      if(usingParts&&live.auto&&streak>0&&streak%3===0&&!live.spotlight)live.cue('trade');
       return streak>0;
     },
     frame(jax=false,bass=false){
@@ -275,8 +305,10 @@ export function installRehearsal(ctx?:AudioContext){
       const label=wanted?'Ⅱ M':'▶ M';
       if(button.textContent!==label)button.textContent=label;
       if(usingParts){
+        live.tick();
+        trade.disabled=!live.running;
         const left=live.left;
-        tag.textContent=left>0?nameOf(live.current)+' → '+left.toFixed(1)+'s':'LIVE MIX';
+        tag.textContent=left>0?'→ '+left.toFixed(1)+'s':live.spotlight||chemistry(live.current).name.toUpperCase();
       }
       const duration=usingParts?80:Number.isFinite(audio.duration)?audio.duration:80;
       const stamp=clock(songTime())+' / '+clock(duration);
