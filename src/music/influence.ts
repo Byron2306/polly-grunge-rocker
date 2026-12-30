@@ -1,3 +1,4 @@
+import {playHit,type Samples} from './session.js';
 import {code,lessons,type Learning} from '../sim/learning.js';
 import {barTime,type Song} from './chemistry.js';
 import type {Part} from './live.js';
@@ -8,7 +9,7 @@ export function influences(l:Learning,id:string){
 }
 // Drum fills repeat on a four-bar clock. Guitar answers borrow only the
 // matching song's rhythm part so the harmony follows every chord change.
-export function overdub(ctx:BaseAudioContext,song:Song,part:Part,l:Learning,buffers:Map<string,AudioBuffer>){
+export function overdub(ctx:BaseAudioContext,song:Song,part:Part,l:Learning,buffers:Map<string,AudioBuffer>,bank?:Samples){
   const id=part==='drums'?'jax':part==='guitars'?'vix':part;
   const learned=influences(l,id);
   if(!learned.length)return;
@@ -18,6 +19,11 @@ export function overdub(ctx:BaseAudioContext,song:Song,part:Part,l:Learning,buff
   const out=track.getChannelData(0);
   let seed=1507;
   function drum(at:number,kind:string,level:number){
+    if(bank){
+      playHit(out,at,bank[kind==='kick'?10+at%3:kind==='hat'?6:13+(at>>4)%2],level*1.32);
+      if(kind==='kick')playHit(out,at,bank[5],level*.6);
+      return;
+    }
     for(let j=0;j<5120&&at+j<out.length;j++){
       const t=j/hz;
       seed=(Math.imul(seed,1664525)+1013904223)>>>0;

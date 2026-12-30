@@ -1,3 +1,4 @@
+import {studioParts,type Samples} from './session.js';
 import {cabinet,roomTrack} from './tone.js';
 import {decideJam,slotLength,simulate,type Setup} from './jam.js';
 import {home} from '../sim/mastery.js';
@@ -34,6 +35,9 @@ export class Live {
   onPhrase?:(name:string,bar:number)=>void;
   room=true;
   private kit?:AudioBuffer;
+  private samples17?:Samples;
+  studio=false;
+  get output(){return this.limiter;}
   private rooms=new Map<string,AudioBuffer>();
   private ambience:{source:AudioBufferSourceNode;gain:GainNode}[]=[];
   private turnJam=0;
@@ -60,7 +64,7 @@ export class Live {
   }
   private addLesson(bus:Bus,at:number){
     const {id,gain}=bus,ctx=this.ctx!;
-    const extra=overdub(ctx,this.song,id,this.skills,this.buffers);
+    const extra=overdub(ctx,this.song,id,this.skills,this.buffers,this.studio?this.samples17:undefined);
     const start=Math.max(at,ctx.currentTime+.007);
     const old=this.layers.find(x=>x.id===id);
     if(old){
@@ -217,7 +221,7 @@ export class Live {
     const sourceId=index===3?'lead':index===2?'bass':index===1?(p.guitar==='vix'?'guitars':p.guitar):'drums';
     const src=ctx.createBufferSource(),gain=ctx.createGain();
     if(!custom&&this.calls.length)this.clearBreaks();
-    src.buffer=phraseBuffer(ctx,this.song,wrap(at-this.origin),this.buffers.get(sourceId)!,index,mode);
+    src.buffer=phraseBuffer(ctx,this.song,wrap(at-this.origin),this.buffers.get(sourceId)!,index,mode,this.studio?this.samples17:undefined);
     this.stopResponse();
     const amp=this.song==='chainsaw'?.36:1;
     gain.gain.setValueAtTime(amp,at);gain.gain.setValueAtTime(amp,at+span-.12);
@@ -274,12 +278,13 @@ export class Live {
     for(const sample of this.samples)v=Math.max(v,Math.abs(sample));
     return Math.min(1,Math.sqrt(v*1.85));
   }
-  constructor(private ctx?:AudioContext){
+  constructor(private ctx?:AudioContext|OfflineAudioContext){
     if(ctx){this.master=ctx.createGain();this.master.gain.value=0;// Preserve the quiet notes, round off peaks when two solos meet.
       const limiter=this.limiter=ctx.createWaveShaper();
       limiter.curve=Float32Array.from({length:8193},(_,i)=>{
         const v=i/4096-1;
-        return Math.abs(v)<.75?v:Math.sign(v)*(.75+.23*Math.tanh((Math.abs(v)-.75)/.23));
+        // Leave room for inter-sample peaks on cymbal attacks and dense duets.
+        return .69*(Math.abs(v)<.75?v:Math.sign(v)*(.75+.23*Math.tanh((Math.abs(v)-.75)/.23)));
       });
       this.master.connect(limiter);limiter.connect(ctx.destination);
       this.strips=Array.from({length:4},(_,index)=>{
@@ -296,11 +301,20 @@ export class Live {
     this.pause();this.buffers.clear();
     const controller=this.controller=new AbortController();
     const decoder=new OfflineAudioContext(2,1,32000);
-    const buffers=new Map<string,AudioBuffer>();
-    const room=this.kit?Promise.resolve(this.kit):fetch(asset('assets/music/room-kit.wav'),{signal:controller.signal})
+    let buffers=new Map<string,AudioBuffer>();
+    this.studio=false;
+    try{
+      const session=await studioParts(decoder,song,controller.signal,this.samples17);
+      if(ticket!==this.ticket)throw Error('Superseded');
+      buffers=session.buffers;this.samples17=session.bank;this.studio=true;
+    }catch{
+      if(ticket!==this.ticket)throw Error('Superseded');
+      // Retain the original stems on browsers missing the sample decoder.
+    }
+    const room=buffers.has('drums')?Promise.resolve(undefined):this.kit?Promise.resolve(this.kit):fetch(asset('assets/music/room-kit.wav'),{signal:controller.signal})
       .then(r=>r.arrayBuffer()).then(data=>new OfflineAudioContext(1,1,16000).decodeAudioData(data))
       .then(b=>b.length===25600?b:undefined).catch(()=>undefined);
-    const queue:string[]=[...parts,'breaks','rivals'];
+    const queue:string[]=[...parts,'breaks','rivals'].filter(id=>!buffers.has(id));
     const work=async()=>{
       while(queue.length&&ticket===this.ticket){
         const id=queue.shift()!;
@@ -320,7 +334,7 @@ export class Live {
     if(ticket!==this.ticket)throw Error('Superseded');
     const kit=await room;
     if(ticket!==this.ticket)throw Error('Superseded');
-    this.rooms.clear();this.kit=kit;
+    this.rooms.clear();if(kit)this.kit=kit;
     if(kit)for(const id of ['drums','rook','blitz'] as Part[])this.rooms.set(id,roomTrack(decoder,id,buffers.get(id)!,kit));
     this.buffers=buffers;this.song=song;
   }
@@ -406,6 +420,36 @@ export class Live {
       v.linearRampToValueAtTime(this.amount(id,pair),at+.018);
     }
     this.pending=same(this.current,pair)?undefined:{pair,at};
+  }
+  // Share read-only PCM, never the game clock or mutable relationship state.
+  async bounce(pair:Pair){
+    const rate=32000,pad=Math.round(.03*rate);
+    const context=new OfflineAudioContext(2,duration*rate+pad,rate);
+    const copy=new Live(context);
+    copy.song=this.song;copy.buffers=new Map(this.buffers);
+    copy.rooms=new Map(this.rooms);copy.samples17=this.samples17;copy.studio=this.studio;
+    copy.jam=structuredClone(this.jam);
+    copy.skills=copy.jam?.data??structuredClone(this.skills);
+    copy.setRoom(this.room);copy.auto=this.auto;copy.trained=this.trained;
+    copy.volume(.88);copy.play({...pair},0);
+    // Offline Web Audio runs faster than a screen frame. Stop on the same
+    // subdivisions used by the live director to schedule each next decision.
+    let failure:unknown;
+    for(let i=1;i<duration*8;i++){
+      void context.suspend(i/8).then(()=>{
+        try{copy.tick();}catch(e){failure=e;}finally{void context.resume();}
+      });
+    }
+    try{
+      const audio=await context.startRendering();
+      if(failure)throw failure;
+      const pcm=new Int16Array(duration*rate*2);
+      for(let c=0;c<2;c++){
+        const data=audio.getChannelData(c);
+        for(let i=0;i<duration*rate;i++)pcm[2*i+c]=32767*data[i+pad];
+      }
+      return pcm;
+    }finally{copy.dispose();}
   }
   dispose(){this.ticket++;this.controller?.abort();this.pause();this.master?.disconnect();this.limiter?.disconnect();this.buffers.clear();this.rooms.clear();}
 }

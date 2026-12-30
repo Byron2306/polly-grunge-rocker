@@ -1,0 +1,163 @@
+import {asset} from '../platform/asset.js';
+import type {Song} from './chemistry.js';
+
+const hz=32000;
+// Start and length in samples. The final five are the alternating R16E hits.
+const slices=[[0,39040],[39680,39040],[79360,49280],[129280,33280],[163200,31360],
+  [195200,12160],[208000,9280],[217920,4000],[222560,20800],[244000,67840],
+  ...Array.from({length:5},(_,i)=>[312480+i*10240,10240])];
+type Note=[number,number,string|number,...number[]];
+type Chart=Record<string,Note[]>;
+export function splitBank(bank:AudioBuffer){
+  const src=bank.getChannelData(0);
+  if(bank.sampleRate!==hz||src.length<363680)throw Error('Short sample bank');
+  return slices.map(([start,n])=>src.subarray(start,start+n));
+}
+export type Samples=ReturnType<typeof splitBank>;
+export function playHit(out:Float32Array,pos:number,y:Float32Array,level:number,rate=1){
+  const n=Math.min(out.length-pos,Math.floor((y.length-1)/rate));
+  for(let j=0,k=0;j<n;j++,k+=rate){
+    const i=k|0;
+    out[pos+j]+=(y[i]+(y[i+1]-y[i])*(k-i))*level;
+  }
+}
+// Resample with pick overshoot, slides, held bends and delayed vibrato. The
+// performance clock is fixed. Only the excitation inside each voice moves.
+function string(out:Float32Array,pos:number,y:Float32Array,level:number,rate:number,
+  length:number,bend:number,mute:boolean,vibrato:boolean){
+  const n=Math.min(length,out.length-pos);
+  let cursor=0,step=rate,env=1;
+  const decay=mute?.99939:vibrato?.999954:.999897;
+  const last=y.length-2;
+  for(let j=0;j<n&&cursor<last;j++){
+    if(!(j&31)){
+      const vibr=vibrato&&j>3800?.008*Math.sin(j*.00112):0;
+      step=rate*(1+.016*Math.max(0,1-j/510)+bend*Math.max(0,1-j/2200)+vibr);
+    }
+    const i=cursor|0;
+    const gain=Math.min(1,j/23,(n-j)/400,(last-cursor)/180);
+    out[pos+j]+=(y[i]+(y[i+1]-y[i])*(cursor-i))*gain*level*env;
+    cursor+=step;env*=decay;
+  }
+}
+const ratio=(note:number)=>2**(note/12);
+export function renderTrack(buffer:AudioBuffer,bank:Samples,notes:Note[],id:string,song:Song,base=0){
+  const left=buffer.getChannelData(0),right=buffer.numberOfChannels>1?buffer.getChannelData(1):left;
+  const short=buffer.duration<79;
+  const root=song==='glam'||song==='chainsaw'?0:-2;
+  const scale=song==='chainsaw'&&!short?.38:1;
+  let seed=113+id.length*31+base,feet=0,sticks=0,pick=0;
+  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const end=base+(short?80000:80*hz);
+  const a=left.subarray(base,end),b=right.subarray(base,end);
+  const kit=notes[0][1]===3;
+  const black=id==='sable'||['breaks3','breaks8','breaks11','rivals4'].includes(id);
+  const prog=id==='iris'||['breaks4','breaks9','breaks12','rivals6'].includes(id);
+  const glam=id==='lux'||['rivals1','rivals8','rivals10','rivals12'].includes(id);
+  for(const [at,kind,d,...chord] of notes){
+    const accent=at%20000===0;
+    const start=at+Math.round((random()-.5)*(accent?0:kind===3?80:138));
+    const power=(.95+.1*random())*(accent?1.07:1);
+    if(kind===3){
+      const strength=chord[0]/100*power;
+      const rate=.975+.05*random();
+      if(d==='k'){
+        playHit(a,start,bank[10+feet++%3],strength*(feet%2?.68:.59),rate);
+        playHit(a,start,bank[5],strength*(id==='rook'?.12:.095),rate*1.04);
+        if(at%80000===0&&(short||at%320000===0||id==='rook'&&at%160000===0))
+          playHit(a,start,bank[9],.22,rate);
+      }else if(d==='s'){
+        playHit(a,start,bank[13+sticks++%2],strength*.78,rate*.94);
+        playHit(a,start+55,bank[7],strength*.23,rate*1.2);
+      }else if(d==='h'){
+        playHit(a,start,bank[6],strength*.43,rate);
+        if(at%20000===0)playHit(a,start,bank[9],strength*.052,rate*1.21);
+      }else if(Number(d)>500)playHit(a,start,bank[9],strength*.135,rate);
+      else playHit(a,start,bank[Number(d)>150?7:8],strength*.54,rate*Number(d)/(Number(d)>150?156:89));
+      continue;
+    }
+    const n=Number(d),note=chord[0]+root;
+    const palm=kind===2;
+    if(kind===4){
+      const high=note>=15;
+      const vol=power*(pick++%2?.88:1.02);
+      string(a,start,bank[high?4:3],vol,ratio(note-(high?24:0)),n,pick%9===0?-.115:0,false,true);
+      continue;
+    }
+    for(let side=0;side<2;side++){
+      const out=side?b:a,offset=start+(side?148+Math.round(random()*132):0);
+      const detune=ratio((side?.045:-.045)+.038*(random()-.5));
+      const amp=power*(short?.95:1)*(side?.93:1);
+      const fifth=chord.length>1&&chord[1]-chord[0]===7;
+      if(fifth||id==='sable'&&chord.length>1){
+        // Two independently picked power chord takes. Alternate the strokes
+        // on the tremolo instead of retriggering the same pick transient.
+        const up=(pick+side)%2;
+        const y=bank[side],art=up?y.subarray(side?3900:3700):y;
+        const pitch=id==='sable'&&song!=='glam'?note-7:note;
+        string(out,offset,art,amp*(palm?.88:.74),detune*ratio(pitch),n+220,0,palm,false);
+        if(fifth&&(chord.length===2||chord[2]-chord[0]===12))continue;
+      }
+      const top=chord[chord.length-1]+root;
+      const shimmer=(id==='sable'||short)&&n<3000;
+      const level=id==='sable'?(chord.length>1?.34:.24):id==='lead'?.57:.6;
+      const slide=pick%7===3?-.11:pick%5===1?.052:0;
+      // Blend the scratch of each pick with the sustained string. On runs
+      // use legato between accents rather than repeating the full attack.
+      if(!shimmer||pick%4===0){
+        const scratch=bank[side].subarray(0,1200);
+        string(out,offset,scratch,amp*(black?.38:.22),1.1+random()*.25,1200,0,true,false);
+      }
+      const voice=shimmer&&pick%4?bank[2].subarray(1800+pick%5*440):bank[2];
+      string(out,offset,voice,amp*level,detune*ratio(top-30),shimmer?n+530:n,shimmer?0:slide,false,true);
+      if((id==='lead'||id==='lux')&&pick%7===5)
+        string(out,offset+370,bank[2],amp*.115,detune*ratio(top-18),n*.86,-.16,false,true);
+    }
+    pick++;
+  }
+  // Distinct voicing for each seat. Short responses must end inside their slot.
+  const bright=black||glam,bass=id==='bass'||id==='breaks5';
+  const ceiling=kit?.74:bass?.62:.46;
+  const drive=kit?1.25:bass?1.55:prog?1.65:black?2.92:glam?2.22:2.4;
+  const high=kit?.94:bass?.42:black?.74:glam?.69:prog?.57:.62;
+  for(const out of a===b?[a]:[a,b]){
+    let prev=0,dc=0;
+    const echo=prog?7500:black?(out===a?3030:3520):out===a?7460:10000;
+    for(let j=0;j<out.length;j++){
+      const x=out[j]*drive;
+      const v=x/(1+Math.abs(x)*.7);
+      prev+=high*(v-prev);dc+=(bass?.003:kit?.005:.014)*(prev-dc);
+      const tail=!kit&&!bass&&j>=echo?out[j-echo]*(id==='lead'?.26:prog?.28:bright?.16:.095):0;
+      out[j]=((prev-dc)*ceiling*scale+tail)*Math.min(1,(out.length-j)/580);
+    }
+  }
+  if(kit&&a!==b)b.set(a);
+}
+
+export async function studioParts(decoder:BaseAudioContext,song:Song,signal:AbortSignal,cached?:Samples){
+  const fetchPart=async(path:string)=>{
+    const r=await fetch(asset(path),{signal});if(!r.ok)throw Error(path);return r;
+  };
+  const [chart,bank]:[Chart,Samples]=await Promise.all([
+    fetchPart('sonoris/'+song+'.json').then(r=>r.json()),
+    cached??fetchPart('assets/music/studio.ogg').then(r=>r.arrayBuffer()).then(x=>decoder.decodeAudioData(x)).then(splitBank)
+  ]);
+  const buffers=new Map<string,AudioBuffer>();
+  let slice=performance.now();
+  for(const [id,events] of Object.entries(chart)){
+    if(signal.aborted)throw Error('Superseded');
+    const match=/^(breaks|rivals)(\d+)$/.exec(id);
+    const name=match?match[1]:id;
+    let buf=buffers.get(name);
+    if(!buf){
+      const length=(match?name==='breaks'?19:14:32)*80000;
+      buf=decoder.createBuffer(['bass','rook','drums','blitz'].includes(name)?1:2,length,hz);
+      buffers.set(name,buf);
+    }
+    renderTrack(buf,bank,events,id,song,match?Number(match[2])*80000:0);
+    if(performance.now()-slice>18){
+      await new Promise(r=>setTimeout(r,0));slice=performance.now();
+    }
+  }
+  return {buffers,bank};
+}

@@ -1,3 +1,4 @@
+import {Recorder} from './recorder.js';
 import {installRoom} from './room.js';
 import {variations} from './director.js';
 import {influences} from './influence.js';
@@ -14,6 +15,12 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
   #studio[hidden]{display:none}
   #console{container-type:inline-size;width:min(100vw,177.77vh);aspect-ratio:16/9;background-size:cover}
   #console main{padding:1.7cqw 4cqw;height:100%;background:linear-gradient(100deg,#100a19fa,#170822b8);font:700 1.4cqw monospace;color:#ffeed3;display:flex;flex-direction:column;justify-content:space-between}
+  #console .tape{display:flex;gap:.45cqw;align-items:center}
+  #console .tape button{font:bold 1.32cqw monospace;color:#ff91aa;white-space:nowrap}
+  #console .tape button[aria-pressed=true]{background:#ae214c;color:white;border-color:#ff6996}
+  #console .tape .wav{color:#7bffe0}
+  #console .tape button:disabled{opacity:.5}
+  #console .tape [hidden]{display:none}
   #console header,#console footer,#console article,#console nav{display:flex;gap:1cqw;align-items:center}
   #console h1{margin:0 auto 0 0;font:italic 1000 3.4cqw sans-serif;letter-spacing:-.2cqw;text-shadow:.3cqw .3cqw #c32060}
 
@@ -45,7 +52,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
   #console #spot{color:#ffdc8c;margin-left:auto}
   #console p{font-size:1.18cqw;color:#ebc4df}
   </style><div id="console"><main>
-  <header><h1>SONORIS LIVE</h1><h3></h3><button id="enterE">JAM ROOM ▶</button><button id="leaveLive">BACK ↗</button></header>
+  <header><h1>SONORIS LIVE</h1><h3></h3><span class="tape"></span><button id="enterE">JAM ROOM ▶</button><button id="leaveLive">BACK ↗</button></header>
   <article id="songs">${Object.entries(setlist).map(([id,s])=>'<button data-song="'+id+'">'+s.title.toUpperCase()+'</button>').join('')}</article>
   <article><label>DRUMS</label><button data-kit="jax">JAX<small>Punk • backbeat</small></button><button data-kit="rook">ROOK<small>Death • double kick</small></button><button data-kit="blitz">BLITZ<small>Thrash • gallop</small></button></article>
   <article><label>RHYTHM</label><button data-guitar="vix">VIX<small>Power chords</small></button><button data-guitar="sable">SABLE<small>Black • tremolo</small></button><button data-guitar="iris">IRIS<small>Prog • 7 + 7 + 2</small></button><button data-guitar="lux">LUX<small>Glam • harmony</small></button></article>
@@ -55,7 +62,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
   <nav><output></output><span id="spot"></span></nav>
   <nav><button id="transport">PAUSE</button><time></time><input aria-label="Song position" type="range" min="0" max="79.99" step=".01" value="0"><button id="restart">↻ START</button></nav>
   <footer><button id="compare">JAX + VIX</button><button id="extreme">ROOK + SABLE</button><button id="hair">BLITZ + LUX</button><button id="takeLive">PLAY GLAM CITY ▶</button></footer>
-  <p>4-bar lineup changes • Signatures start on the next bar • Punk practice uses the selected duo. Your save stays intact.</p>
+  <p>REC captures the live mix for up to 3 min • Stop, then save WAV before recording again • Lineups switch every 4 bars.</p>
   </main></div>`;
   document.body.append(el);
   const get=(s:string)=>el.querySelector<HTMLButtonElement>(s)!;
@@ -83,9 +90,48 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
     }
   });
   get('#enterE').onclick=()=>room.open();
+  const recorder=new Recorder(live.output);
+  const panels=Array.from(el.querySelectorAll<HTMLElement>('.tape')).map(host=>{
+    host.innerHTML='<button class="capture" title="Record the stereo mix">● REC</button><button class="wav" hidden>↓ WAV</button>';
+    const rec=host.querySelector<HTMLButtonElement>('.capture')!,wav=host.querySelector<HTMLButtonElement>('.wav')!;
+    rec.onclick=()=>{
+      if(recorder.recording){recorder.stop();return;}
+      if(state!=='live'||recorder.busy)return;
+      live.unlock();
+      const title=el.querySelector<HTMLInputElement>('#titleE')!.value.trim();
+      void recorder.start(title||setlist[song].title+'-'+nameOf(live.current));
+      intended=true;sync();
+    };
+    wav.onclick=()=>recorder.download();
+    return {rec,wav};
+  });
+  const bounce=get('#bounce');
+  bounce.onclick=()=>{
+    if(state!=='live'||recorder.busy||recorder.recording)return;
+    const title=el.querySelector<HTMLInputElement>('#titleE')!.value.trim();
+    get('#msgE').textContent='Rendering all instruments from bar 1. Keep playing while the file is made.';
+    void recorder.bounce(title||setlist[song].title+'-'+nameOf(pair),()=>live.bounce(pair)).then(()=>{
+      get('#msgE').textContent=recorder.error||'80 seconds ready • ↓ WAV to download before making another take.';
+    });
+  };
+  let previous='';
+  function updateRecorder(){
+    const sec=Math.floor(recorder.seconds);
+    const label=recorder.recording?'■ STOP '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'):recorder.busy?'SAVING…':'● REC';
+    const key=label+recorder.ready+state+recorder.error;
+    if(key===previous)return;
+    previous=key;bounce.disabled=state!=='live'||recorder.busy||recorder.recording;
+    for(const {rec,wav} of panels){
+      rec.textContent=label;rec.disabled=state!=='live'||recorder.busy;
+      rec.setAttribute('aria-pressed',String(recorder.recording));
+      wav.hidden=!recorder.ready||recorder.recording||recorder.busy;
+    }
+    if(recorder.error){get('#msgE').textContent=recorder.error;get('p').textContent=recorder.error;}
+  }
   function sync(){
     if(el.hidden||state==='loading')return;
     const play=intended&&!document.hidden;
+    if(!play)recorder.stop();
     if(state==='stereo'){
       if(play)void fallback.play().catch(()=>{intended=false;});else fallback.pause();
     }else if(play&&!live.running)live.play(pair);
@@ -134,7 +180,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
   function draw(){
     if(el.hidden)return;
     if(state==='live')live.tick();
-    room.frame();
+    room.frame();updateRecorder();
     const t=state==='live'?live.time:state==='stereo'?fallback.currentTime:0,left=live.left;
     get('#spot').textContent=live.spotlight;
     meters.forEach((m,i)=>m.style.transform='scaleX('+live.peak(i)+')');
@@ -145,12 +191,12 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
     get('#transport').textContent=intended?'PAUSE':'PLAY';
     frame=requestAnimationFrame(draw);
   }
-  function close(){if(el.hidden)return;room.end();live.useLessons(true);isolate(-1);serial++;el.hidden=true;cancelAnimationFrame(frame);live.pause();fallback.pause();}
+  function close(){if(el.hidden)return;recorder.stop();room.end();live.useLessons(true);isolate(-1);serial++;el.hidden=true;cancelAnimationFrame(frame);live.pause();fallback.pause();}
   get('#leaveLive').onclick=close;
   get('#takeLive').onclick=()=>{close();launch(pair,song);};
   document.addEventListener('visibilitychange',sync);
   async function load(id:Song,at=0){
-    room.song(id);
+    recorder.stop();room.song(id);
     const key=++serial;
     live.pause();fallback.pause();isolate(-1);song=id;state='loading';slider.disabled=true;
     get('output').textContent='Loading live parts…';
@@ -168,10 +214,11 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
       if(key!==serial)return;
       state='stereo';fallback.src=asset('assets/music/'+(id==='backline'?'backline-jax':id)+'.mp3');fallback.volume=volume()||.85;
     }
+    get('h3').textContent=setlist[id].bpm+' BPM  /  '+(state==='stereo'?'STEREO':live.studio?'STUDIO':'CLASSIC');
     label(pair);controls.forEach(b=>b.disabled=state!=='live');
     slider.disabled=false;sync();
   }
-  return {visible:()=>!el.hidden,close,dispose(){close();document.removeEventListener('visibilitychange',sync);el.remove();},
+  return {visible:()=>!el.hidden,close,dispose(){close();recorder.dispose();document.removeEventListener('visibilitychange',sync);el.remove();},
     async open(){
       el.hidden=false;intended=true;state='loading';
       room.start(song,pair);select(pair);draw();await load(song);

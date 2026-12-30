@@ -1,3 +1,4 @@
+import {playHit,type Samples} from './session.js';
 import {barTime,type Song} from './chemistry.js';
 import {cueFor,type Learning} from '../sim/learning.js';
 import {genres,strongest,type Genre} from '../sim/mastery.js';
@@ -35,7 +36,7 @@ export function variations(l:Learning,p:Pair):Variation[]{
 }
 const accents=[[0,3,6,10,12],[0,1,4,5,8,9,12,13],[0,2,3,5,7,8,11,14],[0,7,14],[0,2,3,6,7,8,10,11,14,15],[0,4,6,10,12],[0,3,8,11,12]];
 // Render only the next 2.5 seconds. Use the current harmony for every pitched answer.
-export function phraseBuffer(ctx:BaseAudioContext,song:Song,at:number,source:AudioBuffer,part:number,mode:Reaction|Variation){
+export function phraseBuffer(ctx:BaseAudioContext,song:Song,at:number,source:AudioBuffer,part:number,mode:Reaction|Variation,bank?:Samples){
   const rate=32000,n=rate*2.5,buffer=ctx.createBuffer(1,n,rate),out=buffer.getChannelData(0);
   const input=source.getChannelData(0),start=Math.round(at*rate);
   const variation=typeof mode==='object'?mode:undefined;
@@ -51,6 +52,11 @@ export function phraseBuffer(ctx:BaseAudioContext,song:Song,at:number,source:Aud
     if(mode==='rush'&&i<12&&i%2)continue;
     if(part===0){
       const snare=mode==='blast'?i%2===1:i%6===3;
+      if(bank){
+        playHit(out,pos,bank[snare?13+(i>>1)%2:10+i%3],.47+.046*level);
+        if(!snare)playHit(out,pos,bank[5],.28);
+        continue;
+      }
       for(let j=0;j<Math.min(4000,n-pos);j++){
         const t=j/rate;
         seed=(Math.imul(seed,1664525)+1013904223)>>>0;

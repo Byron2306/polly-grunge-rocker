@@ -63,8 +63,8 @@ export function installRoom(host:HTMLElement,live:Live,callbacks:{
   <div id="techE"></div><div id="shelf" hidden></div>
   <div class="line"><input type="text" maxlength="36" id="titleE" placeholder="Name this mix" aria-label="Arrangement name"><button id="saveE" class="act">★ SAVE</button></div>
   </div></div>
-  <div class="line strip"><span id="actionE"></span><button id="nextE">NEXT PHRASE ▶</button></div>
-  <div class="note" id="msgE" role="status">Sandbox • audition any lesson here. Your tour save stays unchanged.</div>`;
+  <div class="line strip"><span id="actionE"></span><button id="bounce" title="Render a fresh full-band performance from bar one">FULL 80s</button><div class="tape"></div><button id="nextE">NEXT PHRASE ▶</button></div>
+  <div class="note" id="msgE" role="status">REC → STOP captures live • FULL 80s renders from bar 1 • ↓ WAV downloads • ★ saves settings.</div>`;
   host.append(room);
   const get=(id:string)=>room.querySelector<HTMLButtonElement>('#'+id)!;
   const select=(id:string)=>room.querySelector<HTMLSelectElement>('#'+id)!;
@@ -155,7 +155,7 @@ export function installRoom(host:HTMLElement,live:Live,callbacks:{
     select('jamSong').value=config.song;select('jamKit').value=config.pair.kit;select('jamGuitar').value=config.pair.guitar;
     get('toggleE').textContent=config.jam?'JAM ON':'START JAM';
     get('toggleE').setAttribute('aria-pressed',String(config.jam));
-    get('toneE').textContent=config.room?'ROOM SOUND':'ORIGINAL';
+    get('toneE').textContent=config.room?'CAB + ROOM':'DRY MIX';
     get('toneE').setAttribute('aria-pressed',String(config.room));
     get('colorsE').replaceChildren();get('playersE').replaceChildren();
     for(const g of genres)slider('colorsE',g,config.mix[g],n=>{config.mix[g]=n;live.color();});
