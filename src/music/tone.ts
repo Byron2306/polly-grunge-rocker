@@ -44,21 +44,30 @@ export function cabinet(ctx:BaseAudioContext,input:AudioNode,output:AudioNode,st
 export function roomTrack(ctx:BaseAudioContext,id:Part,stem:AudioBuffer,kit:AudioBuffer){
   const rate=16000,src=stem.getChannelData(0),samples=kit.getChannelData(0);
   const buffer=ctx.createBuffer(1,rate*80,rate),out=buffer.getChannelData(0);
-  let prev=0,low=0,lastKick=-9999,lastSnare=-9999,hit=0,body=0,wire=0;
+  let prev=0,low=0,last=-9999,kicks=0,snares=0,body=0,wire=0;
   for(let i=0;i<out.length;i+=80){
     let bass=0,mid=0;
     for(let j=i;j<i+80;j++){
       const v=src[2*j];low+=.054*(v-low);prev+=.38*(v-prev);
       bass+=low*low;mid+=(prev-low)**2;
     }
-    const kick=bass>.22&&bass>body*2.35&&i-lastKick>920;
-    const snare=mid>.24&&mid>wire*3.4&&mid>bass*.65&&i-lastSnare>1800;
+    const kick=bass>.22&&bass>body*2.35&&i-last>800;
+    const attack=mid>.24&&mid>wire*3.4&&i-last>800;
     body=.77*body+.23*bass;wire=.8*wire+.2*mid;
-    if(!kick&&!snare)continue;
-    if(snare)lastSnare=i;else lastKick=i;
-    const start=(snare?3+hit%2:hit%3)*5120;
+    if(!kick&&!attack)continue;
+    // Classify the body over 30 ms. The first 5 ms of a kick can look like
+    // snare wire and a single hit must never trigger two layers.
+    let bottom=bass,snap=mid,l=low,m=prev;
+    for(let j=i+80;j<Math.min(i+480,out.length);j++){
+      const v=src[2*j];l+=.054*(v-l);m+=.38*(v-m);
+      bottom+=l*l;snap+=(m-l)**2;
+    }
+    const snare=snap>bottom;
+    if((snare?snap:bottom)<1)continue;
+    last=i;
+    const start=(snare?3+snares++%2:kicks++%3)*5120;
     const velocity=Math.min(1,Math.sqrt((bass+mid)*.72))*(snare?.24:.19)*(id==='rook'?.92:1);
-    const speed=1+((hit++*17)%11-5)*.003;
+    const speed=1+(((kicks+snares)*17)%11-5)*.003;
     for(let n=0;n<5040&&n+i<out.length;n++)out[n+i]+=velocity*samples[start+Math.floor(n*speed)];
   }
   return buffer;

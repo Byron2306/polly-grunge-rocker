@@ -48,3 +48,16 @@ test('shelf keeps valid arrangements, lessons and bonds and discards broken neig
   assert.deepEqual(shelf.stars,[take]);assert.equal(shelf.history.length,40);
   assert.deepEqual(readShelf('{').stars,[]);
 });
+
+import {roomTrack} from '../src/music/tone.js';
+test('a single kick onset with high attack triggers one layer and no snare',()=>{
+  function buffer(samples:Float32Array){return {getChannelData:()=>samples} as unknown as AudioBuffer;}
+  const ctx={createBuffer:(_:number,n:number)=>buffer(new Float32Array(n))} as unknown as BaseAudioContext;
+  const kit=new Float32Array(25600);
+  for(let i=0;i<5;i++)kit[i*5120]=i<3?1:-1;
+  const input=new Float32Array(32000*80);
+  for(let i=0;i<1600;i++)input[i]=.6*Math.sin(i*.014)+(i<160?.45*Math.sin(i*.28):0);
+  const track=roomTrack(ctx,'drums',buffer(input),buffer(kit)).getChannelData(0);
+  assert.ok(track[0]>0);
+  assert.equal(track.filter(x=>x!==0).length,1);
+});
