@@ -40,7 +40,7 @@ export function phraseBuffer(ctx:BaseAudioContext,song:Song,at:number,source:Aud
   const rate=32000,n=rate*2.5,buffer=ctx.createBuffer(1,n,rate),out=buffer.getChannelData(0);
   const input=source.getChannelData(0),start=Math.round(at*rate);
   const variation=typeof mode==='object'?mode:undefined;
-  const steps=mode==='blast'?32:mode==='rush'?24:song==='chainsaw'||song==='marrow'||song==='rust'||song==='punk'?32:16;
+  const steps=mode==='blast'?32:mode==='rush'?24:song==='chainsaw'||song==='pines'||song==='marrow'||song==='rust'||song==='punk'?32:16;
   let seed=4917;
   for(let i=0;i<steps;i++){
     const slot=i%16,pos=Math.round(i*n/steps);

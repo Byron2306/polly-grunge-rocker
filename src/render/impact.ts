@@ -159,7 +159,7 @@ export class ImpactLayer {
       const x=actor.position.x,y=actor.position.y;
       this.bursts.push({x,y:y-73,dir,power,color:ink[actor.kind],born:w.elapsedMs,ko,row});
       if(ko&&!player){
-        const sprite=this.scene.add.sprite(x,y,actor.vale?'vale':actor.axel?'axel':actor.vice?'vice':actor.boss?'bouncer':'react',actor.boss?7:row*4+3).setOrigin(.5,1).setDepth(y).setScale(actor.boss?1:.82).setFlipX(dir>0);
+        const sprite=this.scene.add.sprite(x,y,actor.ylva?'ylva':actor.vale?'vale':actor.axel?'axel':actor.vice?'vice':actor.boss?'bouncer':'react',actor.boss?7:row*4+3).setOrigin(.5,1).setDepth(y).setScale(actor.boss?1:.82).setFlipX(dir>0);
         this.corpses.set(actor.id,{sprite,born:w.elapsedMs,x});
       }
       if(power>1&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)

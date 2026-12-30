@@ -1,3 +1,4 @@
+import {places} from '../sim/frost.js';
 import {crypts} from '../sim/ossuary.js';
 import {yards} from '../sim/rust.js';
 import {asset} from '../platform/asset.js';
@@ -6,7 +7,7 @@ import {stops} from '../sim/punk.js';
 import type {installSaves} from './saves.js';
 
 export function installTour(saves:ReturnType<typeof installSaves>,actions:{
-  home:()=>void;garage:()=>void;band:()=>void;rat:()=>void;glam:()=>void;rust:()=>void;marrow:()=>void;punk:(side:boolean)=>void;
+  home:()=>void;garage:()=>void;band:()=>void;rat:()=>void;glam:()=>void;rust:()=>void;marrow:()=>void;pines:()=>void;punk:(side:boolean)=>void;
 }){
   const el=document.createElement('section');
   el.hidden=true;el.id='atlas';
@@ -32,7 +33,7 @@ export function installTour(saves:ReturnType<typeof installSaves>,actions:{
   #route aside button{display:block;width:100%;margin-top:1cqw}
   #route footer span{margin-left:auto;font-size:1.3cqw;color:#89ffd5}
   </style><div id="route"><main>
-  <svg viewBox="0 0 1000 562"><path d="M130 364L238 364L320 190L423 190L490 340L385 414L290 414L224 285L110 236" stroke="#12091f" stroke-width="13" fill="none"/><path d="M130 364L238 364L320 190L423 190L490 340L385 414L290 414L224 285L110 236" stroke="#ffcb47" stroke-width="6" fill="none" stroke-dasharray="12 9"/></svg>
+  <svg viewBox="0 0 1000 562"><path d="M130 364L238 364L320 190L423 190L490 340L385 414L290 414L224 285L110 236L110 143L192 126" stroke="#12091f" stroke-width="13" fill="none"/><path d="M130 364L238 364L320 190L423 190L490 340L385 414L290 414L224 285L110 236L110 143L192 126" stroke="#ffcb47" stroke-width="6" fill="none" stroke-dasharray="12 9"/></svg>
   <div id="van"><svg viewBox="0 0 84 48"><path fill="#ffbc32" stroke="#180d1a" stroke-width="3" d="M3 38V7H59L76 21L80 38Z"/><path fill="#24142c" d="M51 11H58L70 22H51ZM7 11H27V22H7ZM31 11H47V22H31Z"/><path d="M5 29H78" stroke="#e92752" stroke-width="5"/><g fill="#ffe3af" stroke="#1b101e" stroke-width="5"><circle cx="18" cy="38" r="7"/><circle cx="65" cy="38" r="7"/></g></svg></div>
   <header><b>WORLD TOUR</b><span></span><button id="leaveMap">TITLE ×</button></header>
   <aside><small></small><h2></h2><p></p><button id="drive"></button><button id="benefit"></button></aside>
@@ -42,8 +43,8 @@ export function installTour(saves:ReturnType<typeof installSaves>,actions:{
   const get=(q:string)=>el.querySelector<HTMLElement>(q)!;
   const btn=(id:string)=>get('#'+id) as HTMLButtonElement;
   get('#route').style.backgroundImage='url("'+asset('assets/tour.png')+'")';
-  const names=['RAT HOLE','GLAM CITY','PUNK DISTRICT','RUST NEVER SLEEPS','THE OSSUARY'];
-  const coords=[[13,64.7],[32,33.8],[49,60.5],[29,73.6],[11,42]];
+  const names=['RAT HOLE','GLAM CITY','PUNK DISTRICT','RUST NEVER SLEEPS','THE OSSUARY','FROSTMERE'];
+  const coords=[[13,64.7],[32,33.8],[49,60.5],[29,73.6],[11,42],[19.2,22.4]];
   let selected=0;
   const pins=names.map((name,i)=>{
     const pin=document.createElement('button');
@@ -54,22 +55,22 @@ export function installTour(saves:ReturnType<typeof installSaves>,actions:{
   function draw(i:number){
     selected=i;
     const s=saves.tour(),{cash,rep}=ledger(s),r=s.road;
-    const progress=[Number(s.node===7),s.glam,r.punk,r.rust,r.marrow][i];
-    const locked=i===4?r.rust!==5:i===3?r.punk!==3:i===2?s.glam!==3:i===1&&s.node<7;
-    const done=progress===(i===4?4:i===3?5:i?3:1);
+    const progress=[Number(s.node===7),s.glam,r.punk,r.rust,r.marrow,r.pines][i];
+    const locked=i===5?r.marrow!==4:i===4?r.rust!==5:i===3?r.punk!==3:i===2?s.glam!==3:i===1&&s.node<7;
+    const done=progress===(i>=4?4:i===3?5:i?3:1);
     pins.forEach((pin,j)=>pin.setAttribute('aria-pressed',String(i===j)));
     get('#van').style.left=coords[i][0]+'%';get('#van').style.top=coords[i][1]+'%';
     get('header span').textContent='$'+cash+' CASH   /   '+rep+' REP';
-    get('small').textContent=locked?'PRACTICE ONLY':done?'✓ CLEARED':i?'STOP '+(progress+1)+' / '+(i===4?4:i===3?5:3)+'   +$60   +10 REP':'FIRST CLEAR   +$60   +10 REP';
+    get('small').textContent=locked?'PRACTICE ONLY':done?'✓ CLEARED':i?'STOP '+(progress+1)+' / '+(i>=4?4:i===3?5:3)+'   +$60   +10 REP':'FIRST CLEAR   +$60   +10 REP';
     get('h2').textContent=names[i];
-    get('p').textContent=i===4?((locked?'Clear Rust to save. ':'')+(done?'ROOK / That empty bar stays. It belongs to Cal.':'DEATH METAL   /   Rook’s brother is headlining a gig six years after his funeral. Sable knows who cut the tape.')):i===3?((locked?'Clear Punk to save. ':'')+(done?'KIT / Voss offered us solo deals. All of us.':'BLITZ / My old band wants blood. Two bikes, one tape and a very expensive passenger.')):i===0?'Gather your band. Beat the bouncer to book Glam City and unlock the band room.':
+    get('p').textContent=i===5?((locked?'Clear the Ossuary to save. ':'')+(done?(r.encore===1?'SABLE / Our first take is finally ours.':'SABLE / We played it together. Six years late.'):'BLACK METAL   /   The stolen tapes are heading north. Sable recognises the guitar on the poster.')):i===4?((locked?'Clear Rust to save. ':'')+(done?'ROOK / That empty bar stays. It belongs to Cal.':'DEATH METAL   /   Rook’s brother is headlining a gig six years after his funeral. Sable knows who cut the tape.')):i===3?((locked?'Clear Punk to save. ':'')+(done?'KIT / Voss offered us solo deals. All of us.':'BLITZ / My old band wants blood. Two bikes, one tape and a very expensive passenger.')):i===0?'Gather your band. Beat the bouncer to book Glam City and unlock the band room.':
       i===1?(locked?'Finish Rat Hole first to earn cash and save your spot.':'Beat Velvet Vice to book Jax’s hometown. Watch for the cyan stripe.'):
       locked?'Beat Rat Hole and Glam City to save Punk progress. Try the entire district now.':
       ['JAX / Ratchet locked the kids out of our free gigs. I signed the deal. I owe them a show.',
        'JAX / The kids kept the flyers. Meet me at the skatepark. We’ll get our room back.',
        'JAX / Ratchet’s in Unit 13. We can face him now or play a benefit for the kids first.',
        r.benefit?'JAX / The doors are open and the kids have a kit. Hear that awful racket? I taught them that.':'JAX / We got our room back. One more gig could buy the kids a drum kit.'][r.punk];
-    btn('drive').textContent=(locked?'PRACTICE':done?'REPLAY':i===4?crypts[r.marrow]:i===3?yards[r.rust]:i===2?stops[r.punk]:progress||(!i&&s.node)?'CONTINUE':'PLAY')+' ▶';
+    btn('drive').textContent=(locked?'PRACTICE':done?'REPLAY':i===5?places[r.pines]:i===4?crypts[r.marrow]:i===3?yards[r.rust]:i===2?stops[r.punk]:progress||(!i&&s.node)?'CONTINUE':'PLAY')+' ▶';
     btn('benefit').hidden=i!==2||locked;
     btn('benefit').disabled=rep<60;
     btn('benefit').textContent=r.benefit?'✓ JAX BOND  /  REPLAY':rep<60?'BENEFIT · NEED 60 REP':'BENEFIT  +$40 / +15 REP';
@@ -79,12 +80,12 @@ export function installTour(saves:ReturnType<typeof installSaves>,actions:{
     get('footer span').textContent=r.benefit?'JAX · +1 HP ON RUSH CUT':'PIT ARMOR · HALF RUSH DAMAGE';
   }
   function close(){el.hidden=true;}
-  btn('drive').onclick=()=>{close();[actions.rat,actions.glam,()=>actions.punk(false),actions.rust,actions.marrow][selected]();};
+  btn('drive').onclick=()=>{close();[actions.rat,actions.glam,()=>actions.punk(false),actions.rust,actions.marrow,actions.pines][selected]();};
   btn('benefit').onclick=()=>{close();actions.punk(true);};
   btn('pit').onclick=actions.garage;
   btn('patch').onclick=()=>{saves.patch();draw(selected);};
   btn('crew').onclick=()=>{close();actions.band();};
   btn('leaveMap').onclick=()=>{close();actions.home();};
   return {visible:()=>!el.hidden,dispose:()=>el.remove(),back:()=>btn('leaveMap').click(),
-    open(){const s=saves.tour();el.hidden=false;draw(s.road.rust===5?4:s.road.punk===3?3:s.glam===3?2:s.node===7?1:0);btn('drive').focus({preventScroll:true});}};
+    open(){const s=saves.tour();el.hidden=false;draw(s.road.marrow===4?5:s.road.rust===5?4:s.road.punk===3?3:s.glam===3?2:s.node===7?1:0);btn('drive').focus({preventScroll:true});}};
 }

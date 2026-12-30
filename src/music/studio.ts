@@ -41,7 +41,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
   #console nav{padding:1cqw;background:#100917ef}
   #console input{flex:1;accent-color:#f94788;min-width:0}
   #console time{width:8cqw}
-  #console #songs button{font-size:1.2cqw;padding:.3cqw}
+  #console #songs button{font-size:1.12cqw;line-height:1.08;padding:.3cqw}
   #console #songs button[aria-pressed=true]{color:#241325;background:#ffce69}
   #console #chem{display:flex;align-items:center;justify-content:space-between;gap:.8cqw}
   #console #trade{background:#9e2153;color:white;border-color:#ff91b7}
@@ -201,7 +201,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
     live.pause();fallback.pause();isolate(-1);song=id;state='loading';slider.disabled=true;
     get('output').textContent='Loading live parts…';
     get('h3').textContent=setlist[id].bpm+' BPM  /  '+bars(id)+' BARS';
-    get('#takeLive').textContent=id==='marrow'?'PLAY OSSUARY ▶':id==='rust'?'PLAY RUST ▶':id==='punk'?'PLAY PUNK ▶':id==='glam'?'PLAY GLAM CITY ▶':'PLAY RAT HOLE ▶';
+    get('#takeLive').textContent=id==='pines'?'PLAY FROSTMERE ▶':id==='marrow'?'PLAY OSSUARY ▶':id==='rust'?'PLAY RUST ▶':id==='punk'?'PLAY PUNK ▶':id==='glam'?'PLAY GLAM CITY ▶':'PLAY RAT HOLE ▶';
     el.querySelectorAll<HTMLButtonElement>('[data-song]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.song===id)));
     const controls=el.querySelectorAll<HTMLButtonElement>('#stems button,[data-call],#trade,#auto');
     controls.forEach(b=>b.disabled=true);

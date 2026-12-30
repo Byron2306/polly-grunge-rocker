@@ -90,6 +90,8 @@ function resolveEnemyCombat(world:WorldState):void {
 export function stepWorld(world:WorldState,intent:PlayerIntent,dtMs:number):void {
   world.elapsedMs+=dtMs;
   if(world.passage){walk(world,dtMs);return;}
+  // Bells and the cabin use the attack buttons without locking movement in a swing.
+  if(world.punk?.winter&&[1,2].includes(world.punk.room))intent={...intent,lightPressed:false,heavyPressed:false};
   if(intent.interactPressed) handleInteraction(world);
   const prior=world.polly.attack;
   updatePolly(world.polly,intent,dtMs);

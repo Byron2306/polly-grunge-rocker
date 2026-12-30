@@ -140,6 +140,21 @@ export class Live {
     if(!line)return '';
     return (line.at>now?'NEXT ':'► ')+line.name;
   }
+  bell(index:number){
+    if(!this.running||this.song!=='pines')return;
+    const ctx=this.ctx!,at=grid(this.origin,ctx.currentTime,this.song,8);
+    const src=ctx.createBufferSource(),buffer=ctx.createBuffer(1,64000,32000);
+    const data=buffer.getChannelData(0),hz=[587.33,698.46,880][index];
+    for(let i=0;i<data.length;i++){
+      const t=i/32000,x=2*Math.PI*hz*t;
+      data[i]=.19*Math.min(1,i/90,(data.length-i)/1500)*Math.exp(-2.8*t)*
+        (Math.sin(x)+.43*Math.sin(2.005*x)+.15*Math.sin(4.19*x));
+    }
+    src.buffer=buffer;src.connect(this.strips[3].meter);
+    src.onended=()=>src.disconnect();src.start(at);
+    this.bells.push(src);
+  }
+  private bells:AudioBufferSourceNode[]=[];
   // Play Cal's four knocks from bar 40, then let the selected pair answer.
   fourKnocks(){
     if(!this.running||this.song!=='marrow'||!this.auto)return;
@@ -274,6 +289,8 @@ export class Live {
     const at=this.nextAuto;
     this.nextAuto+=10;
     if(!this.auto||at<now+.012||this.spotlight||this.pending)return;
+    // Leave the exposed intro and clean bridge alone. Manual calls still work.
+    if(this.song==='pines'&&[5,45,75].includes(Math.round(wrap(at-this.origin))))return;
     const order:Cue[]=['trade','bass','guitar','duet','kit','lead','trade','duet'];
     const step=Math.round((at-this.origin-5)/10)%8;
     const skills=variations(this.skills,this.current);
@@ -403,6 +420,8 @@ export class Live {
     this.color();
   }
   pause(){
+    for(const src of this.bells){src.stop();src.disconnect();}
+    this.bells=[];
     this.stopResponse();this.last.clear();this.victory=false;this.until=0;
     this.clearBreaks();this.position=this.time;
     this.current=this.selected;this.pending=undefined;
@@ -418,6 +437,11 @@ export class Live {
   }
   private amount(id:Part,p:Pair){
     // The high guest lines answer the low pedal riff on Industrial Accident.
+    if(this.song==='pines'){
+      if(id==='guitars'&&p.guitar!=='vix')return .71;
+      if(id==='lead')return .82;
+      if(id==='rook'&&p.kit==='rook')return .85;
+    }
     if(this.song==='marrow'&&id==='guitars'&&p.guitar!=='vix')return .92;
     if(this.song==='marrow'&&id==='sable'&&p.guitar==='sable')return .64;
     if(this.song==='rust'&&id==='guitars'&&p.guitar!=='vix')return p.guitar==='sable'?.46:.87;

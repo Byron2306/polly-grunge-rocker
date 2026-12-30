@@ -1,14 +1,19 @@
 import type {Save} from './profile.js';
 
 export function road(){
-  return {marrow:0,rust:0,punk:0,patch:false,benefit:false};
+  return {pines:0,encore:0,marrow:0,rust:0,punk:0,patch:false,benefit:false};
 }
 // Derive the ledger from high water marks, including pre-tour saves.
 export function ledger(s:Save){
   const {punk,patch,benefit}=s.road;
-  const stops=Number(s.node===7)+s.glam+punk+s.road.rust+s.road.marrow;
+  const stops=Number(s.node===7)+s.glam+punk+s.road.rust+s.road.marrow+s.road.pines;
   return {cash:stops*60+Number(benefit)*40-Number(patch)*100,
     rep:stops*10+Number(benefit)*15};
+}
+export function stampPines(s:Save,n:number,choice:number){
+  if(s.road.marrow!==4||n!==s.road.pines+1||n>4)return s;
+  if(n>=3&&choice!==1&&choice!==2)return s;
+  return {...s,road:{...s.road,pines:n,encore:n>=3?choice:0}};
 }
 export function stampMarrow(s:Save,n:number){
   if(s.road.rust!==5||n!==s.road.marrow+1||n>4)return s;

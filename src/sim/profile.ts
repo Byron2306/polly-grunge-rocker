@@ -54,7 +54,10 @@ export function parseSave(raw:string):Save{
       if(!Number.isInteger(rust)||rust<0||rust>5||(rust&&punk!==3))throw Error('Invalid Rust checkpoint');
       const marrow=v.road.marrow===undefined?0:v.road.marrow;
       if(!Number.isInteger(marrow)||marrow<0||marrow>4||(marrow&&rust!==5))throw Error('Invalid Ossuary checkpoint');
-      ok.road={marrow,rust,punk,patch,benefit};
+      const {pines=0,encore=0}=v.road;
+      if(!Number.isInteger(pines)||pines<0||pines>4||(pines&&marrow!==4)||
+        (pines>=3?![1,2].includes(encore):encore!==0))throw Error('Invalid Frostmere checkpoint');
+      ok.road={pines,encore,marrow,rust,punk,patch,benefit};
       if(ledger(ok).cash<0)throw Error("Overdrawn");
     }
     const a=v.workshop;

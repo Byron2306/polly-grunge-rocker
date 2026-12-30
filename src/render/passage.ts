@@ -1,6 +1,10 @@
 import {curtain,holdMs,type Passage} from '../sim/passage.js';
 
 const signs={
+  lake:['FROSTMERE   /   02','MIRROR LAKE','Find the three bells. Follow their sound.'],
+  bothy:['FROSTMERE   /   03','THE BOTHY','The fire is lit. Someone’s been waiting.'],
+  eclipse:['FROSTMERE   /   HEADLINER','ECLIPSE','Ylva   ★   The elder sister'],
+
   vault:['THE OSSUARY   /   02','TAPE VAULT','Find Cal’s last take. Hold the cyan lane.'],
   chapel:['THE OSSUARY   /   03','RED CHAPEL','J for Rook. K for Sable. Let them answer.'],
   organ:['THE OSSUARY   /   HEADLINER','THE BONE ORGAN','Cantor Vale   ★   Break both seals'],

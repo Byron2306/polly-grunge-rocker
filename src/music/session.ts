@@ -1,3 +1,4 @@
+import {winterVoice,winterHall} from './winter.js';
 import {asset} from '../platform/asset.js';
 import type {Song} from './chemistry.js';
 
@@ -77,6 +78,11 @@ export function renderTrack(buffer:AudioBuffer,bank:Samples,notes:Note[],id:stri
       continue;
     }
     const n=Number(d),note=chord[0]+root;
+    if(kind===5||kind===6){
+      winterVoice(a,start,n,chord,kind===6,0);
+      if(a!==b)winterVoice(b,start+189,n,chord,kind===6,1);
+      continue;
+    }
     const palm=kind===2;
     if(kind===4){
       const high=note>=15;
@@ -130,6 +136,9 @@ export function renderTrack(buffer:AudioBuffer,bank:Samples,notes:Note[],id:stri
       const tail=!kit&&!bass&&j>=echo?out[j-echo]*(id==='lead'?.26:prog?.28:bright?.16:.095):0;
       out[j]=((prev-dc)*ceiling*scale+tail)*Math.min(1,(out.length-j)/580);
     }
+  }
+  if(song==='pines'&&!short&&!kit&&!bass){
+    winterHall(a,false);if(a!==b)winterHall(b,true);
   }
   if(kit&&a!==b)b.set(a);
 }
