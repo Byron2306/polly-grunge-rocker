@@ -1,3 +1,5 @@
+import {decide,grid,names,variations,phraseBuffer,type Reaction,type Variation} from './director.js';
+import type {WorldState} from '../sim/world.js';
 import {learning,cueFor,type Learning} from '../sim/learning.js';
 import {overdub} from './influence.js';
 import {asset} from '../platform/asset.js';
@@ -29,7 +31,7 @@ export class Live {
   trained=true;
   private layers:{source:AudioBufferSourceNode;gain:GainNode}[]=[];
   useLessons(on:boolean){
-    this.trained=on;
+    this.trained=on;if(!on)this.stopResponse();
     for(const layer of this.layers)layer.gain.gain.setTargetAtTime(on?1:0,this.ctx!.currentTime,.008);
   }
   current:Pair=pairs[0];
@@ -39,10 +41,10 @@ export class Live {
   private ticket=0;
   private controller?:AbortController;
   private breaks:AudioBufferSourceNode[]=[];
-  private calls:{at:number;name:string}[]=[];
+  private calls:{at:number;end:number;name:string}[]=[];
   private nextAuto=0;
   auto=true;
-  setAuto(enabled:boolean){this.auto=enabled;if(!enabled)this.clearBreaks();}
+  setAuto(enabled:boolean){this.auto=enabled;if(!enabled){this.stopResponse();this.clearBreaks();}}
   private clearBreaks(){
     for(const src of this.breaks){src.stop();src.disconnect();}
     this.breaks=[];this.calls=[];
@@ -53,7 +55,9 @@ export class Live {
   }
   get spotlight(){
     const now=this.ctx?.currentTime??0;
-    const line=this.calls.find(c=>c.at+span>now);
+    const r=this.response;
+    if(r&&now<r.end)return (now<r.at?'NEXT ':'► ')+r.name;
+    const line=this.calls.find(c=>c.end>now);
     if(!line)return '';
     return (line.at>now?'NEXT ':'► ')+line.name;
   }
@@ -65,9 +69,10 @@ export class Live {
     const p=this.pending&&this.pending.at<=first+.001?this.pending.pair:this.current;
     this.clearBreaks();
     const sequence=c==='trade'?trading(p):[c];
+    const cut=c==='trade'&&cueFor(this.skills,p)==='trade'?barTime(this.song)/4:0;
     sequence.forEach((action,i)=>{
-      const at=first+i*span;
-      this.calls.push({at,name:highlight(p,action)});
+      const at=first+i*(span-cut),length=i===sequence.length-1?span:span-cut;
+      this.calls.push({at,end:at+length,name:highlight(p,action)});
       const clips=signature(p,action);
       this.strips.forEach(({bed},index)=>{
         const v=bed.gain,featured=clips.some(clip=>clip.strip===index);
@@ -75,8 +80,8 @@ export class Live {
         const amount=featured ? .08 : reply ? .28 : index===3 ? .36 : .76;
         v.setValueAtTime(1,at-.012);
         v.linearRampToValueAtTime(amount,at+.012);
-        v.setValueAtTime(amount,at+span-.045);
-        v.linearRampToValueAtTime(1,at+span-.013);
+        v.setValueAtTime(amount,at+length-.045);
+        v.linearRampToValueAtTime(1,at+length-.013);
       });
       for(const clip of clips){
         const src=ctx.createBufferSource(),gain=ctx.createGain();
@@ -84,21 +89,92 @@ export class Live {
         gain.gain.value=this.song==='chainsaw'?.35:1;
         src.connect(gain);gain.connect(this.strips[clip.strip].meter);
         src.onended=()=>{src.disconnect();gain.disconnect();};
-        src.start(at,clip.slot*span,span);
+        if(length<span){
+          gain.gain.setValueAtTime(gain.gain.value,at+length-.015);
+          gain.gain.linearRampToValueAtTime(0,at+length);
+        }
+        src.start(at,clip.slot*span,length);
         this.breaks.push(src);
       }
     });
   }
-  tick(){
+  private until=0;
+  private last=new Map<Reaction,number>();
+  private turn=0;
+  private victory=false;
+  private response?:{source:AudioBufferSourceNode;gain:GainNode;at:number;name:string;end:number};
+  private stopResponse(){
+    const r=this.response;
+    if(r){r.source.stop();r.source.disconnect();r.gain.disconnect();this.response=undefined;}
+  }
+  perform(mode:Reaction|Variation){
+    if(!this.running||this.pending)return;
+    const ctx=this.ctx!,now=ctx.currentTime;
+    const at=grid(this.origin,now,this.song,mode==='swell'?16:8);
+    const p=this.current;
+    if(mode==='victory'||mode==='answer'||mode==='anticipate'){
+      this.stopResponse();
+      const pickup=mode==='anticipate';
+      const when=grid(this.origin,now+(pickup?barTime(this.song)/8:0),this.song,pickup?2:8);
+      this.cue(mode==='victory'?'guitar':pickup?'duet':'trade',when);
+      if(this.calls[0])this.calls[0].name=names[mode];
+      if(pickup){
+        // A short kit pickup lands one subdivision before the harmony.
+        const start=when-barTime(this.song)/8;
+        if(start>now+.01){
+          const src=ctx.createBufferSource();
+          const clip=signature(p,'kit')[0],gain=ctx.createGain();
+          src.buffer=this.buffers.get(clip.bank)!;
+          gain.gain.setValueAtTime(this.song==='chainsaw'?.3:.82,start);
+          gain.gain.linearRampToValueAtTime(0,when);
+          src.connect(gain);gain.connect(this.strips[0].meter);
+          src.start(start,clip.slot*span,when-start);
+          src.onended=()=>src.disconnect();this.breaks.push(src);
+        }
+      }
+      return;
+    }
+    const custom=typeof mode==='object';
+    const id=custom?mode.id:mode==='blast'||mode==='rush'?p.kit:p.guitar;
+    const index=id===p.kit?0:id==='dex'?2:id==='polly'||id==='finn'?3:1;
+    const sourceId=index===3?'lead':index===2?'bass':index===1?(p.guitar==='vix'?'guitars':p.guitar):'drums';
+    const src=ctx.createBufferSource(),gain=ctx.createGain();
+    if(!custom&&this.calls.length)this.clearBreaks();
+    src.buffer=phraseBuffer(ctx,this.song,wrap(at-this.origin),this.buffers.get(sourceId)!,index,mode);
+    this.stopResponse();
+    const amp=this.song==='chainsaw'?.36:1;
+    gain.gain.setValueAtTime(amp,at);gain.gain.setValueAtTime(amp,at+span-.12);
+    gain.gain.linearRampToValueAtTime(0,at+span);
+    src.connect(gain);gain.connect(this.strips[index].meter);
+    src.start(at);
+    this.response={source:src,gain,at,end:at+span,name:custom?id.toUpperCase()+' '+mode.genre+' '+mode.level:names[mode]};
+  }
+  private react(w:WorldState){
+    const now=this.ctx!.currentTime;
+    if(!w.club.finished&&!w.passage)this.victory=false;
+    const mode=decide(w,this.current,this.skills);
+    if(!mode||this.pending||this.victory)return;
+    if(mode==='answer'&&this.calls.length&&this.spotlight)return;
+    if(mode!=='victory'&&((this.last.get(mode)??-100)+7.5>now||
+      (now<this.until&&mode!=='swell')))return;
+    this.victory=mode==='victory';
+    this.last.set(mode,now);this.until=now+span;
+    this.perform(mode);
+  }
+  tick(world?:WorldState){
     if(!this.running)return;
     this.refresh();
     const now=this.ctx!.currentTime;
+    if(this.auto&&world)this.react(world);
+    if(world&&(world.club.finished||world.polly.hp<=0||world.passage))return;
     if(now+.24<this.nextAuto)return;
     const at=this.nextAuto;
     this.nextAuto+=10;
     if(!this.auto||at<now+.012||this.spotlight||this.pending)return;
     const order:Cue[]=['trade','bass','guitar','duet','kit','lead','trade','duet'];
     const step=Math.round((at-this.origin-5)/10)%8;
+    const skills=variations(this.skills,this.current);
+    if(this.trained&&skills.length&&step%2){this.perform(skills[this.turn++%skills.length]);return;}
     const instinct=step%2===0?cueFor(this.skills,this.current):undefined;
     this.cue(instinct??order[step],at);
   }
@@ -199,6 +275,7 @@ export class Live {
     }
   }
   pause(){
+    this.stopResponse();this.last.clear();this.victory=false;this.until=0;
     this.clearBreaks();this.position=this.time;
     this.current=this.selected;this.pending=undefined;
     for(const {src,gain} of this.buses){src.stop();src.disconnect();gain.disconnect();}
@@ -221,6 +298,10 @@ export class Live {
     // A switch already inside its fade must finish before we queue another.
     if(this.pending&&this.pending.at-now<=.05)this.current=this.pending.pair;
     const at=this.origin+nextPhrase(now-this.origin,barTime(this.song)*4);
+    if(this.response&&this.response.end>at&&!same(this.selected,pair)){
+      this.response.gain.gain.setTargetAtTime(0,at-.025,.006);
+      this.response.end=at;
+    }
     if(this.calls.some(c=>c.at+span>at)&&!same(this.selected,pair))this.clearBreaks();
     for(const {id,gain} of this.buses){
       const v=gain.gain;

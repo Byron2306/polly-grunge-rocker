@@ -244,7 +244,7 @@ export function installRehearsal(ctx?:AudioContext){
   return {
     live,performanceMix,
     rivalry(kit:string,guitar:string){
-      if(usingParts&&live.running&&requested.kit===kit&&requested.guitar===guitar)live.cue(cueFor(live.skills,{kit,guitar})??'trade');
+      if(usingParts&&live.auto&&live.running&&requested.kit===kit&&requested.guitar===guitar)live.perform(cueFor(live.skills,{kit,guitar})==='duet'?'anticipate':'answer');
     },
     clockMs(){return quiet()?undefined:songTime()*1000;},
     city(on:boolean,pair:Pair=pairs[0],song:Song='glam'){
@@ -302,14 +302,14 @@ export function installRehearsal(ctx?:AudioContext){
       if(usingParts&&live.auto&&streak>0&&streak%3===0&&!live.spotlight)live.cue('trade');
       return streak>0;
     },
-    frame(jax=false,bass=false){
+    frame(jax=false,bass=false,world?:import("../sim/world.js").WorldState){
       if(picker.value==='band')fusion.tick(jax,bass);
       if(wasBlocked!==blocked()){wasBlocked=blocked();sync();}
       if(!usingParts&&!button.disabled&&audio.error){wanted=false;report('Audio failed · try MP3');}
       const label=wanted?'Ⅱ M':'▶ M';
       if(button.textContent!==label)button.textContent=label;
       if(usingParts){
-        live.tick();
+        live.tick(world);
         trade.disabled=!live.running;
         const left=live.left;
         tag.textContent=left>0?'→ '+left.toFixed(1)+'s':live.spotlight||chemistry(live.current).name.toUpperCase();

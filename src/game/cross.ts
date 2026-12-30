@@ -1,3 +1,4 @@
+import {genres,home,score as points,tier,study,strongest,techniques,rhythms,phrases} from '../sim/mastery.js';
 import {lessons,code,bond,relation,rank,teach,connect,rivals,learning} from '../sim/learning.js';
 import {Live} from '../music/live.js';
 import {kits} from '../music/chemistry.js';
@@ -23,6 +24,8 @@ export function installCross(parent:HTMLElement,saves:ReturnType<typeof installS
   #lesson aside,#lesson nav,#lesson footer{background:#130c1bf5;padding:1.25cqw;border:1px solid #874363}
   #lesson aside,#lesson nav,#lesson section{display:flex;flex-direction:column;justify-content:space-between}
   #lesson nav button{font-size:1.33cqw;text-align:left;padding:.52cqw .8cqw}
+  #lesson #details16{display:grid;gap:1.45cqw}
+  #lesson #details16 p{font-size:1.42cqw}
   #lesson span{float:right;color:#ffce57}
   #lesson section{text-align:center;background:#100819bf;padding:1cqw}
   #lesson strong{font:italic 1000 2.45cqw sans-serif;text-transform:uppercase;color:#ffcd52}
@@ -40,10 +43,10 @@ export function installCross(parent:HTMLElement,saves:ReturnType<typeof installS
   #lesson em{display:block;background:#4c2442;margin-top:.45cqw}
   #lesson em i{height:.65cqw;display:block;background:#74f4cd}
   </style><div id="lesson"><main>
-  <header><h1>CROSS-TRAINING</h1><small>SONORIS / GLASS CROWN</small><button id="back16">GARAGE ↗</button></header>
+  <header><h1>CROSS-TRAINING</h1><button id="mode16">GENRE MASTERY</button><button id="back16">GARAGE ↗</button></header>
   <article><nav></nav><section><small id="pair16"></small><div class="faces"></div><strong></strong><p></p>
   <small id="level16"></small><div class="row" id="pattern16"></div></section>
-  <aside><small>BAND RELATIONSHIPS</small>
+  <aside id="graduate16" hidden><small>SELECT MUSICIAN</small><select aria-label="Musician" id="pupil16"></select><div id="details16"></div><button id="focus16"></button></aside><aside id="bonds16"><small>BAND RELATIONSHIPS</small>
   <div class="row"><select aria-label="First musician"></select><select aria-label="Second musician"></select></div>
   <strong id="state16"></strong><div id="bars16"></div><p id="quote16"></p>
   <button id="jam16">JAM TOGETHER</button></aside></article>
@@ -54,7 +57,9 @@ export function installCross(parent:HTMLElement,saves:ReturnType<typeof installS
   const get=(q:string)=>el.querySelector<HTMLElement>(q)!;
   get('#lesson').style.backgroundImage='url("'+asset('assets/garage.png')+'")';
   const btn=(name:string)=>get('#'+name+'16') as HTMLButtonElement;
-  const [first,second]=Array.from(el.querySelectorAll('select'));
+  const [first,second]=Array.from(el.querySelectorAll('#bonds16 select')) as HTMLSelectElement[];
+  const pupil=get('#pupil16') as HTMLSelectElement;
+  let studyMode=false,choice=0;
   const say=(text:string)=>get('output').textContent=text;
   let index=0,a='jax',b='rook',frame=0,token=0,step=0,start=0,active=false,solo=false,muted=false;
   let live:Live|undefined,ctx:AudioContext|undefined;
@@ -94,7 +99,46 @@ export function installCross(parent:HTMLElement,saves:ReturnType<typeof installS
       'Jam to build trust and ease tension. At 50 trust, listen for duets.';
     btn('jam').disabled=!owned(a,b);
   }
+  function drawMastery(note:string){
+    const s=saves.tour(),l=s.learning,id=pupil.value,g=genres[choice];
+    const value=points(l,id,g),level=tier(value);
+    const nav=get('nav');nav.innerHTML='<small>GENRE / MASTERY</small>';
+    genres.forEach((name,i)=>{
+      const b=document.createElement('button');
+      b.innerHTML='<span>'+points(l,id,name)+' / 100</span>'+name.toUpperCase();
+      b.dataset.genre=name;
+      b.setAttribute('aria-pressed',String(i===choice));
+      b.onclick=()=>{stop();choice=i;draw();};nav.append(b);
+    });
+    get('#pair16').textContent=id.toUpperCase()+'  /  '+home[id].toUpperCase()+' ROOTS';
+    get('.faces').replaceChildren(face(id));
+    get('section strong').textContent=rank(value);
+    get('section p').textContent=g+' • '+phrases[level]+'  /  '+(level?'Rank '+level+' · '+techniques[choice]:'Reach 20 for '+techniques[choice]);
+    get('#level16').textContent=value+' / 100  '+(value<100?'→ '+rank(20*(level+1)):'★ MASTER');
+    get('#pattern16').innerHTML=[...rhythms[choice]].map(k=>'<b>'+k+'</b>').join('');
+    get('#details16').innerHTML='<small>COMBAT / '+techniques[choice].toUpperCase()+'</small><p>'+
+      ['Push back the nearest foe and deal damage.','Add a second damage hit.','Stun a regular foe and deal damage.','Extend Polly’s shield.','Chain damage across nearby foes.','Recover health for Polly.','Damage targets in Polly’s lane.'][choice]+
+      '</p><small>J J or K on CALL • '+['Train to unlock','Base technique','Cancel threats','Longer shield','Low HP heal','Full band hit'][level]+'</small><p>Live focus · '+strongest(l,id).genre+'</p>';
+    btn('focus').textContent=l.focus[id]===g?'USE BEST GENRE':'FOCUS '+g.toUpperCase();
+    btn('focus').disabled=!level||saves.protected();
+    btn('begin').disabled=saves.protected();
+    btn('begin').textContent=value===100?'PRACTISE':'TRAIN +20';
+    btn('solo').setAttribute('aria-pressed',String(solo));
+    for(const k of ['dry','wet','solo'])btn(k).disabled=muted;
+    say(note||(muted?'Sound off. Use pink beats to train.':'After previews the next rank. Play J or K on pink.'));
+  }
+  btn('focus').onclick=()=>{
+    stop();const l=saves.tour().learning,focus={...l.focus},id=pupil.value;
+    if(focus[id]===genres[choice])delete focus[id];else focus[id]=genres[choice];
+    saves.updateLearning({...l,focus});draw('Focus saved. Your native part stays in the mix.');
+  };
+  btn('mode').onclick=()=>{stop();studyMode=!studyMode;draw();};
+  pupil.onchange=()=>{stop();draw();};
   function draw(note=''){
+    get('#graduate16').hidden=!studyMode;get('#bonds16').hidden=studyMode;
+    get('h1').textContent=studyMode?'GENRE MASTERY':'CROSS-TRAINING';
+    btn('mode').textContent=studyMode?'CROSS-TRAIN':'GENRE MASTERY';
+    if(studyMode){drawMastery(note);return;}
     const s=saves.tour(),[student,mentor,genre,title,pattern,detail]=lessons[index];
     const score=s.learning.skills[code(index)]||0;
     const nav=get('nav');nav.innerHTML='<small>TEACHER → STUDENT</small>';
@@ -121,7 +165,8 @@ export function installCross(parent:HTMLElement,saves:ReturnType<typeof installS
     if(ctx.state==='suspended')void ctx.resume().catch(()=>{});
     return ctx;
   }
-  const strip=()=>kits.includes(lessons[index][0])?0:1;
+  const strip=()=>!studyMode?(kits.includes(lessons[index][0])?0:1):
+    kits.includes(pupil.value)?0:pupil.value==='dex'?2:['polly','finn'].includes(pupil.value)?3:1;
   async function hear(wet:boolean){
     stop();draw('Loading Glass Crown…');
     const ticket=token;
@@ -129,22 +174,27 @@ export function installCross(parent:HTMLElement,saves:ReturnType<typeof installS
       live??=new Live(context());
       live.unlock();await live.ready('glam');
       if(ticket!==token)return;
-      const s=saves.tour(),student=lessons[index][0];
+      const s=saves.tour(),student=studyMode?pupil.value:lessons[index][0];
       const preview=learning();
-      preview.skills[code(index)]=s.learning.skills[code(index)]||20;
+      if(!studyMode)preview.skills[code(index)]=s.learning.skills[code(index)]||20;
       live.skills=preview;live.useLessons(wet);live.setAuto(false);live.volume(s.settings.volume);
-      live.play(strip()?{kit:'jax',guitar:student}:{kit:student,guitar:'vix'},0);
+      live.play({kit:strip()===0?student:'jax',guitar:strip()===1?student:'vix'},0);
       live.solo(solo?strip():-1);
       btn(wet?'wet':'dry').setAttribute('aria-pressed','true');
+      if(studyMode){
+        const genre=genres[choice],level=Math.min(5,tier(points(s.learning,student,genre))+1);
+        if(wet)live.perform({id:student,genre,level});
+        say('Glass Crown · '+(wet?phrases[level]+' / '+genre:'Original part')+' · opening 2.5s');return;
+      }
       say(student.toUpperCase()+'  /  '+(wet?lessons[index][3]:'Original part')+' · Tap again to restart');
     }catch{if(ticket===token)say('Audio unavailable. Check Web Audio and try again.');}
   }
   function begin(jam:boolean){
     stop();draw();
     const [x,y,,,keys]=lessons[index];
-    if(!owned(jam?a:x,jam?b:y))return;
-    if(!jam){a=x;b=y;renderBond();}
-    const pattern=jam?'JKJK':keys;
+    if(studyMode?saves.protected():!owned(jam?a:x,jam?b:y))return;
+    if(!studyMode&&!jam){a=x;b=y;renderBond();}
+    const pattern=studyMode?rhythms[choice]:jam?'JKJK':keys;
     if(jam){
       get('#pattern16').innerHTML='<b>J</b><b>K</b><b>J</b><b>K</b>';
       get('#pair16').textContent=a.toUpperCase()+' + '+b.toUpperCase();
@@ -184,6 +234,10 @@ export function installCross(parent:HTMLElement,saves:ReturnType<typeof installS
       if(step<4)return;
       stop();
       const l=saves.tour().learning;
+      if(studyMode){
+        const id=pupil.value,g=genres[choice],next=study(l,id,g,20);
+        saves.updateLearning(next);draw(id.toUpperCase()+' · '+g+' '+points(next,id,g)+' / 100 • '+rank(points(next,id,g)));return;
+      }
       saves.updateLearning(jam?connect(l,a,b,'jam'):teach(l,index));
       const now=bond(saves.tour().learning,a,b);
       draw(jam?'Jam complete! Trust '+now.trust+' • tension '+now.tension:x.toUpperCase()+' learned '+lessons[index][3]+'! Press AFTER to hear it.');
@@ -204,6 +258,11 @@ export function installCross(parent:HTMLElement,saves:ReturnType<typeof installS
     if(ctx)void ctx.close();ctx=undefined;back();
   }
   btn('back').onclick=close;
-  return {open(soundOff:boolean){el.hidden=false;muted=soundOff;draw();},
+  return {open(soundOff:boolean,master=false,id='jax'){
+    studyMode=master;
+    const roster=saves.tour().roster;
+    pupil.replaceChildren(...roster.map(x=>new Option(x.toUpperCase(),x)));
+    pupil.value=roster.includes(id)?id:roster[0];choice=genres.indexOf(home[pupil.value]);
+    el.hidden=false;muted=soundOff;draw();},
     visible:()=>!el.hidden,close,key:(k:string)=>input(k)};
 }

@@ -13,6 +13,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
   #bay main{height:100%;padding:2cqw;display:grid;grid-template-rows:5cqw 1fr 11cqw;gap:1.6cqw;background:linear-gradient(#12091bdd,transparent 30%,transparent 60%,#100917cc);font:700 1.4cqw monospace}
   #bay header,#bay footer,#bay nav,#bay article,#bay .row{display:flex;gap:1cqw;align-items:center}
   #bay h2,#bay h3,#bay p{margin:0}
+  #bay header button{font-size:1.21cqw}
   #bay h2{font:italic 1000 3.3cqw sans-serif;letter-spacing:-.12cqw;text-shadow:.3cqw .3cqw #bc244f;margin-right:auto}
   #bay h3{font-size:1.35cqw;color:#ffcb63;letter-spacing:.12em}
   #bay button{cursor:pointer;font:inherit;color:inherit;padding:.8cqw 1cqw;border:1px solid #985775;background:#241525;touch-action:manipulation}
@@ -35,7 +36,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
   #bay footer button{flex:1;text-align:left;line-height:1.5}
   #bay output{color:#89ffe0;font-size:1.32cqw}
   </style><div id="bay"><main>
-  <header><h2>THE GARAGE</h2><output></output><button id="cross16" class="go">CROSS-TRAIN</button><button id="mute"></button><button id="exitBay">BACK ↗</button></header>
+  <header><h2>THE GARAGE</h2><output></output><button id="master16">MASTERY</button><button id="cross16" class="go">CROSS-TRAIN</button><button id="mute"></button><button id="exitBay">BACK ↗</button></header>
   <article><nav></nav><i></i><aside>
   <h3></h3><strong></strong><p></p><div class="row" id="notes"></div>
   <div id="cue" role="status"></div>
@@ -92,6 +93,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
     }
   }
   const cross=installCross(panel,saves,()=>draw());
+  el("#master16").onclick=()=>{stop();draw();cross.open(audio.muted,true,id);};
   el("#cross16").onclick=()=>{stop();draw();cross.open(audio.muted);};
   function clock(){return silent?performance.now()-start:audio.currentTime*1000;}
   function hit(key:string){

@@ -1,3 +1,4 @@
+import {genres,home,study,type Genre} from './mastery.js';
 import type {Pair} from '../music/live.js';
 
 // Each entry describes a direction. The bond underneath is shared both ways.
@@ -18,7 +19,7 @@ export const key=(a:string,b:string)=>[a,b].sort().join('/');
 export const rivals=(a:string,b:string)=>['rook/sable','blitz/lux'].includes(key(a,b));
 export type Bond={trust:number;respect:number;friendship:number;tension:number};
 export function learning(){
-  return {skills:{} as Record<string,number>,bonds:{} as Record<string,Bond>};
+  return {genres:{} as Record<string,number>,focus:{} as Record<string,Genre>,skills:{} as Record<string,number>,bonds:{} as Record<string,Bond>};
 }
 export type Learning=ReturnType<typeof learning>;
 export function bond(l:Learning,a:string,b:string):Bond{
@@ -45,11 +46,14 @@ export function connect(l:Learning,a:string,b:string,event:keyof typeof changes)
   const old=bond(l,a,b),[t,r,f,x]=changes[event];
   const next={trust:clamp(old.trust+t),respect:clamp(old.respect+r),
     friendship:clamp(old.friendship+f),tension:clamp(old.tension+x)};
+  if(event==='jam'){
+    l=study(study(l,a,home[b],10),b,home[a],10);
+  }
   return {...l,bonds:{...l.bonds,[key(a,b)]:next}};
 }
 export function teach(l:Learning,i:number){
   const [a,b]=lessons[i],id=code(i);
-  return {...connect(l,a,b,'lesson'),skills:{...l.skills,[id]:clamp((l.skills[id]||0)+20)}};
+  return {...study(connect(l,a,b,'lesson'),a,lessons[i][2],20),skills:{...l.skills,[id]:clamp((l.skills[id]||0)+20)}};
 }
 export function gig(l:Learning,p:Pair,event:'loss'|'win'|'combo'|'clash'){
   const next=connect(l,p.kit,p.guitar,event);
@@ -79,6 +83,26 @@ export function readLearning(v:any,roster:string[]){
     if(!lessons.some(([a,b],i)=>code(i)===id&&roster.includes(a)&&roster.includes(b))||
       !valid(vv)||vv<20||vv%5!==0)throw Error('Invalid technique');
     out.skills[id]=vv;
+  }
+  if(v.genres===undefined){
+    lessons.forEach(([id,,genre],i)=>{
+      const value=out.skills[code(i)];
+      if(value)out.genres[id+'/'+genre]=value;
+    });
+  }else{
+    if(!v.genres||typeof v.genres!=='object'||Array.isArray(v.genres))throw Error('Invalid mastery');
+    for(const [k,n] of Object.entries(v.genres)){
+      const [id,g]=k.split('/');
+      if(!roster.includes(id)||!genres.some(x=>x===g)||k!==id+'/'+g||!valid(n))throw Error('Invalid genre score');
+      out.genres[k]=n;
+    }
+  }
+  if(v.focus!==undefined){
+    if(!v.focus||typeof v.focus!=='object'||Array.isArray(v.focus))throw Error('Invalid focus');
+    for(const [id,g] of Object.entries(v.focus)){
+      if(!roster.includes(id)||!genres.some(x=>x===g)||!(out.genres[id+'/'+g] >=20))throw Error('Invalid focus');
+      out.focus[id]=g as Genre;
+    }
   }
   return out;
 }

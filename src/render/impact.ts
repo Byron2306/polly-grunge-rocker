@@ -29,7 +29,22 @@ function flare(g:any,x:number,y:number,len:number,width:number,angle:number,colo
   g.fillTriangle(x-v*width,y+u*width,x+v*width,y-u*width,x+u*len,y+v*len);
 }
 
+export function visibleBurst(now:number,born:number){
+  const age=now-born;
+  return age>=0&&age<390;
+}
 export class ImpactLayer {
+  private cast?:WorldState['polly'];
+  private lastTime=-1;
+  private sync(w:WorldState){
+    if(this.cast!==w.polly||w.elapsedMs<this.lastTime){
+      this.cast=w.polly;
+      this.bursts=[];this.hp.clear();this.previous=null;
+      for(const c of this.corpses.values())c.sprite.destroy();
+      this.corpses.clear();this.lastBurst=this.lastShout=0;
+    }
+    this.lastTime=w.elapsedMs;
+  }
   bursts:Burst[]=[];
   private hp=new Map<string,number>();
   private corpses=new Map<string,{sprite:any,born:number,x:number}>();
@@ -49,7 +64,7 @@ export class ImpactLayer {
     const gun=w.club.attacks[bass?'bass':'jax'],s=gun.shot;
     const label=this.labels[bass?1:0],g=this.front;
     label.setVisible(false);
-    if(!s)return;
+    if(!s||s.start>w.elapsedMs)return;
     const blitz=!bass&&w.lineup.drums.id==='blitz';
     const rook=!bass&&w.lineup.drums.id==='rook';
     const age=w.elapsedMs-s.start, color=bass?0xffbd37:blitz?0xbfff28:rook?0xff533e:0x44ffde;
@@ -107,6 +122,7 @@ export class ImpactLayer {
   }
   // Called after damage, before the encounter can remove the last victim.
   capture(w:WorldState){
+    this.sync(w);
     for(const key of ['jax','bass'] as const){
       const s=w.club.attacks[key].shot;
       if(s&&w.elapsedMs-s.start>=WINDUP&&!this.cues.has(s)){
@@ -142,6 +158,7 @@ export class ImpactLayer {
     for(const id of this.hp.keys())if(!seen.has(id))this.hp.delete(id);
   }
   draw(w:WorldState,offset:number,beat:number){
+    this.sync(w);
     const g=this.front,base=this.ground;
     g.clear();base.clear();
     for(const {sprite,x,index} of this.band){
@@ -269,7 +286,7 @@ export class ImpactLayer {
     this.drawAttack(w,offset,true);
     for(const [id,c] of this.corpses){
       const p=(w.elapsedMs-c.born)/850;
-      if(p>=1){c.sprite.destroy();this.corpses.delete(id);continue;}
+      if(p<0||p>=1){c.sprite.destroy();this.corpses.delete(id);continue;}
       c.sprite.setX(c.x-offset).setAlpha(Math.min(1,2-2*p));
     }
     for(const item of w.pickups){
@@ -339,7 +356,7 @@ export class ImpactLayer {
         for(let i=0;i<10;i++)flare(g,x-d*14,y-30-6*i,36+(i*37+ms*.6)%64,1.6,d>0?Math.PI:0,i%3?color:0xffffce,alpha*.82);
       }
     }
-    this.bursts=this.bursts.filter(b=>w.elapsedMs-b.born<390);
+    this.bursts=this.bursts.filter(b=>visibleBurst(w.elapsedMs,b.born));
     for(const b of this.bursts){
       const p=(w.elapsedMs-b.born)/390,x=b.x-offset,y=b.y,k=b.power;
       const radius=(1-(1-p)**3)*60*k;
@@ -352,8 +369,8 @@ export class ImpactLayer {
         flare(g,u,v,k*(1-p)*(i%3?19:32),k*(1-p)*2.8,angle,i%2?0xffda64:b.color,1-p);
       }
       if(p<.27){
-        for(let i=0;i<10;i++)flare(g,x,y,tau*k*(i%2?3:5)*(1-p*2),4*k,i*tau/10+.22,i%2?0xffdd74:0xfffce1,1-p);
-        g.fillStyle(0xffffff,1-p);g.fillCircle(x,y,8*k*(1-p));
+        for(let i=0;i<10;i++)flare(g,x,y,tau*k*(i%2?3:5)*(1-p*2),4*k,i*tau/10+.22,i%2?0xffbb55:b.color,.68*(1-p));
+        g.lineStyle(2,b.color,.75*(1-p));g.strokeCircle(x,y,7*k*(1-p));
       }
     }
   }

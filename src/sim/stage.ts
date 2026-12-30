@@ -1,3 +1,4 @@
+import {flourish} from './mastery.js';
 import {cueFor} from './learning.js';
 import {chemistry} from '../music/chemistry.js';
 import {trigger} from './garage.js';
@@ -5,7 +6,7 @@ import type {WorldState} from './world.js';
 import type {Actor} from './types.js';
 
 export function stageState(){
-  return {duelReady:0,finishBy:0,duelUntil:0,duelName:'',starX:0,starY:0,bounceX:0,bounceY:0,pulses:0,nextPulse:0,accent:-1,weakUntil:0,riff:false,reply:false,lights:0,nextLight:0,last:null as Actor['attack'],
+  return {featureIndex:0,featureAt:0,duelReady:0,finishBy:0,duelUntil:0,duelName:'',starX:0,starY:0,bounceX:0,bounceY:0,pulses:0,nextPulse:0,accent:-1,weakUntil:0,riff:false,reply:false,lights:0,nextLight:0,last:null as Actor['attack'],
     strum:0,call:0,answer:0,lane:0,burst:0,shout:0,bonus:0,
     guitarHits:0,interrupts:0};
 }
@@ -32,6 +33,7 @@ export function stageStep(w:WorldState){
     s.answer=0;s.reply=reply=true;
   }
   if(riff||reply){
+    flourish(w);
     s.bonus=t+900;
     p.invulnerableMs=Math.max(p.invulnerableMs,750);
   }

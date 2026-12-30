@@ -1,3 +1,4 @@
+import {variations} from './director.js';
 import {influences} from './influence.js';
 import {relation,cueFor} from '../sim/learning.js';
 import {setlist,barTime,bars,chemistry,type Song,type Cue} from './chemistry.js';
@@ -80,6 +81,8 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
   }
   function label(p:Pair){
     const parts=[p.kit,p.guitar].flatMap(id=>influences(live.skills,id).map(x=>id.toUpperCase()+' • '+x.title));
+    const featured=variations(live.skills,p);
+    if(featured.length)parts.push('AUTO • '+featured.map(v=>v.id.toUpperCase()+' '+v.genre+' '+v.level).join(' / '));
     get('#learned').textContent=parts.length?(live.trained?'LESSONS ON':'LESSONS OFF'):'NO LESSONS';
     get('#learned').disabled=!parts.length||state==='stereo';
     get('p').textContent=relation(live.skills,p.kit,p.guitar).toUpperCase()+'  /  '+

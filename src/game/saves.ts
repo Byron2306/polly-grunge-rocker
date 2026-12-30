@@ -1,3 +1,4 @@
+import {lineUp,study} from '../sim/mastery.js';
 import {gig,type Learning} from '../sim/learning.js';
 import {buyPatch,stamp} from '../sim/road.js';
 import {equip,recruit,chapters,profile,parseSave,checkpoint,type Save,type Settings} from '../sim/profile.js';
@@ -104,6 +105,11 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
     if(!combo&&stage.bonus>w.elapsedMs){combo=true;data=gig(data,pair,'combo');}
     if(!clash&&stage.duelUntil>w.elapsedMs){clash=true;data=gig(data,pair,'clash');}
     if(w.club.finished||w.passage||w.polly.hp<=0){
+      if(w.polly.hp>0){
+        for(const id of lineUp(w))if(current.roster.includes(id)){
+          data=study(data,id,w.punk?'Punk':w.glam?'Glam':'Grunge',5);
+        }
+      }
       done=true;data=gig(data,pair,w.polly.hp<=0?'loss':'win');
     }
     if(data!==current.learning)write({...current,learning:data});
