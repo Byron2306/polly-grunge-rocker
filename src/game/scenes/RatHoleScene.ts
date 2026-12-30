@@ -105,8 +105,9 @@ if(c.inside){
       c.delay?dialogue[a.side?3:a.room]:a.interrupt>w.elapsedMs?'FEEDBACK!   RUSH CUT':
       a.lane?'MOVE OFF RED   /   LAND K TO CUT THE RUSH':a.amp?'SMASH THE GOLD AMP WITH K   /   +2 HP & STAGGER':
       a.room?'DODGE THE PIT OR INTERRUPT WITH A HEAVY':'SIDESTEP CHARGES   /   STRIKE ON RECOVERY';
-    g.fillStyle(0x120e19,.92);g.fillRoundedRect(90,143,780,39,5);
-    r.moveText.setOrigin(.5,0).setPosition(480,153).setFontSize(16).setColor(a.lane?'#ffce55':'#a2ffde').setText(hint).setVisible(true);
+    const banner=typeof window!=='undefined'&&Math.min(window.innerHeight,window.innerWidth*9/16)<480?195:143;
+    g.fillStyle(0x120e19,.92);g.fillRoundedRect(90,banner,780,39,5);
+    r.moveText.setOrigin(.5,0).setPosition(480,banner+10).setFontSize(16).setColor(a.lane?'#ffce55':'#a2ffde').setText(hint).setVisible(true);
     return;
   }
   if(w.glam){
