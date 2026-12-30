@@ -50,7 +50,9 @@ export function parseSave(raw:string):Save{
     if(v.road!==undefined){
       const {punk,patch,benefit}=v.road;
       if(!Number.isInteger(punk)||punk<0||punk>3||(punk&&ok.glam!==3)||typeof patch!=="boolean"||typeof benefit!=="boolean"||(benefit&&punk<2))throw Error("Invalid tour");
-      ok.road={punk,patch,benefit};
+      const rust=v.road.rust===undefined?0:v.road.rust;
+      if(!Number.isInteger(rust)||rust<0||rust>5||(rust&&punk!==3))throw Error('Invalid Rust checkpoint');
+      ok.road={rust,punk,patch,benefit};
       if(ledger(ok).cash<0)throw Error("Overdrawn");
     }
     const a=v.workshop;

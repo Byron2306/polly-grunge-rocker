@@ -1,6 +1,6 @@
 import {lineUp,study} from '../sim/mastery.js';
 import {gig,type Learning} from '../sim/learning.js';
-import {buyPatch,stamp} from '../sim/road.js';
+import {buyPatch,stampRust,stamp} from '../sim/road.js';
 import {equip,recruit,chapters,profile,parseSave,checkpoint,type Save,type Settings} from '../sim/profile.js';
 import type {Guest} from '../sim/visitors.js';
 import type {WorldState} from '../sim/world.js';
@@ -99,7 +99,9 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
     }
     if(done||w.club.delay||w.passage?.crossed)return;
     const pair={kit:w.lineup.drums.id,guitar:w.lineup.rhythm};
-    if(pair.kit!==current.seats.drums||pair.guitar!==current.seats.rhythm)return;
+    if(w.punk?.rust){
+      if(!current.roster.includes(pair.kit)||!current.roster.includes(pair.guitar))return;
+    }else if(pair.kit!==current.seats.drums||pair.guitar!==current.seats.rhythm)return;
     const stage=w.club.stage;
     let data=current.learning;
     if(!combo&&stage.bonus>w.elapsedMs){combo=true;data=gig(data,pair,'combo');}
@@ -107,7 +109,7 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
     if(w.club.finished||w.passage||w.polly.hp<=0){
       if(w.polly.hp>0){
         for(const id of lineUp(w))if(current.roster.includes(id)){
-          data=study(data,id,w.punk?'Punk':w.glam?'Glam':'Grunge',5);
+          data=study(data,id,w.punk?.rust?'Thrash':w.punk?'Punk':w.glam?'Glam':'Grunge',5);
         }
       }
       done=true;data=gig(data,pair,w.polly.hp<=0?'loss':'win');
@@ -170,7 +172,8 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
       performance();
       if(w.punk){
         if(current&&!w.punk.practice&&w.polly.hp>0&&(w.club.finished||w.passage)){
-          const next=stamp(current,w.punk.room+Number(w.club.finished||!w.passage?.crossed),w.punk.side);
+          const n=w.punk.room+Number(w.club.finished||!w.passage?.crossed);
+          const next=w.punk.rust?stampRust(current,n):stamp(current,n,w.punk.side);
           if(next!==current)write(next);
         }
         return;

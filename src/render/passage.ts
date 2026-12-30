@@ -1,6 +1,11 @@
 import {curtain,holdMs,type Passage} from '../sim/passage.js';
 
 const signs={
+  redline:['RUST NEVER SLEEPS   /   02','REDLINE RUN','Steer ↑ ↓   •   J strike   •   K boost   •   Dodge jumps'],
+  mill:['RUST NEVER SLEEPS   /   03','THE FOUNDRY','Break the belt drive. Find Kit’s recording.'],
+  freight:['RUST NEVER SLEEPS   /   04','LAST FREIGHT','Jump the barricades. Get the tape to Kit.'],
+  pit:['RUST NEVER SLEEPS   /   HEADLINER','THE CHAIN PIT','Axel Chains   ★   One last encore'],
+
   park:['PUNK DISTRICT   /   02','THE BOWL','Jax’s old crew kept the original gig flyers.'],
   warehouse:['PUNK DISTRICT   /   HEADLINER','UNIT 13','Tonight only   ★   RATCHET'],
   club:['RAT HOLE   /   SIDE ENTRANCE','INSIDE THE CLUB','Through the fire door. The crowd is waiting.'],

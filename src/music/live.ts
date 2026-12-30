@@ -396,6 +396,8 @@ export class Live {
     else this.position=wrap(seconds);
   }
   private amount(id:Part,p:Pair){
+    // The high guest lines answer the low pedal riff on Industrial Accident.
+    if(this.song==='rust'&&id==='guitars'&&p.guitar!=='vix')return p.guitar==='sable'?.46:.87;
     // Keep the buried hook from the two stereo masters under guest parts.
     if((this.song==='rent'||this.song==='chainsaw')&&id==='guitars'&&p.guitar!=='vix')return .31;
     return level(id,p);

@@ -1,3 +1,4 @@
+import {rustState,story,type Rust} from './rust.js';
 import {evade,resetChain} from './breakdown.js';
 import {enterClub,follower} from './club.js';
 import {createEnemy} from './enemies.js';
@@ -13,7 +14,7 @@ export const dialogue=[
   'RATCHET / You signed the deal, Jax.   JAX / Then I’ll tear it up.',
   'JAX / This one’s for the kids outside. Every cent buys them a kit.'
 ];
-export function beginPunk(w:WorldState,s:Save,room:number,practice=false,side=false){
+export function beginPunk(w:WorldState,s:Save,room:number,practice=false,side=false,rust=false){
   enterClub(w);
   w.owned=s.roster.slice(1);
   w.lineup=loadout([s.seats.drums],s.seats.rhythm);
@@ -21,11 +22,12 @@ export function beginPunk(w:WorldState,s:Save,room:number,practice=false,side=fa
   w.jax.enabled=w.club.bass=true;
   w.club.bassist=follower(65,475);
   w.club.round=4;
-  w.punk={room,practice,side,amp:true,clock:0,lane:0,blast:0,interrupt:0,
+  w.punk={rust:rust?rustState(room):undefined,room,practice,side,amp:true,clock:0,lane:0,blast:0,interrupt:0,
     ally:s.road.benefit&&s.seats.drums==='jax',patch:s.road.patch};
   preparePunk(w);
 }
 export interface Punk {
+  rust?:Rust;
   room:number;practice:boolean;side:boolean;amp:boolean;clock:number;lane:number;
   blast:number;interrupt:number;ally:boolean;patch:boolean;
 }
@@ -34,6 +36,10 @@ export function preparePunk(w:WorldState){
   w.enemies=[];w.tokens.clear();w.jax.target='';
   w.pickups=[];p.heldPickupId=null;
   w.club.delay=4200;
+  if(a.rust){
+    a.rust=rustState(a.room);
+    w.club.delay=a.rust.ride?0:story[a.room].length*2550;
+  }
   w.club.stage.duelUntil=w.club.stage.duelReady=w.club.stage.lights=0;
   p.position={x:220,y:420};p.facing=1;p.state='IDLE';p.attack=null;
   p.hp=p.maxHp;p.invulnerableMs=p.hitstunMs=0;
@@ -41,23 +47,30 @@ export function preparePunk(w:WorldState){
 }
 export function punkStep(w:WorldState,dt:number){
   const a=w.punk!,p=w.polly,c=w.club;
-  if(c.finished||p.hp<=0||w.passage)return;
+  if(a.rust?.ride||c.finished||p.hp<=0||w.passage)return;
   if(c.delay){
     c.delay=Math.max(0,c.delay-dt);
     if(c.delay)return;
-    for(let i=0;i<(a.side?3:2);i++){
-      const e=createEnemy(i===1&&a.room===1?'PROG':'PUNK');
+    for(let i=0;i<(a.side||a.rust&&a.room===2?3:2);i++){
+      const e=createEnemy(i===1&&(a.room===1||a.rust)?'PROG':a.rust&&i===2?'GLAM':'PUNK');
       e.position={x:690+i*95,y:[420,370,462][i]};
-      e.boss=!i&&a.room===2;
-      e.hp=e.maxHp=i?6:a.side?14:[10,15,32][a.room];
+      e.boss=!i&&a.room===(a.rust?4:2);
+      if(e.boss&&a.rust)e.axel=true;
+      e.hp=e.maxHp=i?6:a.rust?[12,0,15,0,42][a.room]:a.side?14:[10,15,32][a.room];
       w.enemies.push(e);
     }
   }
   if(!w.enemies.some(e=>e.hp>0)){
-    if(a.side||a.room===2){c.finished=w.sliceComplete=true;return;}
-    startPassage(w,a.room===0?'park':'warehouse');return;
+    if(a.side||a.room===(a.rust?4:2)){a.clock=w.elapsedMs;c.finished=w.sliceComplete=true;return;}
+    startPassage(w,a.rust?(a.room?'freight':'redline'):a.room===0?'park':'warehouse');return;
   }
   const time=w.elapsedMs;
+  if(a.rust&&a.room===2&&a.amp){
+    for(const actor of [p,...w.enemies]){
+      if(Math.abs(actor.position.y-420)<28)
+        actor.position.x=Math.max(50,actor.position.x-dt*.083);
+    }
+  }
   const hit=p.attack?.phase==='ACTIVE'&&p.attack.definition.id==='HEAVY';
   if(a.amp&&hit&&Math.abs(p.position.x-485)<=105&&Math.abs(p.position.y-424)<48){
     a.amp=false;a.lane=0;a.interrupt=time+980;
@@ -68,7 +81,7 @@ export function punkStep(w:WorldState,dt:number){
   }
   if(!a.room)return;
   const boss=w.enemies[0];
-  const period=boss.boss&&boss.hp<=16?2500:5000;
+  const period=boss.boss&&boss.hp<=boss.maxHp/2?2500:5000;
   a.clock=w.songMs??a.clock+dt;
   const phase=a.clock%period;
   if(!a.lane&&phase>=period-938&&phase<period-730&&a.interrupt<time)a.lane=p.position.y;

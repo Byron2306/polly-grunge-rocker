@@ -28,7 +28,7 @@ export interface AttackRuntime {
 }
 export interface Actor {
   performance?:import('./breakdown.js').PerformanceState;
-  boss?:boolean; vice?:boolean;
+  boss?:boolean; axel?:boolean; vice?:boolean;
   id: string;
   kind: 'POLLY' | EnemyKind;
   state: ActorState;

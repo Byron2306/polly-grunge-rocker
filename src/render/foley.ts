@@ -1,5 +1,22 @@
 // Short non-musical noise and low percussion transients. Reuse Phaser's context.
 export class Foley {
+  private engineUntil=0;
+  rev(speed:number){
+    const c=this.context;
+    if(!c||this.muted||c.state!=='running'||c.currentTime<this.engineUntil)return;
+    const t=c.currentTime,engine=c.createOscillator(),filter=c.createBiquadFilter(),gain=c.createGain();
+    this.engineUntil=t+.15;
+    engine.type='sawtooth';
+    engine.frequency.value=23+speed*.9+Math.sin(t*8)*3;
+    engine.frequency.linearRampToValueAtTime(engine.frequency.value+6,t+.19);
+    filter.frequency.value=speed*7;
+    gain.gain.value=0;
+    gain.gain.linearRampToValueAtTime(.053,t+.04);
+    gain.gain.setValueAtTime(.053,t+.15);
+    gain.gain.linearRampToValueAtTime(0,t+.19);
+    engine.connect(filter).connect(gain).connect(c.destination);
+    engine.start(t);engine.stop(t+.2);
+  }
   private noise?:AudioBuffer;
   private button=document.createElement('button');
   private muted=false;
