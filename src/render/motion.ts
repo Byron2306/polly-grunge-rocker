@@ -1,10 +1,10 @@
 import type {Actor} from '../sim/types.js';
 
-export const sheets=['polly','react','band','strike','crew','vice','axel','bouncer','rook','visitors'];
+export const sheets=['polly','react','band','strike','crew','vice','axel','vale','bouncer','rook','visitors'];
 export function pose(a:Actor,age:number) {
   const row=['POLLY','GLAM','PUNK','PROG'].indexOf(a.kind)*4;
   const pick=(sheet:string,frame:number,x=0,y=0)=>({sheet,frame,x:x*a.facing,y});
-  if(a.boss)return pick(a.axel?'axel':a.vice?'vice':'bouncer',a.state==='KO'?7:a.state==='HURT'||a.state==='KNOCKBACK'?6:
+  if(a.boss)return pick(a.vale?'vale':a.axel?'axel':a.vice?'vice':'bouncer',a.state==='KO'?7:a.state==='HURT'||a.state==='KNOCKBACK'?6:
     a.state==='ATTACK'?5:a.state==='THREATEN'?4:a.state==='APPROACH'||a.state==='ALIGN'?[1,2,3,2][Math.floor(age/116)%4]:0);
   if(a.state==='KO')return pick('react',row+3);
   if(a.state==='KNOCKBACK'||a.state==='HURT'){

@@ -4,6 +4,7 @@ export const setlist={
   glam:{title:'Glass Crown',bpm:96},
   punk:{title:'No Cover Charge',bpm:192},
   rust:{title:'Industrial Accident',bpm:192},
+  marrow:{title:'Marrow Engine',bpm:192},
   rent:{title:'Rent’s Due',bpm:96},
   backline:{title:'Backline',bpm:96},
   chainsaw:{title:'Chainsaw Diplomacy',bpm:192}

@@ -201,7 +201,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
     live.pause();fallback.pause();isolate(-1);song=id;state='loading';slider.disabled=true;
     get('output').textContent='Loading live parts…';
     get('h3').textContent=setlist[id].bpm+' BPM  /  '+bars(id)+' BARS';
-    get('#takeLive').textContent=id==='rust'?'PLAY RUST ▶':id==='punk'?'PLAY PUNK ▶':id==='glam'?'PLAY GLAM CITY ▶':'PLAY RAT HOLE ▶';
+    get('#takeLive').textContent=id==='marrow'?'PLAY OSSUARY ▶':id==='rust'?'PLAY RUST ▶':id==='punk'?'PLAY PUNK ▶':id==='glam'?'PLAY GLAM CITY ▶':'PLAY RAT HOLE ▶';
     el.querySelectorAll<HTMLButtonElement>('[data-song]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.song===id)));
     const controls=el.querySelectorAll<HTMLButtonElement>('#stems button,[data-call],#trade,#auto');
     controls.forEach(b=>b.disabled=true);

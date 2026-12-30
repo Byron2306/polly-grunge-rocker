@@ -21,6 +21,8 @@ import { TouchController, mergePlayerIntents } from '../../input/touch.js';
 import { installTouchControls } from '../../input/touchUi.js';
 import { isGameplayInputBlocked } from '../../platform/mobileShell.js';
 
+import {deathStep} from '../../sim/ossuary.js';
+import {ossuaryHud} from '../../render/ossuary.js';
 import {rideStep,yards} from '../../sim/rust.js';
 import {rideArt,banner as rustBanner} from '../../render/rust.js';
 import {PassageArt} from '../../render/passage.js';
@@ -32,7 +34,9 @@ function isMoveStage(stage:string):boolean { return stage==='MOVE1'||stage==='MO
 function render(scene:any):void {const r=runtime(scene),g=r.graphics,w=r.world,c=w.club,offset=c.inside?0:cameraOffsetX(w.polly.position.x);g.clear();r.passageArt.draw(w.passage);r.venue.setVisible(c.inside);r.venue.setDepth?.(-400);
 const rust=w.punk?.rust;
 rideArt(scene,r);
-if(rust){
+if(w.punk?.death){
+  r.venue.setTexture('ossuary',w.punk.room).setDisplaySize(960,540);
+}else if(rust){
   r.venue.setTexture('rust',[0,1,2,1,3][w.punk!.room]).setDisplaySize(960,540).setDepth(rust.ride?9700:-400);
   if(w.punk!.room===2&&w.punk!.amp&&!w.passage){
     g.fillStyle(0x080916,.63);g.fillRect(0,395,960,50);
@@ -51,7 +55,7 @@ if(rust){
 for(let i=0;i<r.layers.length;i++){const def=RAT_HOLE_LAYERS[i];r.layers[i].setVisible(!c.inside);r.layers[i].setPosition?.(ratHoleLayerScreenX(def,offset),0);}const actors=[w.polly,...w.enemies].sort((a,b)=>a.position.y-b.position.y);r.presenter.removeMissing(actors.map(a=>a.id));const fallbackIds=new Set<string>();for(const actor of actors)if(r.presenter.syncActor(actor,offset).fallback)fallbackIds.add(actor.id);for(const b of blockDescriptors(w).filter(b=>fallbackIds.has(b.id)).sort((a,b)=>a.depth-b.depth)){const sx=b.x-offset,sy=b.y;g.fillStyle(0x000000,.35);g.fillEllipse(sx-20,sy-8,40,12);g.fillStyle(b.color,1);g.fillRect(sx-b.width/2,sy-b.height,b.width,b.height);g.fillStyle(0x111111,1);g.fillRect(sx-24,sy-b.height-12,48,6);g.fillStyle(0x7bd36d,1);g.fillRect(sx-24,sy-b.height-12,48*(Math.max(0,b.hp)/b.maxHp),6);}r.fx.draw(w,offset,r.rehearsal.beat(w.elapsedMs));if(r.debugMode==='GEOMETRY')for(const d of debugGeometryDescriptors(w)){const color=d.kind==='BODY'?0x55ccff:d.kind==='HURT'?0x66ff88:0xffee55;g.lineStyle(d.kind==='ATTACK'?3:2,color,.95);g.strokeRect(d.x-offset,d.y,d.width,d.height);}g.fillStyle(0x0e0b19,.89);g.fillRoundedRect(12,12,288,62,5);
 r.guide.setVisible(!w.passage);
 const f=w.polly.performance;
-const hud=!!f&&!w.gig&&!w.passage&&!c.finished&&w.polly.hp>0;
+const hud=!(w.punk?.death&&w.punk.room===2)&&!!f&&!w.gig&&!w.passage&&!c.finished&&w.polly.hp>0;
 r.chain.setVisible(hud);r.meter.setVisible(hud);
 if(hud&&f){
   const tag=f.counter?'COUNTER   J / K':f.notice?f.verdict:'JJJ SWEEP  /  JJK SMASH';
@@ -115,6 +119,7 @@ if(c.inside){
     r.text.setText(rust?'RUST '+(a.room+1)+'/5  '+yards[a.room]:a.side?'BENEFIT   /   ALL AGES':'PUNK  '+(a.room+1)+'/3   '+stops[a.room]);
     r.hpText.setText(clash||(w.flash&&w.flash.until>w.elapsedMs?w.flash.text:a.practice?'PRACTICE   /   B MAP':'J HIT   K SMASH   B MAP'));
     if(enemy&&timing.left<=0)r.status.setText((enemy.boss?(rust?'AXEL CHAINS':'RATCHET'):'CREW')+'   '+Math.ceil(enemy.hp)+' HP'+(enemy.boss&&enemy.hp<=enemy.maxHp/2?'  FURY':''));
+    if(a.death){ossuaryHud(w,r);return;}
     if(rust?.ride){
       g.fillStyle(0x100915);g.fillRect(12,99,288,5);
       rideArt(scene,r,rust);
@@ -300,7 +305,15 @@ if(f&&w.club.stage.duelUntil===before){
   if(f.started>last)r.rehearsal.accent(f.parts.length>1?'duet':'kit');
   else if(timed)r.rehearsal.accent('lead');
 }
-if(w.punk)punkStep(w,dt);
+if(w.punk?.death){
+  deathStep(w,intent,dt);
+  const d=w.punk.death;
+  if(d.cue){
+    if(w.punk.room===2&&d.round===3)r.rehearsal.live.fourKnocks();
+    else r.rehearsal.answer(d.cue);
+    d.cue='';
+  }
+}else if(w.punk)punkStep(w,dt);
 else if(w.glam)glamStep(w,dt);
 else if(w.gig)gigStep(w,intent,dt,w.songMs);
 else if(w.club.inside)clubStep(w,dt);
@@ -310,6 +323,7 @@ else{
 }
 r.show.update(w.club.inside?'CLUB'+w.club.round:r.encounter.stage);r.previousKeys=new Set(r.currentKeys);}
 export const RatHoleScene={key:'RatHoleScene',preload(this:any){
+this.load.spritesheet('ossuary',asset('assets/ossuary.webp'),{frameWidth:836,frameHeight:470});
 this.load.spritesheet('rust',asset('assets/rust.webp'),{frameWidth:836,frameHeight:470});
 this.load.spritesheet('riders',asset('assets/riders.webp'),{frameWidth:320,frameHeight:320});
 this.load.spritesheet('tour',asset('assets/tour.png'),{frameWidth:836,frameHeight:470});for(let i=0;i<3;i++)this.load.image('glam'+i,asset('assets/glam'+i+'.png'));this.load.image('club',asset("assets/club.png"));for(const sheet of sheets)this.load.spritesheet(sheet,asset('assets/motion/'+sheet+'.png'),{frameWidth:192,frameHeight:160});this.load.spritesheet('rivals14',asset('assets/motion/rivals14.png'),{frameWidth:485,frameHeight:404});this.load.spritesheet('rivals',asset('assets/enemies/rivals.png'),{frameWidth:128,frameHeight:128});for(const sheet of spriteSheetsForManifest())this.load.spritesheet(sheet.assetKey,asset(sheet.path),{frameWidth:sheet.frameWidth,frameHeight:sheet.frameHeight});for(const layer of RAT_HOLE_LAYERS)this.load.image(layer.assetKey,asset(layer.path));},create(this:any){const world=createWorld();world.pickups=[createPickup('BOTTLE',230,340),createPickup('MIC_STAND',1320,320)];const currentKeys=new Set<string>(),touchController=new TouchController(),disposeTouch=installTouchControls(touchController),presenter=new ActorPresenter(this);const layers=RAT_HOLE_LAYERS.map(layer=>this.add.image(layer.worldX,0,layer.assetKey).setOrigin(0,0).setDepth(layer.depth));const rehearsal=installRehearsal(this.sound?.context),encounter=createRatHoleEncounter(),show=installShow(world,rehearsal,encounter),taps=new Set<string>();

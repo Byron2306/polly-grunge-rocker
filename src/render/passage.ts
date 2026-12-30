@@ -1,6 +1,10 @@
 import {curtain,holdMs,type Passage} from '../sim/passage.js';
 
 const signs={
+  vault:['THE OSSUARY   /   02','TAPE VAULT','Find Cal’s last take. Hold the cyan lane.'],
+  chapel:['THE OSSUARY   /   03','RED CHAPEL','J for Rook. K for Sable. Let them answer.'],
+  organ:['THE OSSUARY   /   HEADLINER','THE BONE ORGAN','Cantor Vale   ★   Break both seals'],
+
   redline:['RUST NEVER SLEEPS   /   02','REDLINE RUN','Steer ↑ ↓   •   J strike   •   K boost   •   Dodge jumps'],
   mill:['RUST NEVER SLEEPS   /   03','THE FOUNDRY','Break the belt drive. Find Kit’s recording.'],
   freight:['RUST NEVER SLEEPS   /   04','LAST FREIGHT','Jump the barricades. Get the tape to Kit.'],

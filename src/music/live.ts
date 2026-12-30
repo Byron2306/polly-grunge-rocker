@@ -140,6 +140,27 @@ export class Live {
     if(!line)return '';
     return (line.at>now?'NEXT ':'► ')+line.name;
   }
+  // Play Cal's four knocks from bar 40, then let the selected pair answer.
+  fourKnocks(){
+    if(!this.running||this.song!=='marrow'||!this.auto)return;
+    const ctx=this.ctx!,bar=barTime(this.song);
+    const at=this.origin+nextPhrase(ctx.currentTime-this.origin,bar);
+    this.stopResponse();
+    this.cue('duet',at+bar);
+    this.calls.unshift({at,end:at+bar,name:'FOUR KNOCKS'});
+    for(const {bed} of this.strips){
+      const v=bed.gain;
+      v.setValueAtTime(1,at-.035);
+      v.linearRampToValueAtTime(0,at);
+      v.setValueAtTime(0,at+bar-.028);
+    }
+    const src=ctx.createBufferSource();
+    src.buffer=this.buffers.get('rook')!;
+    src.connect(this.strips[0].meter);
+    src.start(at,39*bar,bar);
+    src.onended=()=>src.disconnect();
+    this.breaks.push(src);
+  }
   cue(c:Cue,when?:number,log=true){
     if(!this.running)return;
     this.refresh();
@@ -397,6 +418,8 @@ export class Live {
   }
   private amount(id:Part,p:Pair){
     // The high guest lines answer the low pedal riff on Industrial Accident.
+    if(this.song==='marrow'&&id==='guitars'&&p.guitar!=='vix')return .92;
+    if(this.song==='marrow'&&id==='sable'&&p.guitar==='sable')return .64;
     if(this.song==='rust'&&id==='guitars'&&p.guitar!=='vix')return p.guitar==='sable'?.46:.87;
     // Keep the buried hook from the two stereo masters under guest parts.
     if((this.song==='rent'||this.song==='chainsaw')&&id==='guitars'&&p.guitar!=='vix')return .31;

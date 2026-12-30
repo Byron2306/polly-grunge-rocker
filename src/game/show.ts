@@ -111,7 +111,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   function applyLearning(data:ReturnType<typeof profile>['learning']){
     w.musicSkills=deck.live.skills=data;
   }
-  function start(){
+  function start(announce=true){
     if(active||!guide.hidden||isGameplayInputBlocked())return;
     applyLearning(saves.tour().learning);deck.live.useLessons(true);
     active=true;w.jax.enabled=duo;
@@ -121,7 +121,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     const canvas=document.querySelector('canvas');
     if(canvas){canvas.tabIndex=-1;canvas.focus({preventScroll:true});}
     if(startedMusic)deck.start(duo);
-    if(duo)speak(w.lineup.drums.voice);
+    if(duo&&announce)speak(w.lineup.drums.voice);
   }
   const saves=installSaves(title,w,()=>({...deck.settings(),music:active?deck.settings().music:startedMusic,voices}),save=>{
     duo=true;startedMusic=save.settings.music;
@@ -171,20 +171,23 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     deck.city(true,preview??{kit:tour.seats.drums,guitar:tour.seats.rhythm});start();beginGlam(w,tour,retry??(tour.glam===3?0:tour.glam));
     w.glam!.practice=!!preview;
   }
-  function punk(side=false,choice?:Pair,retry?:number,rust=false){
+  function district(song:'punk'|'rust'|'marrow',side=false,choice?:Pair,retry?:number){
+    const death=song==='marrow',rust=song==='rust';
     if(retry===undefined)preview=choice;
     const old=saves.saved();
     const tour=old?.node===7?old:profile(7,{...deck.settings(),music:startedMusic,voices},{riff:true,reply:true});
-    const practice=!!preview||(rust?tour.road.punk!==3:tour.glam!==3);
-    const startRoom=retry??(rust?(practice?0:tour.road.rust%5):side?1:practice||tour.road.punk===3?0:tour.road.punk);
+    const unlocked={marrow:tour.road.rust===5,rust:tour.road.punk===3,punk:tour.glam===3};
+    const practice=!!preview||!unlocked[song];
+    const rooms={marrow:4,rust:5,punk:3};
+    const startRoom=retry??(side?1:practice?0:tour.road[song]%rooms[song]);
     room.close();fresh();duo=true;
     if(retry===undefined)startedMusic=!!preview||tour.settings.music;
     deck.setVolume(tour.settings.volume);
-    const pair:Pair=preview??(rust?{kit:'blitz',guitar:'lux'}:{kit:tour.seats.drums,guitar:tour.seats.rhythm});
+    const pair:Pair=preview??(death?{kit:'rook',guitar:'sable'}:rust?{kit:'blitz',guitar:'lux'}:{kit:tour.seats.drums,guitar:tour.seats.rhythm});
     w.lineup=loadout([pair.kit],pair.guitar);
-    deck.city(true,pair,rust?'rust':'punk');start();
-    beginPunk(w,{...tour,seats:{...tour.seats,drums:pair.kit,rhythm:pair.guitar}},startRoom,practice,side,rust);
-    if(preview||rust)w.owned=[...new Set([...w.owned,pair.kit,pair.guitar])];
+    deck.city(true,pair,song);start(!death);
+    beginPunk(w,{...tour,seats:{...tour.seats,drums:pair.kit,rhythm:pair.guitar}},startRoom,practice,side,song);
+    if(preview||death||rust)w.owned=[...new Set([...w.owned,pair.kit,pair.guitar])];
     saves.navigation();
   }
   function home(){
@@ -196,14 +199,13 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   const atlas=installTour(saves,{
     home,garage:()=>garage.open(),band:backstage,
     rat:()=>{if(saves.saved())btn('continue').click();else start();},
-    glam:()=>city(),punk:side=>punk(side),rust:()=>punk(false,undefined,undefined,true)
+    glam:()=>city(),punk:side=>district('punk',side),rust:()=>district('rust'),marrow:()=>district('marrow')
   });
   function openMap(){home();atlas.open();}
   btn('worldTour').onclick=openMap;
   document.querySelector<HTMLButtonElement>('#tourBack')!.onclick=openMap;
   const studio=installStudio(deck.live,()=>deck.settings().volume,(p,song)=>{
-    if(song==='rust'){punk(false,p,undefined,true);return;}
-    if(song==='punk'){punk(false,p);return;}
+    if(song==='marrow'||song==='rust'||song==='punk'){district(song,false,p);return;}
     if(song==='glam'){city(undefined,p);return;}
     fresh();startedMusic=true;duo=true;
     const seats=saves.saved()?.seats;
@@ -228,7 +230,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   function backstage(){
     stop();deck.stop();room.open();
   }
-  btn('start').onclick=start;
+  btn('start').onclick=()=>start();
   btn('encore').onclick=()=>{start();if(active)encore(w);};
   btn('club').onclick=()=>{start();if(active)enterClub(w);};
   const lab=soundcheck(title,id=>{
@@ -269,7 +271,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   return {
     running:()=>active&&!room.visible()&&!garage.visible(),backstage,exitCity,
     retry(){
-      if(w.punk){startedMusic=deck.settings().music;punk(w.punk.side,preview,w.club.finished&&!w.punk.side?0:w.punk.room,!!w.punk.rust);return true;}
+      if(w.punk){startedMusic=deck.settings().music;district(w.punk.death?'marrow':w.punk.rust?'rust':'punk',w.punk.side,preview,w.club.finished&&!w.punk.side?0:w.punk.room);return true;}
       if(w.glam){startedMusic=deck.settings().music;city(w.club.finished?0:w.glam.room);return true;}
       const save=saves.memorySave();
       if(!save)return false;
