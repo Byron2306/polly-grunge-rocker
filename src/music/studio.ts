@@ -185,9 +185,13 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
   get('#restart').onclick=()=>seek(0);
   slider.oninput=()=>seek(Number(slider.value));
   get('#transport').onclick=()=>{intended=!intended;live.unlock();sync();};
+  let nextPaint=0;
   function draw(){
     if(el.hidden)return;
     if(state==='live')live.tick();
+    frame=requestAnimationFrame(draw);
+    if(performance.now()<nextPaint)return;
+    nextPaint=performance.now()+40;
     room.frame();updateRecorder();
     const t=state==='live'?live.time:state==='stereo'?fallback.currentTime:0,left=live.left;
     get('#spot').textContent=live.spotlight;
@@ -197,9 +201,8 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
     get('output').textContent=state==='loading'?'Loading live parts…':state==='stereo'?'Original stereo mix • live parts unavailable':
       nameOf(live.current)+(left>0?'  →  '+nameOf(pair)+' in '+left.toFixed(1)+'s':'  •  BAR '+(song==='noise'?noiseMeter(t):song==='seven'?measure(t*1000):(1+Math.floor(t/barTime(song)))+' / '+bars(song)));
     get('#transport').textContent=intended?'PAUSE':'PLAY';
-    frame=requestAnimationFrame(draw);
   }
-  function close(){if(el.hidden)return;recorder.stop();room.end();live.useLessons(true);isolate(-1);serial++;el.hidden=true;cancelAnimationFrame(frame);live.pause();fallback.pause();}
+  function close(){if(el.hidden)return;recorder.stop();room.end();live.useLessons(true);isolate(-1);serial++;el.hidden=true;cancelAnimationFrame(frame);live.release();fallback.pause();fallback.removeAttribute("src");fallback.load();}
   get('#leaveLive').onclick=close;
   get('#takeLive').onclick=()=>{close();launch(pair,song);};
   document.addEventListener('visibilitychange',sync);

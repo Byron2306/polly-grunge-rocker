@@ -98,10 +98,25 @@ export function installRehearsal(ctx?:AudioContext){
     picker.value=choice;
   }
   const live=new Live(ctx);
+  const preference='polly.combat.stereo';
+  let stereo=!!(document as Document&{wasDiscarded?:boolean}).wasDiscarded||new URLSearchParams(location.search).get('lite')==='1';
+  try{stereo ||= localStorage.getItem(preference)==='1';}catch{}
+  let waiting=false,paintAt=0;
+  let loader:AbortController|undefined;
   let usingParts=false,requested=pairs[0];
   const songTime=()=>usingParts?live.time:audio.currentTime;
   const quiet=()=>usingParts?!live.running||!live.unlocked:audio.paused||audio.seeking||audio.readyState<2;
   const tag=document.createElement("span");tag.textContent="AUDIO ONLY";
+  // A clean reload/navigation sends pagehide. An interrupted Live fight
+  // leaves a tab-local hint to retry the next launch in stereo, once.
+  const activeMix='polly.live.inflight';
+  function markLive(on:boolean){
+    try{if(on)sessionStorage.setItem(activeMix,'1');else sessionStorage.removeItem(activeMix);}catch{}
+  }
+  const cleanExit=()=>markLive(false);
+  try{stereo ||= sessionStorage.getItem(activeMix)==='1';}catch{}
+  cleanExit();
+  window.addEventListener('pagehide',cleanExit);
   let prepared=false;
   const trade=document.createElement('button');
   trade.textContent='⚡';trade.title='Trade solos';
@@ -133,13 +148,14 @@ export function installRehearsal(ctx?:AudioContext){
   let wanted=false, disposed=false, revision=0;
   let feedback='', expires=0, streak=0;
   let lastAttack:Actor['attack']=null;
-  const blocked=()=>document.hidden||isGameplayInputBlocked();
+  const blocked=()=>waiting||document.hidden||isGameplayInputBlocked();
   function report(message:string){
     if(status.textContent!==message) status.textContent=message;
   }
   function sync(){
-    if(disposed||button.disabled) return;
+    if(disposed)return;
     if(!wanted||blocked()){audio.pause();if(usingParts)live.pause();return;}
+    if(button.disabled)return;
     if(usingParts){
       live.unlock();
       if(!live.running)live.play(requested);
@@ -156,18 +172,27 @@ export function installRehearsal(ctx?:AudioContext){
   let urls:string[]=[];
   function release(){urls.forEach(url=>URL.revokeObjectURL(url));urls=[];}
   function performanceMix(song:Song,pair:Pair=requested){
-    select.value=song;requested=pair;options('host');
-    picker.disabled=true;void load(0,true);
+    select.value=song;requested=pair;options(song==='backline'?'jax':'host');
+    picker.disabled=true;void load(0,!stereo);
+    if(stereo){tag.textContent='STEREO';picker.disabled=select.disabled;}
   }
   async function load(offset=0,interactive=false){
+    markLive(interactive);
     prepared=true;
     if(usingParts)live.pause();
     trade.hidden=true;
     const rev=++revision;
+    loader?.abort();
+    const {signal}=loader=new AbortController();
+    if(!interactive)live.release();
+    fusion.clear();
     usingParts=false;tag.textContent=interactive?'LOADING':'AUDIO ONLY';
     const id=select.value;
     const mode=interactive?'host':picker.value;
-    const partsReady=interactive?live.ready(id as Song).then(()=>true,()=>false):undefined;
+    const partsReady=interactive?Promise.resolve().then(async()=>{
+      if(signal.aborted)return false;
+      await live.ready(id as Song,requested);return true;
+    }).catch(()=>false):undefined;
     const file=recording(id,mode);
     panel.querySelector<HTMLElement>('#fusion')!.style.display=mode==='band'?'flex':'none';
     fusion.tick(false,false);
@@ -185,14 +210,14 @@ export function installRehearsal(ctx?:AudioContext){
       source.type=ext==='ogg'?'audio/ogg; codecs="vorbis"':'audio/mpeg';
       if(!audio.canPlayType(source.type)) continue;
       try{
-        const res=await fetch(asset('assets/music/'+file+'.'+ext));
+        const res=await fetch(asset('assets/music/'+file+'.'+ext),{signal});
         if(!res.ok)continue;
         const blob=await res.blob();
         if(rev!==revision||disposed)return;
         source.src=URL.createObjectURL(blob);
         urls.push(source.src);
         sources.push(source);
-      }catch{continue;}
+      }catch{if(signal.aborted)return;continue;}
     }
     if(rev!==revision||disposed)return;
     button.disabled=false;
@@ -206,7 +231,7 @@ export function installRehearsal(ctx?:AudioContext){
     audio.load();
     audio.onloadedmetadata=()=>{if(rev===revision&&offset>0)audio.currentTime=offset;};
     report('M or tap ▶');
-    fetch(asset('data/pattern-maps/'+id+'.json')).then(res=>res.text()).then(json=>{
+    fetch(asset('data/pattern-maps/'+id+'.json'),{signal}).then(res=>res.text()).then(json=>{
       if(rev!==revision||disposed) return;
       const parsed=parsePatternMapJson(json);
       if(parsed.trackId!==(id==='chainsaw'?'host-003-chainsaw-diplomacy':id)) throw Error();
@@ -219,7 +244,8 @@ export function installRehearsal(ctx?:AudioContext){
         if(rev!==revision||disposed)return;
         if(!live.unlocked&&wanted&&!blocked())throw Error('Web Audio blocked');
         const position=audio.currentTime;
-        audio.pause();usingParts=true;live.volume(audio.volume);live.seek(position);
+        audio.pause();audio.onloadedmetadata=null;audio.replaceChildren();audio.load();release();
+        usingParts=true;live.volume(audio.volume);live.seek(position);
         picker.replaceChildren();
         for(const pair of pairs)picker.add(new Option(nameOf(pair),pair.kit+'-'+pair.guitar));
         picker.value=requested.kit+'-'+requested.guitar;
@@ -254,9 +280,10 @@ export function installRehearsal(ctx?:AudioContext){
       else options('band');
       void load(live.time);
     }else if(usingParts){
-      requested=pairs[picker.selectedIndex];live.queue(requested);
+      const pair=pairs[picker.selectedIndex],rev=revision;
+      void live.changePair(pair).then(ok=>{if(ok&&rev===revision)requested=pair;}).catch(()=>{if(rev===revision){picker.value=requested.kit+"-"+requested.guitar;report("Mix unavailable");}});
     }else if(picker.value==='live'){
-      performanceMix(select.value as Song);
+      options('host');picker.disabled=true;void load(audio.currentTime,true);
     }else void load(audio.currentTime);
     picker.blur();
   };
@@ -273,10 +300,19 @@ export function installRehearsal(ctx?:AudioContext){
     if(!document.body.classList.contains('opening')&&e.code==='KeyM'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)toggle();
   }
   window.addEventListener('keydown',key);
-  document.addEventListener('visibilitychange',sync);
+  document.addEventListener('visibilitychange',visibility);
   let wasBlocked=blocked();
+  function visibility(){
+    wasBlocked=blocked();
+    if(!document.body.classList.contains('opening'))sync();
+  }
+  window.addEventListener('resize',visibility);
+  window.addEventListener('pageshow',visibility);
   return {
     live,performanceMix,
+    stereo:()=>stereo,
+    toggleStereo(){stereo=!stereo;try{localStorage.setItem(preference,stereo?'1':'0');}catch{}},
+    loading(on:boolean){if(waiting!==on){waiting=on;visibility();}},
     fold(){if(panel.classList.contains('compact'))return false;expand(false);fold.focus({preventScroll:true});return true;},
     togglePanel(){fold.click();},
     rivalry(kit:string,guitar:string){
@@ -292,12 +328,16 @@ export function installRehearsal(ctx?:AudioContext){
     city(on:boolean,pair:Pair=pairs[0],song:Song='glam'){
       if(usingParts)live.pause();
       usingParts=false;requested=pair;
-      if(!on)revision++;
+      if(!on){revision++;cleanExit();}
       expand(false);
       if(on)live.unlock();
       select.disabled=picker.disabled=seek.disabled=on;
       if(on)performanceMix(song,pair);
-      else {prepared=false;audio.pause();select.value='rent';}
+      else {
+        loader?.abort();live.release();fusion.clear();
+        prepared=false;waiting=false;map=undefined;wanted=false;
+        audio.pause();audio.onloadedmetadata=null;audio.replaceChildren();audio.load();release();select.value='rent';
+      }
     },
     lineup(d:string,g:string){
       performanceMix('backline',{kit:d,guitar:g});
@@ -346,16 +386,20 @@ export function installRehearsal(ctx?:AudioContext){
       return streak>0;
     },
     frame(jax=false,bass=false,world?:import("../sim/world.js").WorldState){
+      if(usingParts)live.tick(world);
+      const now=performance.now();
+      if(now<paintAt)return;
+      paintAt=now+(panel.classList.contains('compact')?100:50);
       if(picker.value==='band')fusion.tick(jax,bass);
       if(wasBlocked!==blocked()){wasBlocked=blocked();sync();}
       if(!usingParts&&!button.disabled&&audio.error){wanted=false;report('Audio failed · try MP3');}
       const label=wanted?'II M':'▶ M';
       if(button.textContent!==label)button.textContent=label;
       if(usingParts){
-        live.tick(world);
         trade.disabled=!live.running;
         const left=live.left;
-        tag.textContent=left>0?'→ '+left.toFixed(1)+'s':live.spotlight||chemistry(live.current).name.toUpperCase();
+        const name=left>0?'→ '+left.toFixed(1)+'s':live.spotlight||chemistry(live.current).name.toUpperCase();
+        if(tag.textContent!==name)tag.textContent=name;
       }
       const duration=usingParts?80:Number.isFinite(audio.duration)?audio.duration:80;
       const stamp=clock(songTime())+' / '+clock(duration);
@@ -377,10 +421,13 @@ export function installRehearsal(ctx?:AudioContext){
 
     },
     dispose(){
+      cleanExit();window.removeEventListener("pagehide",cleanExit);
       document.removeEventListener('pointerdown',outside);
       live.dispose();fusion.dispose();disposed=true;
       window.removeEventListener('keydown',key);
-      document.removeEventListener('visibilitychange',sync);
+      document.removeEventListener('visibilitychange',visibility);
+      window.removeEventListener('resize',visibility);window.removeEventListener('pageshow',visibility);
+      loader?.abort();
       audio.pause();audio.replaceChildren();audio.load();release();panel.remove();
     }
   };

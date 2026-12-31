@@ -31,6 +31,6 @@ export function poster(){
       <button id="city">GLAM CITY</button><button id="encore">ENCORE ▶</button></div>
       <h3>AUDIO</h3>
       <div><button id="talk">VOICES ON</button><button id="music">MUSIC ON</button>
-      <button id="listen">SOUNDCHECK</button></div>
+      <button id="listen">SOUNDCHECK</button><button id="mixMode" title="Stereo uses less memory during fights">COMBAT • LIVE</button></div>
     </section>`;
 }

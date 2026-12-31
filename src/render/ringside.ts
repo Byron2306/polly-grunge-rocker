@@ -1,3 +1,4 @@
+import {tintLabel} from './textStyle.js';
 import type {WorldState} from '../sim/world.js';
 import type {Actor} from '../sim/types.js';
 import {BREAK,OPEN_MS,headliner,act,moveName,threatZones} from '../sim/headliners.js';
@@ -36,8 +37,8 @@ export class Ringside{
     const color=open?mint:tone(e),phase=act(e);
     const label=headliner(e).toUpperCase()+'  /  ACT '+phase;
     const cue=open?'BROKEN  +1 DMG  '+(left/1000).toFixed(1)+'s':call?moveName(e).toUpperCase():e.state==='RECOVER'?'PUNISH NOW':phase>1?'ENRAGED':'BUILD BREAK';
-    this.title.setText(label.padEnd(27)+Math.ceil(e.hp)+' HP').setColor('#fff1d5').setVisible(true);
-    this.detail.setText(cue.padEnd(21)+(open?'':'BREAK '+(e.pressure??0)+'/'+BREAK)).setColor(open?'#76ffdb':call?'#ffbb76':'#ffdc8e').setVisible(true);
+    tintLabel(this.title.setText(label.padEnd(27)+Math.ceil(e.hp)+' HP'),'#fff1d5').setVisible(true);
+    tintLabel(this.detail.setText(cue.padEnd(21)+(open?'':'BREAK '+(e.pressure??0)+'/'+BREAK)),open?'#76ffdb':call?'#ffbb76':'#ffdc8e').setVisible(true);
     g.fillStyle(night,.95);g.fillRect(310,72,314,57);
     g.fillStyle(color);g.fillRect(310,72,4,57);
     g.fillStyle(0x482438);g.fillRect(320,96,294,8);
@@ -131,7 +132,7 @@ export class Ringside{
       placed.push({x:cx,y:cy});
       g.fillStyle(night,.96);g.fillRoundedRect(cx-width/2,cy-11,width,22,4);
       g.fillStyle(open?mint:danger?rose:gold);g.fillRect(cx-width/2,cy+8,width*(open?clamp(((e.openUntil??0)-w.elapsedMs)/OPEN_MS):u),3);
-      sign.setPosition(cx,cy-2).setText(msg).setColor(open?'#76ffdc':danger?'#ffad9a':'#ffd078').setVisible(true);
+      tintLabel(sign.setPosition(cx,cy-2).setText(msg),open?'#76ffdc':danger?'#ffad9a':'#ffd078').setVisible(true);
       if(danger&&!open){
         const px=p.position.x-offset,py=p.position.y;
         base.lineStyle(3,rose,.85);base.strokeEllipse(px,py,54,16);

@@ -42,7 +42,7 @@ function string(out:Float32Array,pos:number,y:Float32Array,level:number,rate:num
   }
 }
 const ratio=(note:number)=>2**(note/12);
-export function renderTrack(buffer:AudioBuffer,bank:Samples,notes:Note[],id:string,song:Song,base=0){
+export function renderTrack(buffer:Pick<AudioBuffer,"duration"|"numberOfChannels"|"getChannelData">,bank:Samples,notes:Note[],id:string,song:Song,base=0){
   const left=buffer.getChannelData(0),right=buffer.numberOfChannels>1?buffer.getChannelData(1):left;
   const short=buffer.duration<79;
   const root=song==='glam'||song==='chainsaw'?0:-2;
@@ -143,7 +143,18 @@ export function renderTrack(buffer:AudioBuffer,bank:Samples,notes:Note[],id:stri
   if(kit&&a!==b)b.set(a);
 }
 
-export async function studioParts(decoder:BaseAudioContext,song:Song,signal:AbortSignal,cached?:Samples){
+export type Work={song:Song;bank:Samples;channels:number;length:number;entries:[string,Note[],number][]};
+export type RenderJob=Omit<Work,'bank'>&{bank?:Samples;scratch:Float32Array<ArrayBuffer>[]};
+function run(worker:Worker,data:RenderJob,signal:AbortSignal){
+  return new Promise<Float32Array<ArrayBuffer>[]>((resolve,reject)=>{
+    const abort=()=>reject(Error('Cancelled'));
+    signal.addEventListener('abort',abort,{once:true});
+    worker.onmessage=e=>{signal.removeEventListener('abort',abort);resolve(e.data);};
+    worker.onerror=e=>{signal.removeEventListener('abort',abort);e.preventDefault();reject(Error('Audio worker unavailable'));};
+    worker.postMessage(data,data.scratch.map(a=>a.buffer));
+  });
+}
+export async function studioParts(decoder:BaseAudioContext,song:Song,signal:AbortSignal,cached?:Samples,needed?:Set<string>){
   const fetchPart=async(path:string)=>{
     const r=await fetch(asset(path),{signal});if(!r.ok)throw Error(path);return r;
   };
@@ -152,21 +163,47 @@ export async function studioParts(decoder:BaseAudioContext,song:Song,signal:Abor
     cached??fetchPart('assets/music/studio.ogg').then(r=>r.arrayBuffer()).then(x=>decoder.decodeAudioData(x)).then(splitBank)
   ]);
   const buffers=new Map<string,AudioBuffer>();
-  let slice=performance.now();
+  const jobs=new Map<string,Work>();
   for(const [id,events] of Object.entries(chart)){
-    if(signal.aborted)throw Error('Superseded');
     const match=/^(breaks|rivals)(\d+)$/.exec(id);
     const name=match?match[1]:id;
-    let buf=buffers.get(name);
-    if(!buf){
-      const length=(match?name==='breaks'?19:14:32)*80000;
-      buf=decoder.createBuffer(['bass','rook','drums','blitz'].includes(name)?1:2,length,hz);
-      buffers.set(name,buf);
-    }
-    renderTrack(buf,bank,events,id,song,match?Number(match[2])*80000:0);
-    if(performance.now()-slice>18){
-      await new Promise(r=>setTimeout(r,0));slice=performance.now();
-    }
+    const length=(match?name==='breaks'?19:14:32)*80000;
+    const channels=['bass','rook','drums','blitz'].includes(name)?1:2;
+    if(!jobs.has(name))jobs.set(name,{bank,song,length,channels,entries:[]});
+    jobs.get(name)!.entries.push([id,events,match?Number(match[2])*80000:0]);
   }
-  return {buffers,bank};
+  async function prepare(names:Iterable<string>){
+    let worker:Worker|undefined;
+    let scratch:RenderJob['scratch']=[];
+    let fallback=typeof Worker==='undefined'||location.protocol==='file:';
+    try{
+      for(const name of names){
+        if(signal.aborted)throw Error('Superseded');
+        if(buffers.has(name))continue;
+        const job=jobs.get(name);
+        if(!job)throw Error('Missing chart: '+name);
+        let pcm:Float32Array<ArrayBuffer>[]|undefined;
+        if(!fallback){
+          try{
+            const first=!worker;
+            worker??=new Worker('dist/music/renderWorker.js?r23d',{type:'module'});
+            pcm=await run(worker,{...job,bank:first?bank:undefined,scratch},signal);
+            scratch=pcm;
+          }catch{if(signal.aborted)throw Error('Superseded');worker?.terminate();worker=undefined;fallback=true;}
+        }
+        const buf=decoder.createBuffer(job.channels,job.length,hz);
+        if(pcm)pcm.forEach((a,i)=>buf.copyToChannel(a,i));
+        else{
+          for(const [id,events,offset] of job.entries){
+            await new Promise(r=>setTimeout(r,0));
+            if(signal.aborted)throw Error('Superseded');
+            renderTrack(buf,bank,events,id,song,offset);
+          }
+        }
+        buffers.set(name,buf);
+      }
+    }finally{worker?.terminate();}
+  }
+  await prepare(needed??jobs.keys());
+  return {buffers,bank,prepare};
 }

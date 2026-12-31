@@ -63,6 +63,9 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   title.querySelector<HTMLElement>('#poster')!.style.backgroundImage='url("'+asset('assets/title.png')+'")';
   const btn=(id:string)=>title.querySelector<HTMLButtonElement>('#'+id)!;
   const extras=btn('tour');
+  const modeLabel=()=>btn('mixMode').textContent=deck.stereo()?'COMBAT • STEREO':'COMBAT • LIVE';
+  btn('mixMode').onclick=()=>{deck.toggleStereo();modeLabel();};
+  modeLabel();
   function more(open:boolean){
     extras.hidden=!open;
     btn('more23').setAttribute('aria-expanded',String(open));

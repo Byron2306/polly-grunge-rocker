@@ -1,5 +1,7 @@
+import {sizeLabel,tintLabel} from '../../render/textStyle.js';
 import {cueFloor} from '../../render/ringside.js';
-import {fighters,foeLabel} from '../../sim/foes.js';
+import {VenueLoader,venueFor} from '../venues.js';
+import {foeLabel} from '../../sim/foes.js';
 import {punkStep,stops,dialogue} from '../../sim/punk.js';
 import {gigStep,gallop,spotY} from '../../sim/visitors.js';
 import {encore,clubStep,groove} from '../../sim/club.js';
@@ -36,26 +38,23 @@ import {rideArt,banner as rustBanner} from '../../render/rust.js';
 import {PassageArt} from '../../render/passage.js';
 import {startPassage} from '../../sim/passage.js';
 import {glamStep,venues,stars,lines} from '../../sim/glam.js';
-interface SceneRuntime { health:any; frostChoice?:boolean; chain:any; meter:any; passageArt:PassageArt; bandText:any; venue:any; show:ReturnType<typeof installShow>; taps:Set<string>; status:any; guide:any; fx:ImpactLayer; rehearsal:ReturnType<typeof installRehearsal>; world:ReturnType<typeof createWorld>; encounter:ReturnType<typeof createRatHoleEncounter>; clock:FixedStepClock; currentKeys:Set<string>; previousKeys:Set<string>; touchController:TouchController; disposeTouch:()=>void; graphics:any; text:any; hpText:any; moveText:any; presenter:ActorPresenter; debugMode:DebugGeometryMode; layers:any[]; }
+interface SceneRuntime { loader:VenueLoader; panorama?:any; bikes?:any[]; health:any; frostChoice?:boolean; chain:any; meter:any; passageArt:PassageArt; bandText:any; venue:any; show:ReturnType<typeof installShow>; taps:Set<string>; status:any; guide:any; fx:ImpactLayer; rehearsal:ReturnType<typeof installRehearsal>; world:ReturnType<typeof createWorld>; encounter:ReturnType<typeof createRatHoleEncounter>; clock:FixedStepClock; currentKeys:Set<string>; previousKeys:Set<string>; touchController:TouchController; disposeTouch:()=>void; graphics:any; text:any; hpText:any; moveText:any; presenter:ActorPresenter; debugMode:DebugGeometryMode; layers:any[]; }
 function runtime(scene:any):SceneRuntime { return scene.__pollyRuntime as SceneRuntime; }
 function isMoveStage(stage:string):boolean { return stage==='MOVE1'||stage==='MOVE2'; }
-function render(scene:any):void {const r=runtime(scene),g=r.graphics,w=r.world,c=w.club,offset=c.inside?0:cameraOffsetX(w.polly.position.x);g.clear();r.passageArt.draw(w.passage);r.venue.setVisible(c.inside);r.venue.setDepth?.(-400);
+function render(scene:any):void {const r=runtime(scene),g=r.graphics,w=r.world,c=w.club,offset=c.inside?0:cameraOffsetX(w.polly.position.x);g.clear();r.passageArt.draw(w.passage);r.venue.setVisible(c.inside);const depth=w.punk?.rust?.ride?9700:-400;if(r.venue.depth!==depth)r.venue.setDepth(depth);
 const rust=w.punk?.rust;
 rideArt(scene,r);
 if(r.frostChoice){
   r.chain.setOrigin(0).setPosition(321,17);r.meter.setOrigin(0).setPosition(321,45).setColor('#8bffe0');
   r.frostChoice=false;
 }
-if(w.punk?.capital){
-  r.venue.setTexture('capital',w.punk.room).setDisplaySize(960,540).setDepth(-400);
-}else if(w.punk?.prog){
-  r.venue.setTexture('spire',w.punk.room).setDisplaySize(960,540).setDepth(-400);
-}else if(w.punk?.winter){
-  r.venue.setTexture('frost',w.punk.room).setDisplaySize(960,540);
-}else if(w.punk?.death){
-  r.venue.setTexture('ossuary',w.punk.room).setDisplaySize(960,540);
-}else if(rust){
-  r.venue.setTexture('rust',[0,1,2,1,3][w.punk!.room]).setDisplaySize(960,540).setDepth(rust.ride?9700:-400);
+if(w.punk){
+  const id=venueFor(w),frame=rust?[0,1,2,1,3][w.punk.room]:w.punk.room;
+  if(r.venue.texture.key!==id||Number(r.venue.frame.name)!==frame){
+    r.venue.setTexture(id,frame).setDisplaySize(960,540);
+  }
+}
+if(rust){
   if(w.punk!.room===2&&w.punk!.amp&&!w.passage){
     g.fillStyle(0x080916,.63);g.fillRect(0,395,960,50);
     g.lineStyle(4,0xfbbd44,.61);
@@ -64,10 +63,7 @@ if(w.punk?.capital){
       g.lineBetween(x,420,x+15,403);g.lineBetween(x,420,x+15,437);
     }
   }
-}else if(w.punk){
-  if(r.venue.texture?.key!=='tour'||Number(r.venue.frame?.name)!==w.punk.room)
-    r.venue.setTexture('tour',w.punk.room).setDisplaySize(960,540);
-}else if(c.inside&&r.venue.texture?.key!==(w.glam?'glam'+w.glam.room:'club')){
+}else if(!w.punk&&c.inside&&r.venue.texture?.key!==(w.glam?'glam'+w.glam.room:'club')){
   r.venue.setTexture?.(w.glam?'glam'+w.glam.room:'club');r.venue.setScale?.(1);
 }
 for(let i=0;i<r.layers.length;i++){const def=RAT_HOLE_LAYERS[i];r.layers[i].setVisible(!c.inside);r.layers[i].setPosition?.(ratHoleLayerScreenX(def,offset),0);}const actors=[w.polly,...w.enemies].sort((a,b)=>a.position.y-b.position.y);r.presenter.removeMissing(actors.map(a=>a.id));const fallbackIds=new Set<string>();for(const actor of actors)if(r.presenter.syncActor(actor,offset).fallback)fallbackIds.add(actor.id);for(const b of blockDescriptors(w).filter(b=>fallbackIds.has(b.id)).sort((a,b)=>a.depth-b.depth)){const sx=b.x-offset,sy=b.y;g.fillStyle(0x000000,.35);g.fillEllipse(sx-20,sy-8,40,12);g.fillStyle(b.color,1);g.fillRect(sx-b.width/2,sy-b.height,b.width,b.height);g.fillStyle(0x111111,1);g.fillRect(sx-24,sy-b.height-12,48,6);g.fillStyle(0x7bd36d,1);g.fillRect(sx-24,sy-b.height-12,48*(Math.max(0,b.hp)/b.maxHp),6);}r.fx.draw(w,offset,r.rehearsal.beat(w.elapsedMs));if(r.debugMode==='GEOMETRY')for(const d of debugGeometryDescriptors(w)){const color=d.kind==='BODY'?0x55ccff:d.kind==='HURT'?0x66ff88:0xffee55;g.lineStyle(d.kind==='ATTACK'?3:2,color,.95);g.strokeRect(d.x-offset,d.y,d.width,d.height);}g.fillStyle(0x100a19,.93);g.fillRect(12,12,288,62);
@@ -82,7 +78,7 @@ if(hud&&f){
   const mobile=document.body.classList.contains('touch-capable');
   g.fillStyle(0x100a19,.92);g.fillRoundedRect(310,12,222,55,5);
   g.fillStyle(f.counter?0x77ffdc:0xffbd54);g.fillRect(310,12,3,55);
-  r.chain.setText(badge+tag).setColor(f.counter?'#7bffe5':'#ffdb78');
+  tintLabel(r.chain.setText(badge+tag),f.counter?'#7bffe5':'#ffdb78');
   r.meter.setText((mobile?'DODGE':'SPACE')+' '+cooldown(f.ready)+'  '+(w.jax.enabled?'BAND '+cooldown(f.lock):'SOLO'));
   g.fillStyle(0x443447);g.fillRect(321,37,200,3);
   g.fillStyle(0xff5582);g.fillRect(321,37,200*f.window/1320,3);
@@ -135,7 +131,7 @@ g.fillStyle(0x120a18,.93);g.fillRoundedRect(x-67,y-22,134,27,4);
 g.fillStyle(0x4d3549);g.fillRect(x-63,y-2,126,4);
 g.fillStyle(color);g.fillRect(x-63,y-2,126*timing.progress,4);
 r.guide.setPosition(x,y-19).setText(pending?'QUEUED '+pending:timing.left>0?(timing.canQueue?'QUEUE':timing.phase)+remaining:f?.dodge?'DODGE':f?.counter?'COUNTER NOW':r.rehearsal.prompts(90)||timing.phase);
-r.guide.setColor(r.guide.text.includes('NOW')?'#74ffe2':timing.canQueue?'#ffce54':'#fff7d4');}
+tintLabel(r.guide,r.guide.text.includes('NOW')?'#74ffe2':timing.canQueue?'#ffce54':'#fff7d4');}
 if(c.inside){
   if(w.punk){
     const a=w.punk,enemy=w.enemies.find(x=>x.hp>0);
@@ -189,7 +185,7 @@ if(c.inside){
       a.room?'DODGE THE PIT OR INTERRUPT WITH A HEAVY':'SIDESTEP CHARGES   /   STRIKE ON RECOVERY';
     const banner=typeof window!=='undefined'&&Math.min(window.innerHeight,window.innerWidth*9/16)<480?195:143;
     g.fillStyle(0x120e19,.92);g.fillRoundedRect(90,banner,780,39,5);
-    r.moveText.setOrigin(.5,0).setPosition(480,banner+10).setFontSize(rust?15:16).setColor(a.lane?'#ffce55':'#a2ffde').setText(hint).setVisible(true);
+    tintLabel(sizeLabel(r.moveText.setOrigin(.5,0).setPosition(480,banner+10),rust?15:16),a.lane?'#ffce55':'#a2ffde').setText(hint).setVisible(true);
     return;
   }
   if(w.glam){
@@ -228,10 +224,10 @@ if(c.inside){
       a.flash>w.elapsedMs?'COUNTERED!':real?'DODGE  '+(a.lane<422?'↓':'↑')+'   LEAVE THE STRIPE':
       a.guard?'GOLD GUARD  •  STOP ATTACKING':a.phase>=1250?'PINK IS A FAKE  •  WAIT FOR CYAN':'OPEN  •  STRIKE!';
     g.fillStyle(0x13091e,.91);g.fillRoundedRect(87,145,786,38,6);
-    r.moveText.setOrigin(.5,0).setPosition(480,153).setFontSize(c.delay?16:19).setColor(c.delay||c.finished?'#fff2be':real?'#8bfffa':'#ffda85').setText(hint).setVisible(true);
+    tintLabel(sizeLabel(r.moveText.setOrigin(.5,0).setPosition(480,153),c.delay?16:19),c.delay||c.finished?'#fff2be':real?'#8bfffa':'#ffda85').setText(hint).setVisible(true);
     return;
   }
-  r.moveText.setColor?.('#fff7d4');
+  tintLabel(r.moveText,'#fff7d4');
   if(w.gig){
     const a=w.gig,foe=w.enemies[0],x=270;
     const left=Math.max(0,Math.ceil((26500-a.time)/1000));
@@ -275,7 +271,7 @@ if(c.inside){
     }
     if(a.time<a.flash)hint=a.feedback;
     if(a.time<1500)hint='GET READY  /  '+a.id.toUpperCase();
-    r.moveText.setOrigin(.5,0).setPosition(480,137).setFontSize(19).setText(hint).setVisible(true);
+    sizeLabel(r.moveText.setOrigin(.5,0).setPosition(480,137),19).setText(hint).setVisible(true);
     return;
   }
   const boss=w.enemies.find(e=>e.boss);
@@ -295,7 +291,7 @@ if(c.inside){
   if(w.flash&&w.flash.until>w.elapsedMs)r.hpText.setText(w.flash.text);
   if(clash)r.hpText.setText(clash);
   if(w.polly.hp<=0)r.hpText.setText('G GARAGE    R RETRY');
-  r.moveText.setOrigin(.5,0).setPosition(480,139).setFontSize(21).setText(msg).setVisible(!!msg);
+  sizeLabel(r.moveText.setOrigin(.5,0).setPosition(480,139),21).setText(msg).setVisible(!!msg);
   if(w.polly.state==='KO'){r.text.setText('KO  /  TAP OR PRESS R TO RETRY');r.moveText.setVisible(false);}
   return;
 }
@@ -365,22 +361,23 @@ else{
 }
 r.show.update(w.club.inside?'CLUB'+w.club.round:r.encounter.stage);r.previousKeys=new Set(r.currentKeys);}
 export const RatHoleScene={key:'RatHoleScene',preload(this:any){
-for(const id of Object.keys(fighters))this.load.spritesheet('foe-'+id,asset('assets/foes/'+id+'.webp'),{frameWidth:192,frameHeight:160});
-this.load.spritesheet('capital',asset('assets/capital.webp'),{frameWidth:836,frameHeight:470});
-this.load.spritesheet('spire',asset('assets/spire.webp'),{frameWidth:836,frameHeight:470});
-this.load.spritesheet('frost',asset('assets/frost.webp'),{frameWidth:836,frameHeight:470});
-this.load.spritesheet('ossuary',asset('assets/ossuary.webp'),{frameWidth:836,frameHeight:470});
-this.load.spritesheet('rust',asset('assets/rust.webp'),{frameWidth:836,frameHeight:470});
-this.load.spritesheet('riders',asset('assets/riders.webp'),{frameWidth:320,frameHeight:320});
-this.load.spritesheet('tour',asset('assets/tour.png'),{frameWidth:836,frameHeight:470});for(let i=0;i<3;i++)this.load.image('glam'+i,asset('assets/glam'+i+'.png'));this.load.image('club',asset("assets/club.png"));for(const sheet of sheets)this.load.spritesheet(sheet,asset('assets/motion/'+sheet+'.png'),{frameWidth:192,frameHeight:160});this.load.spritesheet('rivals14',asset('assets/motion/rivals14.png'),{frameWidth:485,frameHeight:404});this.load.spritesheet('rivals',asset('assets/enemies/rivals.png'),{frameWidth:128,frameHeight:128});for(const sheet of spriteSheetsForManifest())this.load.spritesheet(sheet.assetKey,asset(sheet.path),{frameWidth:sheet.frameWidth,frameHeight:sheet.frameHeight});for(const layer of RAT_HOLE_LAYERS)this.load.image(layer.assetKey,asset(layer.path));},create(this:any){const world=createWorld();world.pickups=[createPickup('BOTTLE',230,340),createPickup('MIC_STAND',1320,320)];const currentKeys=new Set<string>(),touchController=new TouchController(),disposeTouch=installTouchControls(touchController),presenter=new ActorPresenter(this);const layers=RAT_HOLE_LAYERS.map(layer=>this.add.image(layer.worldX,0,layer.assetKey).setOrigin(0,0).setDepth(layer.depth));const rehearsal=installRehearsal(this.sound?.context),encounter=createRatHoleEncounter(),show=installShow(world,rehearsal,encounter),taps=new Set<string>();
+this.load.image('club',asset("assets/club.png"));for(const sheet of sheets)this.load.spritesheet(sheet,asset('assets/motion/'+sheet+'.png'),{frameWidth:192,frameHeight:160});this.load.spritesheet('rivals14',asset('assets/motion/rivals14.png'),{frameWidth:485,frameHeight:404});this.load.spritesheet('rivals',asset('assets/enemies/rivals.png'),{frameWidth:128,frameHeight:128});for(const sheet of spriteSheetsForManifest())this.load.spritesheet(sheet.assetKey,asset(sheet.path),{frameWidth:sheet.frameWidth,frameHeight:sheet.frameHeight});},create(this:any){const world=createWorld();world.pickups=[createPickup('BOTTLE',230,340),createPickup('MIC_STAND',1320,320)];const currentKeys=new Set<string>(),touchController=new TouchController(),disposeTouch=installTouchControls(touchController),presenter=new ActorPresenter(this);const loader=new VenueLoader(this,()=>{
+  const r=runtime(this);
+  r.venue.setTexture('club').setScale(1).setDepth(-400);
+  r.presenter.removeMissing([]);r.fx.clearVenue();
+  r.panorama?.destroy();r.panorama=undefined;
+  for(const b of r.bikes??[])b.destroy();
+  for(const layer of r.layers)layer.destroy();
+  r.bikes=[];r.layers=[];
+});const rehearsal=installRehearsal(this.sound?.context),encounter=createRatHoleEncounter(),show=installShow(world,rehearsal,encounter),taps=new Set<string>();
 const status=this.add.text(26,78,'',{fontFamily:'monospace',fontSize:'13px',fontStyle:'bold',color:'#8cffdf'}).setDepth(10000);
 const guide=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'13px',fontStyle:'bold',color:'#fff7d4'}).setOrigin(.5,0).setDepth(10000);
 const bandText=this.add.text(26,109,'',{fontFamily:'monospace',fontSize:'13px',fontStyle:'bold',color:'#fff3c0'}).setDepth(10000);
 const chain=this.add.text(321,17,'',{fontFamily:'monospace',fontSize:'14px',fontStyle:'bold',color:'#ffda75'}).setDepth(10000);
 const meter=this.add.text(321,45,'',{fontFamily:'monospace',fontSize:'12px',fontStyle:'bold',color:'#8bffe0'}).setDepth(10000);
 const health=this.add.text(286,38,'',{fontFamily:'monospace',fontSize:'12px',fontStyle:'bold',color:'#ff96b4'}).setOrigin(1,0).setDepth(10000);
-this.__pollyRuntime={health,chain,meter,passageArt:new PassageArt(this),bandText,venue:this.add.image(0,0,"club").setOrigin(0,0).setDepth(-400).setVisible(false),show,taps,status,guide,rehearsal,fx:new ImpactLayer(this),world,encounter,clock:new FixedStepClock(),currentKeys,previousKeys:new Set<string>(),touchController,disposeTouch,presenter,debugMode:'AESTHETIC',layers,graphics:this.add.graphics().setDepth(9900),text:this.add.text(26,19,'',{fontFamily:'monospace',fontSize:'15px',fontStyle:'bold',color:'#ffdb89'}).setScrollFactor(0).setDepth(10000),hpText:this.add.text(26,54,'',{fontFamily:'monospace',fontSize:'11px',color:'#e5d7dc'}).setScrollFactor(0).setDepth(10000),moveText:this.add.text(720,88,'',{fontFamily:'monospace',fontSize:'34px',fontStyle:'bold',color:'#ffe276',stroke:'#111111',strokeThickness:5}).setScrollFactor(0).setDepth(10000)} as SceneRuntime;const keys=new AbortController();
-const reset=()=>{currentKeys.clear();taps.clear();runtime(this).previousKeys.clear();touchController.resetMove();touchController.setSprint(false);};
+this.__pollyRuntime={loader,health,chain,meter,passageArt:new PassageArt(this),bandText,venue:this.add.image(0,0,"club").setOrigin(0,0).setDepth(-400).setVisible(false),show,taps,status,guide,rehearsal,fx:new ImpactLayer(this),world,encounter,clock:new FixedStepClock(),currentKeys,previousKeys:new Set<string>(),touchController,disposeTouch,presenter,debugMode:'AESTHETIC',layers:[],graphics:this.add.graphics().setDepth(9900),text:this.add.text(26,19,'',{fontFamily:'monospace',fontSize:'15px',fontStyle:'bold',color:'#ffdb89'}).setScrollFactor(0).setDepth(10000),hpText:this.add.text(26,54,'',{fontFamily:'monospace',fontSize:'11px',color:'#e5d7dc'}).setScrollFactor(0).setDepth(10000),moveText:this.add.text(720,88,'',{fontFamily:'monospace',fontSize:'34px',fontStyle:'bold',color:'#ffe276',stroke:'#111111',strokeThickness:5}).setScrollFactor(0).setDepth(10000)} as SceneRuntime;const keys=new AbortController();
+const reset=()=>{currentKeys.clear();taps.clear();runtime(this).previousKeys.clear();touchController.resetMove();touchController.setSprint(false);touchController.consumeIntent();};
 window.addEventListener('keydown',(ev:KeyboardEvent)=>{
   if(!show.running()||ev.ctrlKey||ev.altKey||ev.metaKey)return;
   if(ev.code.startsWith('Arrow') && !(ev.target instanceof HTMLInputElement || ev.target instanceof HTMLSelectElement))ev.preventDefault();
@@ -392,4 +389,22 @@ window.addEventListener('keydown',(ev:KeyboardEvent)=>{
 },{signal:keys.signal});
 window.addEventListener('keyup',ev=>currentKeys.delete(ev.code),{signal:keys.signal});
 window.addEventListener('blur',reset,{signal:keys.signal});
-this.input.on('pointerdown',()=>{if(!show.running()||world.gig)return;if((world.punk||world.glam)&&world.club.finished){reset();show.exitCity();return;}if(world.club.finished&&!world.club.encore&&world.club.bass){reset();show.backstage();return;}if(world.club.finished&&!world.club.encore){reset();encore(world);return;}if(world.club.finished||world.polly.state==='KO'){reset();if(!show.retry())window.location.reload();}});this.events?.once?.('shutdown',()=>{keys.abort();show.dispose();runtime(this).rehearsal.dispose();disposeTouch();presenter.destroy();});render(this);},update(this:any,_time:number,delta:number){const r=runtime(this);if(!r.show.running())return;r.rehearsal.frame(r.world.jax.enabled,r.world.club.bass,r.world);if(!isGameplayInputBlocked())r.clock.advance(delta,dt=>combatStep(this,dt));render(this);}};
+document.addEventListener('visibilitychange',reset,{signal:keys.signal});
+window.addEventListener('resize',()=>{if(isGameplayInputBlocked())reset();},{signal:keys.signal});
+this.input.on('pointerdown',()=>{if(!show.running()||world.gig)return;if((world.punk||world.glam)&&world.club.finished){reset();show.exitCity();return;}if(world.club.finished&&!world.club.encore&&world.club.bass){reset();show.backstage();return;}if(world.club.finished&&!world.club.encore){reset();encore(world);return;}if(world.club.finished||world.polly.state==='KO'){reset();if(!show.retry())window.location.reload();}});this.events?.once?.('shutdown',()=>{keys.abort();show.dispose();runtime(this).rehearsal.dispose();disposeTouch();presenter.destroy();});
+this.scene.setVisible(false);
+},update(this:any,_time:number,delta:number){
+  const r=runtime(this);
+  const running=r.show.running();
+  const id=running?venueFor(r.world):undefined;
+  const ready=r.loader.ready(id);
+  if(running)r.rehearsal.loading(!ready);
+  const visible=running&&ready&&!document.hidden&&!isGameplayInputBlocked();
+  if(this.sys.settings.visible!==visible)this.scene.setVisible(visible);
+  if(!visible)return;
+  if(id==='street'&&!r.layers.length){
+    r.layers=RAT_HOLE_LAYERS.map(layer=>this.add.image(layer.worldX,0,layer.assetKey).setOrigin(0,0).setDepth(layer.depth));
+  }
+  r.rehearsal.frame(r.world.jax.enabled,r.world.club.bass,r.world);r.clock.advance(delta,dt=>combatStep(this,dt));
+  if(venueFor(r.world)===id)render(this);
+}};

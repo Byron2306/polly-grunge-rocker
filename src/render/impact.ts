@@ -113,12 +113,15 @@ export function visibleBurst(now:number,born:number){
 export class ImpactLayer {
   private cast?:WorldState['polly'];
   private lastTime=-1;
+  clearVenue(){
+    for(const c of this.corpses.values())c.sprite.destroy();
+    this.corpses.clear();this.bursts=[];this.hp.clear();this.previous=null;
+    this.lastBurst=this.lastShout=0;
+  }
   private sync(w:WorldState){
     if(this.cast!==w.polly||w.elapsedMs<this.lastTime){
       this.cast=w.polly;
-      this.bursts=[];this.hp.clear();this.previous=null;
-      for(const c of this.corpses.values())c.sprite.destroy();
-      this.corpses.clear();this.lastBurst=this.lastShout=0;
+      this.clearVenue();
     }
     this.lastTime=w.elapsedMs;
   }

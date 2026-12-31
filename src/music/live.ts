@@ -5,7 +5,7 @@ import {home} from '../sim/mastery.js';
 import {decide,grid,names,variations,phraseBuffer,type Reaction,type Variation} from './director.js';
 import type {WorldState} from '../sim/world.js';
 import {learning,cueFor,type Learning} from '../sim/learning.js';
-import {overdub} from './influence.js';
+import {influences,overdub} from './influence.js';
 import {asset} from '../platform/asset.js';
 
 import {barTime,kits,guitars,signature,span,trading,highlight,type Song,type Cue} from './chemistry.js';
@@ -29,7 +29,20 @@ export function channel(id:Part){
 }
 type Bus={src:AudioBufferSourceNode;gain:GainNode;id:Part};
 
-// All tracks loop from the same sample. Switching a seat only automates its gains.
+// Studio needs every seat for the mix sliders and offline export. Combat needs
+// only the audible bed, learned parts, and the short solo and response banks.
+export function combatParts(song:Song,pair:Pair,skills:Learning){
+  const ids=new Set(['bass','lead','breaks','rivals']);
+  const guitar=pair.guitar==='vix'?'guitars':pair.guitar;
+  ids.add(pair.kit==='jax'?'drums':pair.kit);ids.add(guitar);
+  if(!['glam','punk','backline'].includes(song))ids.add('guitars');
+  if(song==='marrow')ids.add('rook');
+  for(const id of [pair.guitar,...(ids.has('guitars')?['vix']:[])]){
+    for(const {teacher} of influences(skills,id))ids.add(teacher==='vix'?'guitars':teacher);
+  }
+  return ids;
+}
+
 export class Live {
   jam?:Setup;
   onPhrase?:(name:string,bar:number)=>void;
@@ -118,6 +131,41 @@ export class Live {
   song:Song='glam';
   private buffers=new Map<string,AudioBuffer>();
   private ticket=0;
+  private prepare?:(names:Iterable<string>)=>Promise<void>;
+  private extending=Promise.resolve();
+  private swap=0;
+  private compact=false;
+  // A late response must never attach to another song or take over a new mix.
+  private extend(ids:Iterable<string>){
+    const prepare=this.prepare,ticket=this.ticket;
+    const task=this.extending.then(async()=>{
+      if(ticket!==this.ticket||!prepare)return false;
+      await prepare(ids);
+      return ticket===this.ticket;
+    });
+    this.extending=task.then(()=>{},()=>{});
+    return task;
+  }
+  async changePair(pair:Pair){
+    const swap=++this.swap;
+    const needed=combatParts(this.song,pair,this.skills);
+    if([...needed].some(id=>!this.buffers.has(id))){
+      if(!await this.extend(needed)||swap!==this.swap)return false;
+    }
+    if(this.running){
+      const at=this.ctx!.currentTime+.04;
+      for(const id of parts)if(this.amount(id,pair)&&!this.buses.some(b=>b.id===id)){
+        const bus=this.connectPart(id,this.current,at,wrap(at-this.origin));
+        this.addLesson(bus,at);
+      }
+    }
+    this.queue(pair);
+    return true;
+  }
+  release(){
+    this.ticket++;this.swap++;this.controller?.abort();this.prepare=undefined;
+    this.pause();this.rooms.clear();this.buffers.clear();this.studio=false;
+  }
   private controller?:AbortController;
   private breaks:AudioBufferSourceNode[]=[];
   private calls:{at:number;end:number;name:string}[]=[];
@@ -171,6 +219,11 @@ export class Live {
     const ctx=this.ctx!,at=grid(this.origin,ctx.currentTime,this.song);
     const guests:Part[]=['guitars','drums','lux','blitz','rook','sable','iris'];
     const seats=index===7?guests:index===8?['lead','bass','guitars','drums'] as Part[]:[guests[index]];
+    if(seats.some(id=>!this.buffers.has(id))&&index>=7){
+      const origin=this.origin;
+      void this.extend(seats).then(ok=>{if(ok&&origin===this.origin)this.rally(index);}).catch(()=>{});
+      return;
+    }
     const duration=index>=7?5:1.25;
     if(index<7){
       const kits=['jax','blitz','rook'];
@@ -299,7 +352,7 @@ export class Live {
     const custom=typeof mode==='object';
     const id=custom?mode.id:mode==='blast'||mode==='rush'?p.kit:p.guitar;
     const index=id===p.kit?0:id==='dex'?2:id==='polly'||id==='finn'?3:1;
-    const sourceId=index===3?'lead':index===2?'bass':index===1?(p.guitar==='vix'?'guitars':p.guitar):'drums';
+    const sourceId=index===3?'lead':index===2?'bass':index===1?(p.guitar==='vix'?'guitars':p.guitar):(p.kit==='jax'?'drums':p.kit);
     const src=ctx.createBufferSource(),gain=ctx.createGain();
     if(!custom&&this.calls.length)this.clearBreaks();
     src.buffer=phraseBuffer(ctx,this.song,wrap(at-this.origin),this.buffers.get(sourceId)!,index,mode,this.studio?this.samples17:undefined);
@@ -376,28 +429,29 @@ export class Live {
       });
     }
   }
-  async ready(song:Song='glam'){
+  async ready(song:Song='glam',pair?:Pair){
     if(!this.ctx||this.ctx.state==='closed')throw Error('No Web Audio');
-    const ticket=++this.ticket;
-    this.controller?.abort();
-    if(this.song===song&&this.buffers.size===parts.length+2)return;
-    this.pause();this.buffers.clear();
+    this.compact=!!pair;
+    const needed=pair?combatParts(song,pair,this.skills):undefined;
+    if(this.song===song&&(needed?[...needed].every(id=>this.buffers.has(id)):this.buffers.size===parts.length+2))return;
+    this.release();
+    const ticket=this.ticket;
     const controller=this.controller=new AbortController();
     const decoder=new OfflineAudioContext(2,1,32000);
     let buffers=new Map<string,AudioBuffer>();
     this.studio=false;
     try{
-      const session=await studioParts(decoder,song,controller.signal,this.samples17);
+      const session=await studioParts(decoder,song,controller.signal,this.samples17,needed);
       if(ticket!==this.ticket)throw Error('Superseded');
-      buffers=session.buffers;this.samples17=session.bank;this.studio=true;
+      this.prepare=session.prepare;buffers=session.buffers;this.samples17=session.bank;this.studio=true;
     }catch{
       if(ticket!==this.ticket)throw Error('Superseded');
       // Retain the original stems on browsers missing the sample decoder.
     }
-    const room=buffers.has('drums')?Promise.resolve(undefined):this.kit?Promise.resolve(this.kit):fetch(asset('assets/music/room-kit.wav'),{signal:controller.signal})
+    const room=this.studio?Promise.resolve(undefined):this.kit?Promise.resolve(this.kit):fetch(asset('assets/music/room-kit.wav'),{signal:controller.signal})
       .then(r=>r.arrayBuffer()).then(data=>new OfflineAudioContext(1,1,16000).decodeAudioData(data))
       .then(b=>b.length===25600?b:undefined).catch(()=>undefined);
-    const queue:string[]=[...parts,'breaks','rivals'].filter(id=>!buffers.has(id));
+    const queue:string[]=this.studio?[]:[...parts,'breaks','rivals'].filter(id=>!buffers.has(id));
     const work=async()=>{
       while(queue.length&&ticket===this.ticket){
         const id=queue.shift()!;
@@ -442,27 +496,34 @@ export class Live {
     const start=ctx.currentTime+.03;
     this.position=wrap(offset);this.origin=start-this.position;this.current=pair;
     this.nextAuto=this.origin+5+10*Math.ceil((this.position-4.98)/10);
+    const active=this.compact&&this.prepare?combatParts(this.song,pair,this.skills):undefined;
     for(const id of parts){
+      if(!this.buffers.has(id)||active&&!this.amount(id,pair))continue;
+      this.connectPart(id,pair,start,this.position);
+    }
+    for(const bus of this.buses)this.addLesson(bus,start);
+    this.color();
+  }
+  private connectPart(id:Part,pair:Pair,start:number,offset:number){
+      const ctx=this.ctx!;
       const src=ctx.createBufferSource(),gain=ctx.createGain();
       src.buffer=this.buffers.get(id)!;src.loop=true;src.loopEnd=duration;
       gain.gain.value=0;gain.gain.linearRampToValueAtTime(this.amount(id,pair),start+.012);
-      src.connect(gain);gain.connect(this.strips[channel(id)].bed);src.start(start,this.position);
+      src.connect(gain);gain.connect(this.strips[channel(id)].bed);src.start(start,offset);
       const bus={src,gain,id};
       this.buses.push(bus);
       const kit=this.rooms.get(id);
       if(kit){
         const room=ctx.createBufferSource(),level=ctx.createGain();
         room.buffer=kit;room.loop=true;level.gain.value=this.room?1:0;
-        room.connect(level);level.connect(gain);room.start(start,this.position);
+        room.connect(level);level.connect(gain);room.start(start,offset);
         this.ambience.push({source:room,gain:level});
       }
       if(channel(id)<2){
         const color=ctx.createGain();color.gain.value=0;
         src.connect(color);color.connect(this.strips[channel(id)].bed);this.accents.set(id,color);
       }
-    }
-    for(const bus of this.buses)this.addLesson(bus,start);
-    this.color();
+      return bus;
   }
   pause(){
     for(const src of this.bells){src.stop();src.disconnect();}
@@ -473,6 +534,7 @@ export class Live {
     for(const {src,gain} of this.buses){src.stop();src.disconnect();gain.disconnect();}
     for(const {source,gain} of this.layers){source.stop();source.disconnect();gain.disconnect();}
     for(const {source,gain} of this.ambience){source.stop();source.disconnect();gain.disconnect();}
+    for(const gain of this.accents.values())gain.disconnect();
     this.ambience=[];this.accents.clear();
     this.layers=[];this.buses=[];
   }
@@ -554,5 +616,5 @@ export class Live {
       return pcm;
     }finally{copy.dispose();}
   }
-  dispose(){this.ticket++;this.controller?.abort();this.pause();this.master?.disconnect();this.limiter?.disconnect();this.buffers.clear();this.rooms.clear();}
+  dispose(){this.release();this.master?.disconnect();this.limiter?.disconnect();this.buffers.clear();this.rooms.clear();}
 }

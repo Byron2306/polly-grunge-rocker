@@ -7,6 +7,7 @@ if (typeof Phaser !== 'undefined') {
   new Phaser.Game({
     ...config,
     type: Phaser.AUTO,
+    loader:{maxParallelDownloads:4},
     parent: 'game-root',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: 960, height: 540 },
   });

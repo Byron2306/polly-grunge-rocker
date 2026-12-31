@@ -63,6 +63,7 @@ export function installFusion(panel:HTMLElement,audio:HTMLAudioElement,ctx?:Audi
   events.forEach(name=>audio.addEventListener(name,stop));
   return {
     tick,
+    clear(){ticket++;stop();part=undefined;},
     async load(id:string){
       const n=++ticket;
       stop();part=undefined;failed=false;update();
