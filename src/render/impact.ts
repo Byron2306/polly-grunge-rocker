@@ -1,12 +1,13 @@
+import {Ringside} from './ringside.js';
 import {fighters,zones} from '../sim/foes.js';
-import {animateMember,answerFX,warning} from './ensemble.js';
+import {animateMember,answerFX} from './ensemble.js';
 import {guitar,singer} from '../sim/stage.js';
 import {CONTACT,WINDUP,type Shot} from '../sim/band.js';
 import {Foley} from './foley.js';
 import type {Actor} from '../sim/types.js';
 import type {WorldState} from '../sim/world.js';
 
-type Burst={x:number;y:number;dir:number;born:number;power:number;color:number;ko:boolean;row:number};
+type Burst={x:number;y:number;dir:number;born:number;power:number;color:number;ko:boolean;row:number;hit:string;damage:number;boss:boolean};
 const ink={POLLY:0xff3867,GLAM:0xff47b0,PUNK:0xff6931,PROG:0x47f5dc};
 const rows=['POLLY','GLAM','PUNK','PROG'];
 const tau=Math.PI*2;
@@ -17,28 +18,13 @@ function districtFX(a:Actor,w:WorldState,base:any,g:any,offset:number){
   if(!warn&&a.state!=='ATTACK')return;
   const u=Math.min(1,t/(warn?f.wind:c.active));
   const areas=zones(a);
-  for(const z of areas){
-    const left=z.x-offset-z.w,top=z.y-z.h;
-    base.fillStyle(color,warn?.09+.09*u:.25);
-    base.fillRect(left,top,z.w*2,z.h*2);
-    base.lineStyle(2,color,.74);
-    base.strokeRect(left,top,z.w*2,z.h*2);
-    if(warn){
-      base.lineStyle(3,0xffdb96,.95);
-      base.lineBetween(left,top,left+z.w*2*u,top);
-    }
-  }
   if(f.link){
     const ally=w.enemies.find(e=>e.id===f.link&&e.hp>0);
     if(ally){
       g.lineStyle(2,color,.74);g.lineBetween(x,y-80,ally.position.x-offset,ally.position.y-80);
     }
   }
-  if(warn){
-    g.lineStyle(2,f.rage?0xff3737:color,1);g.strokeCircle(x,y-150,10);
-    g.fillStyle(color);g.fillCircle(x,y-150,8*u);
-    return;
-  }
+  if(warn)return;
   if(id==='flashbulb'){
     const z=areas[0],tx=z.x-offset;
     g.fillStyle(color,.22*(1-u));g.fillTriangle(x,y-93,tx-z.w,z.y,tx+z.w,z.y);
@@ -149,6 +135,7 @@ export class ImpactLayer {
   private bassist:any;
   private foley:Foley;
   private slipping=false;
+  private hits=new WeakSet<Actor>();
   private played=new WeakSet<object>();
   private previous:Actor['attack']=null;
   private labels:any[]=[];
@@ -195,7 +182,11 @@ export class ImpactLayer {
     label.setVisible(true).setText((bass?'BASS ':blitz?'BLITZ '+(s.beat??1)+' ':rook?(s.second?'ROOK II ':'ROOK I '):'JAX ')+(s.ko?'KO':s.interrupted?'BREAK':'−'+Number(s.hit.toFixed(2))))
       .setPosition(Math.max(55,Math.min(905,tx)),ty-88-t*32).setAlpha(Math.min(1,(1-t)*4));
   }
+  private ringside:Ringside;
+  private numbers:any[]=[];
   constructor(private scene:any){
+    this.ringside=new Ringside(scene);
+    for(let i=0;i<6;i++)this.numbers.push(scene.add.text(0,0,'',{fontFamily:'monospace',fontSize:'16px',fontStyle:'bold',stroke:'#130920',strokeThickness:4}).setOrigin(.5).setDepth(8990).setVisible(false));
     this.labels=['#70ffe8','#ffd067'].map(color=>scene.add.text(0,0,'',{fontFamily:'monospace',fontSize:'17px',fontStyle:'bold',color,stroke:'#150c1c',strokeThickness:5}).setOrigin(.5).setDepth(9000));
     this.foley=new Foley(scene.sound?.context);
     scene.events.once('shutdown',()=>this.foley.dispose());
@@ -232,7 +223,7 @@ export class ImpactLayer {
     }
     const attack=w.polly.attack;
     if(attack!==this.previous&&attack?.phase==='ACTIVE'){
-      this.previous=attack;
+      this.previous=attack;this.hits=new WeakSet<Actor>();
       this.foley.play(attack.definition.id==='HEAVY'?'swing':'swish');
     }
     const seen=new Set<string>();
@@ -247,7 +238,11 @@ export class ImpactLayer {
       const dir=player?-actor.facing:w.polly.facing;
       const row=rows.indexOf(actor.kind);
       const x=actor.position.x,y=actor.position.y;
-      this.bursts.push({x,y:y-73,dir,power,color:ink[actor.kind],born:w.elapsedMs,ko,row});
+      const direct=!player&&attack?.phase==='ACTIVE'&&attack.hitVictimIds.has(actor.id)&&!this.hits.has(actor);
+      if(direct)this.hits.add(actor);
+      const hit=direct?(attack!.special??attack!.definition.id):'';
+      const color=hit==='counter'?0x55dfff:hit==='sweep'?0x76ffce:hit==='breakdown'?0xff3470:hit==='HEAVY'?0xffad27:ink[actor.kind];
+      this.bursts.push({x,y:y-73,dir,power,color,born:w.elapsedMs,ko,row,hit,damage:old-actor.hp,boss:!!actor.boss});
       if(ko&&!player){
         const sprite=this.scene.add.sprite(x,y,actor.foe?'foe-'+actor.foe.id:actor.ylva?'ylva':actor.vale?'vale':actor.axel?'axel':actor.vice?'vice':actor.boss?'bouncer':'react',actor.foe||actor.boss?7:row*4+3).setOrigin(.5,1).setDepth(y).setScale(actor.boss?1:.82).setFlipX(dir>0);
         this.corpses.set(actor.id,{sprite,born:w.elapsedMs,x});
@@ -266,6 +261,7 @@ export class ImpactLayer {
     this.sync(w);
     const g=this.front,base=this.ground;
     g.clear();base.clear();
+    this.ringside.draw(w,offset,base,g);
     for(const {sprite,x,index} of this.band){
       sprite.setVisible(!w.club.inside&&index!==0&&(x<1800?w.polly.position.x<1650:w.polly.position.x>=1650));
       sprite.setPosition(x-offset,295+index%2*7);
@@ -396,8 +392,8 @@ export class ImpactLayer {
     for(const [id,c] of this.corpses){
       const p=(w.elapsedMs-c.born)/850;
       if(p<0||p>=1){c.sprite.destroy();this.corpses.delete(id);continue;}
-      const fall=Math.min(1,p*3.5),dir=c.sprite.flipX?1:-1;
-      c.sprite.setX(c.x-offset+dir*fall*29).setAngle(dir*(1-fall)*21).setAlpha(Math.min(1,2-2*p));
+      const fall=Math.min(1,p*2.7),dir=c.sprite.flipX?1:-1;
+      c.sprite.setX(c.x-offset+dir*(1-(1-fall)**2)*43).setY(c.sprite.depth-28*Math.sin(fall*Math.PI)).setAngle(dir*(1-fall)*28).setAlpha(Math.min(1,2-2*p));
     }
     for(const item of w.pickups){
       if(item.broken)continue;
@@ -421,7 +417,7 @@ export class ImpactLayer {
       if(a.state==='KO')continue;
       const x=a.position.x-offset,y=a.position.y,d=a.facing;
       base.fillStyle(0x070512,.54);base.fillEllipse(x,y-3,65,12);
-      if(a.kind!=='POLLY'&&a.hp<a.maxHp){
+      if(a.kind!=='POLLY'&&!a.boss&&a.hp<a.maxHp){
         g.fillStyle(0x140c1d,.88);g.fillRect(x-24,y-134,48,6);
         g.fillStyle(ink[a.kind],1);g.fillRect(x-23,y-133,46*a.hp/a.maxHp,4);
       }
@@ -438,9 +434,19 @@ export class ImpactLayer {
         }
         if(t>=0&&t<1.45){
           const p=Math.min(t,1),alpha=Math.min(1,(1.45-t)*2.2);
-          const end=h?-.36+1.44*p:kick?.44-1.1*p:-.1+.48*p;
-          const span=(h?2.2:kick?-1.38:.92)*(.55+.45*p);
-          sweep(g,x,y-(h?73:kick?59:79),d,h?def.rangeX+5:def.rangeX+10,h?75:kick?49:32,end-span,end,h?0xffad21:kick?0x51fbff:0xff3781,alpha);
+          const cross=def.id==='L2';
+          const end=h?-.36+1.44*p:kick?.44-1.1*p:cross?.35-1.06*p:-.38+.79*p;
+          const span=(h?2.2:kick?-1.38:cross?-1.22:.92)*(.55+.45*p);
+          sweep(g,x,y-(h?73:kick?59:79),d,h?def.rangeX+5:def.rangeX+10,h?75:kick?49:32,end-span,end,h?0xffad21:kick?0x51fbff:cross?0xca76ff:0xff3781,alpha);
+          if(atk.special==='counter'){
+            for(let i=-2;i<=2;i++){
+              g.lineStyle(i?2:5,0x7cffff,alpha*.84);
+              g.lineBetween(x+d*(i*i*5-26),y-70+9*i,x+d*(def.rangeX-9*i*i),y-70+i*3);
+            }
+          }
+          if(atk.special==='sweep'){
+            base.lineStyle(3,0x51ffce,alpha);base.strokeEllipse(x+d*27,y,75+p*112,14+p*45);
+          }
           if(atk.special){
             const tint=atk.special==='sweep'?0x48ffd8:atk.special==='counter'?0x66caff:0xff4d92;
             sweep(g,x,y-(kick?28:74),d,def.rangeX+12,kick?23:65,end-span-.44,end-.25,tint,alpha*.88);
@@ -452,17 +458,6 @@ export class ImpactLayer {
       if(a.foe){districtFX(a,w,base,g,offset);continue;}
       const color=ink[a.kind],ms=a.archetypeTimerMs;
       if(a.state==='THREATEN'){
-        const t=warning(a);
-        if(a!== (w.glam&&w.enemies[0])){
-          const reach=a.kind==='PUNK'?(w.punk?193:159):a.kind==='PROG'?88:70;
-          const tx=x+d*reach;
-          base.fillStyle(color,.12+.12*t);base.fillEllipse((x+tx)/2,y,reach,23);
-          base.lineStyle(3,t>.72?0xffbf50:color,.9);
-          base.lineBetween(x,y,x+d*reach*t,y);
-          base.lineBetween(tx-10*d,y-8,tx,y);base.lineBetween(tx-10*d,y+8,tx,y);
-          g.lineStyle(3,0xffbe59,1);g.strokeCircle(x,y-149,4+t*5);
-          g.fillStyle(0xffbe59);g.fillRect(x-1,y-154,3,6);g.fillRect(x-1,y-146,3,2);
-        }
         const head=x+d*18;
         for(let i=0;i<4;i++)flare(g,head,y-108,5+t*10,2,tau*i/4+t,color,.95);
         base.fillStyle(color,.15+t*.3);base.fillEllipse(x+d*35,y,92*t,9);
@@ -482,9 +477,39 @@ export class ImpactLayer {
       }
     }
     this.bursts=this.bursts.filter(b=>visibleBurst(w.elapsedMs,b.born));
+    let count=0;
+    for(const text of this.numbers)text.setVisible(false);
     for(const b of this.bursts){
       const p=(w.elapsedMs-b.born)/390,x=b.x-offset,y=b.y,k=b.power;
       const radius=(1-(1-p)**3)*60*k;
+      const slam=b.hit==='breakdown'||b.hit==='HEAVY';
+      if((b.hit||!b.row||b.ko)&&count<this.numbers.length){
+        const text=this.numbers[count++];
+        const label=b.ko?(b.boss?'HEADLINER KO':'KO'):b.hit==='counter'?'RIPOSTE':b.hit==='breakdown'?'SMASH':'';
+        const value=Number(b.damage.toFixed(2));
+        text.setText(label+(label?' ':'')+'−'+value).setColor(!b.row?'#ff8e8e':b.ko||slam?'#ffdc6b':'#93ffed')
+          .setPosition(Math.max(65,Math.min(895,x+b.dir*(28+p*21))),y-19-43*p)
+          .setScale(1+Math.max(0,.28-p)).setAlpha(Math.min(1,4*(1-p))).setVisible(true);
+      }
+      if(slam||b.ko){
+        const r=radius*(b.boss&&b.ko?1.62:1.11),floor=y+73;
+        base.lineStyle(4-3*p,b.color,.97*(1-p));base.strokeEllipse(x,floor,r*2,r*.56);
+        for(let i=0;i<12;i++){
+          const a=i*tau/12+.31,dx=Math.cos(a)*r,dy=Math.sin(a)*r*.28;
+          base.lineStyle(i%2?2:3,i%2?0xffdb62:b.color,1-p);
+          base.lineBetween(x+dx*.18,floor+dy*.18,x+dx*.57+6,floor+dy*.52);
+          base.lineBetween(x+dx*.57+6,floor+dy*.52,x+dx,floor+dy);
+          const h=(1-p)*Math.sin(Math.PI*p)*(i%2?43:81);
+          g.fillStyle(i%2?b.color:0xffcb5c,.85*(1-p));
+          g.fillTriangle(x+dx-4,floor+dy,x+dx+5,floor+dy,x+dx*1.2,floor+dy-h);
+        }
+      }
+      if(b.hit==='counter'||b.hit==='sweep'||b.hit==='breakdown'){
+        for(const s of [-1,1]){
+          const v=s*radius*.8;
+          g.lineStyle(3,b.color,1-p);g.lineBetween(x-v,y-radius*.58,x+v,y+radius*.58);
+        }
+      }
       if(p<.56){
         g.lineStyle(4*(1-p),b.color,1-p/.56);g.strokeCircle(x,y,radius*.7);
       }

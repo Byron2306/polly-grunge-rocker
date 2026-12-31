@@ -20,6 +20,11 @@ export function createEnemy(kind:EnemyKind):Actor {
 }
 export interface EnemyWorldView { pack?:Actor[]; polly:Actor; tokens:AttackTokenPool; seed01:number; }
 function reasonFor(kind:EnemyKind):TokenReason { return kind==='PUNK'?'PUNK_CHARGE':kind==='GLAM'?'GLAM_BACKHAND':'PROG_POKE'; }
+export function windup(e:Actor,seed=.5){
+  if(e.foe)return e.foe.wind;
+  if(e.boss)return e.hp>e.maxHp/2?670:510;
+  return CONFIGS[e.kind as EnemyKind].anticipationMs+(e.kind==='PROG'?progHoldMs(seed):e.kind==='PUNK'?155:0);
+}
 export function updateEnemy(enemy:Actor,view:EnemyWorldView,dtMs:number):void {
   if(enemy.state==='KO'){ if(enemy.tokenOwned){view.tokens.release(enemy.id); enemy.tokenOwned=false;} return; }
   if(enemy.state==='HURT'||enemy.state==='KNOCKBACK'){
@@ -40,28 +45,31 @@ export function updateEnemy(enemy:Actor,view:EnemyWorldView,dtMs:number):void {
   const c=CONFIGS[enemy.kind as EnemyKind];
   if(enemy.state==='SPAWN'){enemy.state='APPROACH';}
   const dx=view.polly.position.x-enemy.position.x, dy=view.polly.position.y-enemy.position.y;
-  enemy.facing=dx>=0?1:-1;
+  if(enemy.state==='APPROACH'||enemy.state==='ALIGN'){
+    enemy.facing=dx>=0?1:-1;
+    if(enemy.kind==='PUNK')enemy.chargeMs=c.chargeMinMs!+Math.round((c.chargeMaxMs!-c.chargeMinMs!)*view.seed01);
+  }
   if(enemy.state==='APPROACH'){
     if(Math.abs(dy)>c.laneTolerance){enemy.state='ALIGN'; return;}
     if(Math.abs(dx)>c.desiredRange){ enemy.position.x += Math.sign(dx)*Math.min(Math.abs(dx)-c.desiredRange, 110*dtMs/1000); return; }
     enemy.state='THREATEN'; enemy.archetypeTimerMs=0;
   }
   if(enemy.state==='ALIGN'){
-    if(Math.abs(dy)<=c.laneTolerance){enemy.state='THREATEN';enemy.archetypeTimerMs=0;return;}
+    if(Math.abs(dy)<=c.laneTolerance){enemy.state=Math.abs(dx)>c.desiredRange+16?'APPROACH':'THREATEN';enemy.archetypeTimerMs=0;return;}
     enemy.position.y += Math.sign(dy)*Math.min(Math.abs(dy),90*dtMs/1000); return;
   }
   if(enemy.state==='THREATEN'){
     enemy.archetypeTimerMs+=dtMs;
-    const extra=enemy.boss?(enemy.hp>enemy.maxHp/2?220:-95):enemy.kind==='PROG'?progHoldMs(view.seed01):0;
-    if(enemy.archetypeTimerMs>=c.anticipationMs+extra){
+    if(enemy.archetypeTimerMs>=windup(enemy,view.seed01)){
       if(view.tokens.acquire(enemy.id,reasonFor(enemy.kind as EnemyKind))){enemy.tokenOwned=true;enemy.state='ATTACK';enemy.archetypeTimerMs=0;}
+      else {enemy.state='APPROACH';enemy.archetypeTimerMs=0;}
     }
     return;
   }
   if(enemy.state==='ATTACK'){
     enemy.archetypeTimerMs+=dtMs;
-    const attackDuration=enemy.kind==='PUNK' ? (c.chargeMinMs! + Math.round((c.chargeMaxMs!-c.chargeMinMs!)*view.seed01)) : c.activeMs;
-    if(enemy.kind==='PUNK') enemy.position.x += enemy.facing*260*dtMs/1000;
+    const attackDuration=enemy.kind==='PUNK' ? (enemy.chargeMs??475) : c.activeMs;
+    if(enemy.kind==='PUNK') enemy.position.x += enemy.facing*260*Math.min(dtMs,attackDuration-enemy.archetypeTimerMs+dtMs)/1000;
     if(enemy.archetypeTimerMs>=attackDuration){enemy.state='RECOVER';enemy.archetypeTimerMs=0;}
     return;
   }

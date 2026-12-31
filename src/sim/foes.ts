@@ -124,19 +124,19 @@ export function zones(a:Actor){
     case 'voss':
       if(a.hp>44)return [line(0,223,27)];
       if(a.hp>22)return [box(f.x,f.y,54,76),box(f.x,f.y,159,17)];
-      return warn?[box(x,y,236,35)]:ring(12+u*220,33,35);
+      return warn?[box(x,y,265,35)]:ring(12+u*220,33,35);
     case 'dial':return warn||u<.32||u>.61?track(67,20):[];
     case 'prism':return [box(f.x,f.y,36,75),box(f.x,f.y,115,17)];
-    case 'pendulum':return warn?ring(101,81,34):[box(x+d*160*Math.cos(u*Math.PI),y,29,34)];
+    case 'pendulum':return warn?[box(x,y,189,34)]:[box(x+d*160*Math.cos(u*Math.PI),y,29,34)];
     case 'maestro':return f.cycle%2?ring(131,104,f.rage?43:28):
       [-1,0,1].map(i=>box(f.x+i*89,f.y-i*32,f.rage?52:39,24));
     case 'spray':return [line(0,64,17),line(64,122,27),line(122,176,39)];
     case 'leopard':return warn||u>=.63?[box(f.x,y,76,43)]:[];
-    case 'diva':return warn?ring(112,92,40):ring(37+u*150,18,40);
+    case 'diva':return warn?ring(112,93,40):ring(37+u*150,18,40);
     case 'chain':return ring(110,62,31);
     case 'crust':return track(48,22);
     case 'skater':return track(39,21);
-    case 'shred':return warn?[line(0,285,20)]:[box(x+d*285*((3*u)%1),y,25,20,Math.floor(3*u))];
+    case 'shred':return warn?[line(-25,310,20)]:[box(x+d*285*((3*u)%1),y,25,20,Math.floor(3*u))];
     case 'saw':return track(73,25);
     case 'biker':return track(43,31);
     case 'butcher':return [line(0,218,20)];

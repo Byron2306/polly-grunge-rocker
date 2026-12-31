@@ -87,7 +87,11 @@ export class ActorPresenter {
     const fly=actor.state==='KNOCKBACK'?Math.sin(Math.min(1,actor.archetypeTimerMs/235)*Math.PI):0;
     const tilt=slip?18*Math.sin(slip/180*Math.PI):atk?.special==='sweep'?12:
       atk?.special==='breakdown'?(atk.phase==='STARTUP'?-9:atk.phase==='ACTIVE'?8:0):0;
-    sprite.setAngle?.(d*(tilt-fly*16));
+    const swing=atk&&!atk.special?(atk.definition.id==='HEAVY'?8:atk.definition.id==='L2'?-5:4):0;
+    const lean=atk?(atk.phase==='STARTUP'?-swing*atk.elapsedMs/atk.definition.startupMs:
+      atk.phase==='ACTIVE'?swing:swing*Math.max(0,1-(atk.elapsedMs-atk.definition.startupMs-atk.definition.activeMs)/145)):
+      actor.state==='ATTACK'?5:actor.state==='THREATEN'?-4:actor.state==='HURT'?-8*Math.max(0,1-age/160):0;
+    sprite.setAngle?.(d*(tilt+lean-fly*16));
     const frame=rivalFrame(visual.key,age);
     const usePose=action && this.scene.textures.exists(action.sheet);
     const useRival=frame!==null && this.scene.textures.exists('rivals');
@@ -97,7 +101,7 @@ export class ActorPresenter {
     sprite.setScale?.(actor.boss?1:usePose?.82:1);
     if(usePose)sprite.setPosition(presentation.x+action.x,presentation.y+action.y-fly*13);
     if(actor.kind!=='POLLY'&&actor.state==='KO')sprite.setVisible(false);
-    if((actor.state==='HURT'||actor.state==='KNOCKBACK')&&age<62)sprite.setTintFill?.(0xffedcd);
+    if((actor.state==='HURT'||actor.state==='KNOCKBACK')&&age<62)sprite.setTint?.(0xff877e);
     else sprite.clearTint?.();
     return presentation;
   }

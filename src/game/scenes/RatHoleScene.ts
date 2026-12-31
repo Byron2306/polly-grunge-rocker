@@ -1,3 +1,4 @@
+import {cueFloor} from '../../render/ringside.js';
 import {fighters,foeLabel} from '../../sim/foes.js';
 import {punkStep,stops,dialogue} from '../../sim/punk.js';
 import {gigStep,gallop,spotY} from '../../sim/visitors.js';
@@ -128,7 +129,7 @@ g.fillStyle(0x100915,.93);g.fillRect(12,74,288,29);
 const color=timing.canQueue?0xffcd53:timing.left>0?0xff649d:0x77f6ce;
 r.status.setText((pending?'QUEUED '+pending:timing.canQueue?'QUEUE':timing.phase)+remaining+'  /  '+support);
 g.fillStyle(color);g.fillRect(12,74,5,25);g.fillRect(12,99,288*timing.progress,4);
-const x=Math.max(72,Math.min(888,p.position.x-offset)),y=p.position.y-155;
+const x=Math.max(72,Math.min(888,p.position.x-offset)),y=Math.max(cueFloor(w)+10,p.position.y-155);
 if(w.gig){r.guide.setVisible(false);}else{
 g.fillStyle(0x120a18,.93);g.fillRoundedRect(x-67,y-22,134,27,4);
 g.fillStyle(0x4d3549);g.fillRect(x-63,y-2,126,4);
@@ -199,11 +200,11 @@ if(c.inside){
     r.hpText.setText(w.flash&&w.flash.until>w.elapsedMs?w.flash.text:'J HIT   K SMASH   B EXIT');
     if(clash)r.hpText.setText(clash);
     if(!c.delay&&foe){
-      g.fillStyle(0x180f24,.94);g.fillRoundedRect(310,72,222,40,6);
+      if(!foe.boss){g.fillStyle(0x180f24,.94);g.fillRoundedRect(310,72,222,40,6);
       g.fillStyle(0x56324c);g.fillRect(332,96,172,7);
-      g.fillStyle(tint);g.fillRect(332,96,172*foe.hp/foe.maxHp,7);
+      g.fillStyle(tint);g.fillRect(332,96,172*foe.hp/foe.maxHp,7); }
       r.status.setText(foeLabel(foe,stars[a.room])+'  '+Math.ceil(foe.hp)+' HP'+(rage?'  RAGE':''));
-      for(let i=0;i<4;i++){g.fillStyle(i===Math.floor(a.phase/625)?tint:0x56324c);g.fillRect(332+i*44,80,39,11);}
+      for(let i=0;i<4;i++){g.fillStyle(i===Math.floor(a.phase/625)?tint:0x56324c);g.fillRect(foe.boss?543+i*20:332+i*44,foe.boss?38:80,foe.boss?16:39,11);}
       if(real||blast){
         g.fillStyle(tint,blast?.32:.16);g.fillRect(0,a.lane-width,960,width*2);
         g.lineStyle(3,tint,1);g.strokeRect(0,a.lane-width,960,width*2);

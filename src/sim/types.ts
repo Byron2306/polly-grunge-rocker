@@ -27,6 +27,7 @@ export interface AttackRuntime {
   hitVictimIds: Set<string>;
 }
 export interface Actor {
+  pressure?:number; openUntil?:number; chargeMs?:number;
   foe?:import('./foes.js').Foe;
   performance?:import('./breakdown.js').PerformanceState;
   boss?:boolean; axel?:boolean; vale?:boolean; ylva?:boolean; vice?:boolean;

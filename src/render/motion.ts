@@ -1,3 +1,4 @@
+import {windup} from '../sim/enemies.js';
 import {fighters} from '../sim/foes.js';
 import type {Actor} from '../sim/types.js';
 
@@ -25,8 +26,18 @@ export function pose(a:Actor,age:number) {
     }
     return pick(sheet,0,0,-Math.sin(age/192)*1.5);
   }
-  if(a.boss)return pick(a.ylva?'ylva':a.vale?'vale':a.axel?'axel':a.vice?'vice':'bouncer',a.state==='KO'?7:a.state==='HURT'||a.state==='KNOCKBACK'?6:
-    a.state==='ATTACK'?5:a.state==='THREATEN'?4:a.state==='APPROACH'||a.state==='ALIGN'?[1,2,3,2][Math.floor(age/116)%4]:0);
+  if(a.boss){
+    const sheet=a.ylva?'ylva':a.vale?'vale':a.axel?'axel':a.vice?'vice':'bouncer';
+    const t=a.archetypeTimerMs;
+    if(a.state==='THREATEN'){
+      const load=a.vice?Math.min(1,age/620):Math.min(1,t/windup(a));
+      return pick(sheet,4,-12*load,3*load);
+    }
+    if(a.state==='ATTACK')return pick(sheet,5,16-7*Math.min(t/120,1),a.axel?-3*Math.sin(t/33):0);
+    if(a.state==='RECOVER')return pick(sheet,t<110?5:0,9*Math.max(0,1-t/125));
+    const walk=a.state==='APPROACH'||a.state==='ALIGN';
+    return pick(sheet,a.state==='KO'?7:a.state==='HURT'||a.state==='KNOCKBACK'?6:walk?[1,2,3,2][Math.floor(age/116)%4]:0,0,walk?-3*Math.sin(age/116*Math.PI)**2:0);
+  }
   if(a.state==='KO')return pick('react',row+3);
   if(a.state==='KNOCKBACK'||a.state==='HURT'){
     if(a.kind!=='POLLY'&&a.state==='KNOCKBACK'&&a.archetypeTimerMs>100){
@@ -49,11 +60,16 @@ export function pose(a:Actor,age:number) {
       if(atk.special==='sweep')return pick('polly',t< -55?5:t<0?7:t<def.activeMs?11:8,t<0?-5:13,t>=0&&t<def.activeMs?-9:0);
       if(atk.special==='breakdown')return pick('polly',t< -190?12:t<0?13:t<def.activeMs?14:t<def.activeMs+190?15:12,
         t<0?-10:t<def.activeMs?26:10,t<0?-14*Math.sin(Math.PI*atk.elapsedMs/def.startupMs):0);
-      if(t<0)return heavy?pick('polly',t< -160?12:13,-5):pick('polly',8,-4);
+      if(t<0){
+        const load=atk.elapsedMs/def.startupMs;
+        return heavy?pick('polly',t< -160?12:13,-11*load,-5*Math.sin(load*Math.PI)):
+          pick('polly',8,-(def.id==='L2'?9:5)*load,3*load);
+      }
       const back=t-def.activeMs;
       if(back<0){
         const index=heavy?14:def.id==='L1'?9:def.id==='L2'?10:11;
-        return pick('polly',index,heavy?18:9);
+        const arc=Math.sin(Math.PI*t/def.activeMs);
+        return pick('polly',index,(heavy?16:8)+(heavy?8:5)*arc,index===11?-10*arc:-2*arc);
       }
       if(heavy)return pick('polly',back<210?15:12,Math.max(0,14-back/16));
       return pick('polly',back<65?8:12);
@@ -68,7 +84,7 @@ export function pose(a:Actor,age:number) {
     return pick('polly',12,0,Math.round(1.35*Math.sin(age/220)));
   }
   const timer=a.archetypeTimerMs;
-  if(a.state==='THREATEN')return pick('strike',row-4,-4);
+  if(a.state==='THREATEN')return pick('strike',row-4,-9*timer/windup(a),3*timer/windup(a));
   if(a.state==='ATTACK'){
     const ram=a.kind==='PUNK';
     const phase=ram?Math.floor(timer/85)%2:timer<32?0:1;

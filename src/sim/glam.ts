@@ -71,7 +71,7 @@ export function glamStep(w:WorldState,dt:number){
     if(a.room===2){c.finished=true;w.sliceComplete=true;return;}
     startPassage(w,a.room===0?'mirrors':'vice');return;
   }
-  if(e.hp<=0){a.locked=a.guard=false;return;}
+  if(e.hp<=0||(e.openUntil??0)>w.elapsedMs){a.locked=a.guard=false;return;}
   const enraged=e.boss&&e.hp<=19;
   a.guard=a.room===1&&phase>=940&&phase<1770&&a.flash<=w.elapsedMs;
   const dx=p.position.x-e.position.x,dy=p.position.y-e.position.y;

@@ -1,6 +1,6 @@
 import type {WorldState} from '../sim/world.js';
-import {enemyConfig,progHoldMs} from '../sim/enemies.js';
-import type {Actor,EnemyKind} from '../sim/types.js';
+import {windup} from '../sim/enemies.js';
+import type {Actor} from '../sim/types.js';
 
 // Each score lists the performance frames in order and the beats of its cycle.
 // Responses use their own anticipation, accent and follow-through.
@@ -41,8 +41,7 @@ export function choreography(id:string,beat:number,age:number,win:boolean){
   return {sheet,frame,x,y,angle,active};
 }
 export function warning(e:Actor){
-  const extra=e.boss?(e.hp>e.maxHp/2?220:-95):e.kind==='PROG'?progHoldMs(.5):0;
-  return Math.max(0,Math.min(1,e.archetypeTimerMs/(enemyConfig(e.kind as EnemyKind).anticipationMs+extra)));
+  return Math.max(0,Math.min(1,e.archetypeTimerMs/windup(e)));
 }
 export function memberAge(w:WorldState,id:string){
   const f=w.polly.performance;

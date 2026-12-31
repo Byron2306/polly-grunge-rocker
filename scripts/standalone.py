@@ -12,10 +12,10 @@ for mask in ['assets/districts.webp','assets/axes.webp','assets/foes/*.webp','as
    raw=subprocess.check_output(['ffmpeg','-v','error','-i',str(f),'-af','apad=whole_len=363680','-t','11.365','-f','wav','-'])
   files[str(f)]=[mime,base64.b64encode(raw).decode()]
 code=subprocess.check_output(['esbuild','src/main.ts','--bundle','--minify']).decode()
-html=Path('index.html').read_text().split('<script src=')[0].replace('Shitty Block Fighter','Rat Hole • R23AB • Studio Quality')
+html=Path('index.html').read_text().split('<script src=')[0].replace('Shitty Block Fighter','Rat Hole • R23C • Studio Quality')
 def script(js):return '<script>'+js.replace('</script','<\\/script')+'</script>\n'
 html+=script('/*'+Path('vendor/LICENSE.md').read_text()+'*/\n'+Path('vendor/phaser.min.js').read_text())
-with Path('Polly-Rat-Hole-R23AB.html').open('w') as out:
+with Path('Polly-Rat-Hole-R23C.html').open('w') as out:
  out.write(html)
  out.write(script('window.pollyAssets={};function embed(p,type,b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);pollyAssets[p]=URL.createObjectURL(new Blob([a],{type}));}'))
  for path,(mime,data) in files.items():

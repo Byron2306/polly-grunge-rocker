@@ -1,4 +1,5 @@
-import {contactBeat,displace,fighters} from './foes.js';
+import {pressure,threatZones} from './headliners.js';
+import {displace,fighters} from './foes.js';
 import {arm,contact,evade,answers,resetChain} from './breakdown.js';
 import {walk,type Passage} from './passage.js';
 import {counter,type Glam} from './glam.js';
@@ -67,7 +68,9 @@ function resolvePlayerCombat(world:WorldState):void {
       const dx=(enemy.position.x-world.polly.position.x)*world.polly.facing;
       if(dx>=-8&&dx<=attack.rangeX&&Math.abs(enemy.position.y-world.polly.position.y)<=attack.laneTolerance){counter(world);return;}
     }
-    const result=resolveAttackHit(world.polly,enemy,attack);
+    const exposed=(enemy.openUntil??0)>world.elapsedMs;
+    const result=resolveAttackHit(world.polly,enemy,exposed?{...attack,damage:attack.damage+1}:attack);
+    if(result.hit)pressure(world,enemy,runtime,prior);
     if(result.hit&&attack.id==='HEAVY'&&trigger(world,'polly'))world.polly.invulnerableMs=Math.max(world.polly.invulnerableMs,600);
     if(result.hit){checkContact(world,prior);contact(world,enemy);}
     if(result.hit && held && !pickupConsumed){ usePickup(held); pickupConsumed=true; if(held.broken) world.polly.heldPickupId=null; }
@@ -77,12 +80,13 @@ function resolveEnemyCombat(world:WorldState):void {
   for(const enemy of world.enemies){
     if(enemy.state!=='ATTACK'||(!enemy.foe&&enemy.archetypeTimerMs!==0&&enemy.kind!=='PUNK')||world.polly.state==='KO')continue;
     const f=world.polly.performance;
-    const reach=enemy.kind==='PROG'?88:enemy.kind==='PUNK'&&!world.punk?36:70;
-    const touches=(x:number,y:number)=>enemy.foe?contactBeat(enemy,x,y)!==undefined:Math.abs(enemy.position.x-x)<reach&&Math.abs(enemy.position.y-y)<28;
-    if(f?.dodge&&touches(f.avoidX,f.avoidY))evade(world,enemy);
-    if(touches(world.polly.position.x,world.polly.position.y)){
+    const areas=threatZones(enemy,!world.punk);
+    const contact=(x:number,y:number)=>areas.find(z=>Math.abs(z.x-x)<=z.w&&Math.abs(z.y-y)<=z.h);
+    if(f?.dodge&&contact(f.avoidX,f.avoidY))evade(world,enemy);
+    const zone=contact(world.polly.position.x,world.polly.position.y);
+    if(zone){
       if(enemy.foe){
-        const beat=contactBeat(enemy,world.polly.position.x,world.polly.position.y)!;
+        const beat=zone.beat;
         if(enemy.foe.hit===beat)continue;
         enemy.foe.hit=beat;
       }
@@ -131,7 +135,14 @@ export function stepWorld(world:WorldState,intent:PlayerIntent,dtMs:number):void
   if(world.lineup.drums.id==='jax')cover(world);
   bandStep(world);
   stageStep(world);
-  for(const enemy of world.enemies) if((!world.glam||enemy.foe||enemy!==world.enemies[0])&&enemy.id!==world.jax.target)updateEnemy(enemy,{pack:world.enemies,polly:world.polly,tokens:world.tokens,seed01:.5},dtMs);
+  for(const enemy of world.enemies){
+    if(enemy.hp>0&&(enemy.openUntil??0)>world.elapsedMs){
+      enemy.state='HURT';enemy.velocity.x=0;enemy.archetypeTimerMs+=dtMs;
+      enemy.hitstopMs=Math.max(0,enemy.hitstopMs-dtMs);enemy.hitstunMs=Math.max(0,enemy.hitstunMs-dtMs);
+      continue;
+    }
+    if((!world.glam||enemy.foe||enemy!==world.enemies[0])&&enemy.id!==world.jax.target)updateEnemy(enemy,{pack:world.enemies,polly:world.polly,tokens:world.tokens,seed01:.5},dtMs);
+  }
   resolveEnemyCombat(world);
   separateBodies(world.polly.performance?.dodge?world.enemies:[world.polly,...world.enemies]);
   clampActorsToWalkBand([world.polly,...world.enemies]);
