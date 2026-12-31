@@ -1,32 +1,13 @@
 import {cheerFrame,reactionFrame,stroke,type Pulse} from './living.js';
 import {windup} from '../sim/enemies.js';
-import {fighters} from '../sim/foes.js';
+import {opposition} from './opposition.js';
 import type {Actor} from '../sim/types.js';
 
 export const sheets=['polly','react','band','strike','crew','vice','axel','vale','ylva','bouncer','rook','visitors'];
 export function pose(a:Actor,age:number,music?:Pulse,win=false) {
   const row=['POLLY','GLAM','PUNK','PROG'].indexOf(a.kind)*4;
   const pick=(sheet:string,frame:number,x=0,y=0)=>({sheet,frame,x:x*a.facing,y});
-  if(a.foe){
-    const f=a.foe,id=f.id,c=fighters[id],sheet='foe-'+id;
-    const t=a.archetypeTimerMs;
-    if(a.state==='KO')return pick(sheet,7);
-    if(a.state==='HURT'||a.state==='KNOCKBACK')return pick(sheet,6,-6);
-    if(a.state==='THREATEN')return pick(sheet,4,-6*t/f.wind,id==='saw'?Math.sin(t*.16)*2:0);
-    if(a.state==='ATTACK'){
-      const u=t/c.active;
-      const pulse=id==='surgeon'||id==='shred'?3:id==='berserker'?2:1;
-      const v=u*pulse%1;
-      const lift=id==='leopard'?47*Math.sin(Math.PI*Math.min(1,u*1.5)):
-        id==='crust'||id==='skater'?24*Math.sin(u*Math.PI):id==='witch'?13*Math.sin(u*Math.PI):0;
-      return pick(sheet,pulse>1&&v>.71?4:5,(id==='ratchet'?18:8)*Math.sin(v*Math.PI),-lift);
-    }
-    if(a.state==='APPROACH'||a.state==='ALIGN'){
-      const stride=age*c.speed/18200;
-      return pick(sheet,[1,2,3,2][Math.floor(stride)%4],0,id==='skater'?0:-3*Math.sin(Math.PI*stride)**2);
-    }
-    return pick(sheet,0,0,-Math.sin(age/192)*1.5);
-  }
+  if(a.foe)return opposition(a,age);
   if(a.boss){
     const sheet=a.ylva?'ylva':a.vale?'vale':a.axel?'axel':a.vice?'vice':'bouncer';
     const t=a.archetypeTimerMs;

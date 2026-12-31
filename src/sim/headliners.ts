@@ -1,20 +1,16 @@
 import type {Actor,AttackRuntime} from './types.js';
 import type {WorldState} from './world.js';
-import {fighters,zones} from './foes.js';
+import {fighters,zones,foeMove,vossAct} from './foes.js';
 
 export const BREAK=8, OPEN_MS=1350;
 export function headliner(e:Actor){
   return e.foe?fighters[e.foe.id].name:e.vice?'Velvet Vice':e.axel?'Axel Chains':e.vale?'Vale':e.ylva?'Ylva':'Bouncer';
 }
 export function act(e:Actor){
-  return e.foe?.id==='voss'?(e.hp>44?1:e.hp>22?2:3):e.hp>e.maxHp/2?1:2;
+  return e.foe?.id==='voss'?vossAct(e):e.hp>e.maxHp/2?1:2;
 }
 export function moveName(e:Actor){
-  const f=e.foe;
-  if(f?.id==='voss')return ['Dead air','Crossfade','Feedback'][act(e)-1];
-  if(f?.id==='ratchet')return f.cycle%2?'Rupture':'Piston';
-  if(f?.id==='maestro')return f.cycle%2?'Hollow chord':'Cut time';
-  if(f)return fighters[f.id].move;
+  if(e.foe)return foeMove(e);
   if(e.vice)return 'Spotlight';
   const rage=act(e)>1;
   if(e.axel)return rage?'Overdrive':'Burnout';

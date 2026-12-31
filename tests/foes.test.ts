@@ -17,13 +17,13 @@ function arena(id:FoeId){
 for(const id of Object.keys(fighters) as FoeId[]){
   test(id+' telegraphs, connects, recovers and releases its token',()=>{
     const {polly,enemy,tokens,tick}=arena(id);
-    let warned=false,hit=false;
+    let warned=false,hit=false;const tell=new Set<number>();
     for(let i=0;i<600;i++){
       tick();
       assert.equal(pose(enemy,0)?.sheet,'foe-'+id);
       if(enemy.state==='THREATEN'){
         warned=true;
-        assert.equal(pose(enemy,0)?.frame,4);
+        tell.add(pose(enemy,0)!.frame);
         assert.ok(zones(enemy).length);
       }
       if(enemy.state==='ATTACK'){
@@ -32,7 +32,7 @@ for(const id of Object.keys(fighters) as FoeId[]){
       }
       if(enemy.state==='RECOVER')break;
     }
-    assert.ok(hit);
+    assert.deepEqual([...tell],[4,9]);assert.ok(hit);
     assert.equal(enemy.state,'RECOVER');
     assert.equal(tokens.totalCount,0);
     enemy.state='KO';assert.equal(pose(enemy,0)?.frame,7);
@@ -62,4 +62,50 @@ test('Ratchet switches from piston rush to enraged area rupture',()=>{
   }
   assert.equal(zones(enemy)[0].w,204);
   assert.equal(zones(enemy)[0].x,enemy.position.x);
+});
+
+for(const id of Object.keys(fighters) as FoeId[]){
+  test(id+' falls, lands, braces, rises and resumes pursuit',()=>{
+    const {enemy,tick,tokens}=arena(id);
+    enemy.tokenOwned=tokens.acquire(enemy.id,'NORMAL');
+    enemy.state='KNOCKBACK';enemy.hitstunMs=260;enemy.hitstopMs=40;
+    enemy.stagger=8;enemy.velocity.x=100;
+    const frames=new Set<number>(),states=new Set<string>();
+    for(let i=0;i<60;i++){
+      tick();
+      states.add(enemy.state);frames.add(pose(enemy,0)!.frame);
+      assert.equal(tokens.totalCount,0);
+      if(String(enemy.state)==='APPROACH')break;
+    }
+    assert.deepEqual([...states],['KNOCKBACK','DOWN','GETUP','APPROACH']);
+    assert.deepEqual([...frames].slice(0,6),[12,13,7,14,15,8]);
+    assert.equal(enemy.stagger,0);assert.equal(enemy.velocity.x,0);
+  });
+}
+test('Voss commits to the announced geometry across a health threshold',()=>{
+  const {enemy,tick}=arena('voss');
+  enemy.hp=enemy.maxHp=66;
+  for(let i=0;i<400&&enemy.state!=='THREATEN';i++)tick();
+  const first=zones(enemy);
+  enemy.hp=16;
+  while(enemy.state==='THREATEN')tick();
+  assert.equal(enemy.state,'ATTACK');
+  assert.deepEqual(zones(enemy),first);
+});
+test('enraged Relay opens on the flanks and finishes down the centre',()=>{
+  const {enemy}=arena('relay');
+  enemy.foe!.rage=true;enemy.state='ATTACK';
+  assert.equal(zones(enemy).length,2);
+  enemy.archetypeTimerMs=410;
+  assert.equal(zones(enemy).length,0);
+  enemy.archetypeTimerMs=540;
+  assert.deepEqual(zones(enemy).map(z=>z.x),[enemy.foe!.x]);
+});
+test('Vesper brings the bell back on a separate beat',()=>{
+  const {enemy}=arena('vesper');
+  enemy.foe!.rage=true;enemy.state='ATTACK';
+  enemy.archetypeTimerMs=fighters.vesper.active*.25;
+  const outbound=zones(enemy);
+  enemy.archetypeTimerMs=fighters.vesper.active*.75;
+  assert.deepEqual(zones(enemy),outbound.map(z=>({...z,beat:1})));
 });

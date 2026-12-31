@@ -1,5 +1,5 @@
 import {pressure,threatZones} from './headliners.js';
-import {displace,fighters} from './foes.js';
+import {braced,displace,fighters} from './foes.js';
 import {arm,contact,evade,answers,resetChain} from './breakdown.js';
 import {walk,type Passage} from './passage.js';
 import {counter,type Glam} from './glam.js';
@@ -63,7 +63,7 @@ function resolvePlayerCombat(world:WorldState):void {
     : runtime.definition;
   let pickupConsumed=false;
   for(const enemy of world.enemies){
-    const prior=enemy.state,clock=enemy.archetypeTimerMs;
+    const prior=enemy.state,clock=enemy.archetypeTimerMs,committed=braced(enemy);
     if(world.glam?.guard&&enemy===world.enemies[0]&&enemy.hp>0&&!runtime.hitVictimIds.has(enemy.id)){
       const dx=(enemy.position.x-world.polly.position.x)*world.polly.facing;
       if(dx>=-8&&dx<=attack.rangeX&&Math.abs(enemy.position.y-world.polly.position.y)<=attack.laneTolerance){counter(world);return;}
@@ -72,7 +72,7 @@ function resolvePlayerCombat(world:WorldState):void {
     const result=resolveAttackHit(world.polly,enemy,exposed?{...attack,damage:attack.damage+1}:attack);
     if(result.hit){
       // A light hit still builds break pressure but cannot reset a committed charge.
-      if(enemy.foe?.id==='stunt'&&enemy.hp>0&&attack.id!=='HEAVY'&&!runtime.special&&
+      if((enemy.foe?.id==='stunt'||committed)&&enemy.hp>0&&attack.id!=='HEAVY'&&!runtime.special&&
           (prior==='THREATEN'||prior==='ATTACK')){
         enemy.state=prior;enemy.archetypeTimerMs=clock;
         enemy.hitstunMs=enemy.velocity.x=0;
@@ -144,6 +144,7 @@ export function stepWorld(world:WorldState,intent:PlayerIntent,dtMs:number):void
   bandStep(world);
   stageStep(world);
   for(const enemy of world.enemies){
+    if(enemy.foe)enemy.foe.broken=Math.max(0,(enemy.openUntil??0)-world.elapsedMs);
     if(enemy.hp>0&&(enemy.openUntil??0)>world.elapsedMs){
       enemy.state='HURT';enemy.velocity.x=0;enemy.archetypeTimerMs+=dtMs;
       enemy.hitstopMs=Math.max(0,enemy.hitstopMs-dtMs);enemy.hitstunMs=Math.max(0,enemy.hitstunMs-dtMs);

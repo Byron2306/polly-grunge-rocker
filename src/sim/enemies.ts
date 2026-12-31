@@ -1,4 +1,4 @@
-import {updateFoe} from './foes.js';
+import {updateFoe,groundTime} from './foes.js';
 import type { Actor, ActorState, EnemyKind } from './types.js';
 import type { AttackTokenPool, TokenReason } from './tokens.js';
 import { PUNK_CHARGE_LANE_TOLERANCE, STANDARD_LANE_TOLERANCE } from './constants.js';
@@ -27,6 +27,14 @@ export function windup(e:Actor,seed=.5){
 }
 export function updateEnemy(enemy:Actor,view:EnemyWorldView,dtMs:number):void {
   if(enemy.state==='KO'){ if(enemy.tokenOwned){view.tokens.release(enemy.id); enemy.tokenOwned=false;} return; }
+  if(enemy.foe&&(enemy.state==='DOWN'||enemy.state==='GETUP')){
+    enemy.archetypeTimerMs+=dtMs;
+    const down=enemy.state==='DOWN';
+    if(enemy.archetypeTimerMs>=(down?groundTime(enemy):155)){
+      enemy.state=down?'GETUP':'APPROACH';enemy.archetypeTimerMs=0;
+    }
+    return;
+  }
   if(enemy.state==='HURT'||enemy.state==='KNOCKBACK'){
     if(enemy.tokenOwned){view.tokens.release(enemy.id);enemy.tokenOwned=false;}
     if(enemy.hitstopMs>0){enemy.hitstopMs=Math.max(0,enemy.hitstopMs-dtMs);return;}
@@ -36,12 +44,23 @@ export function updateEnemy(enemy:Actor,view:EnemyWorldView,dtMs:number):void {
     enemy.position.x+=enemy.velocity.x*(1-decay)*.165*(enemy.boss?.46:1);
     enemy.velocity.x*=decay;
     if(enemy.archetypeTimerMs>=180&&!enemy.hitstunMs){
-      enemy.velocity.x=0;enemy.archetypeTimerMs=0;enemy.state='APPROACH';
+      const fall=enemy.foe&&enemy.state==='KNOCKBACK';
+      if(fall)enemy.stagger=0;
+      enemy.velocity.x=0;enemy.archetypeTimerMs=0;enemy.state=fall?'DOWN':'APPROACH';
     }
     return;
   }
   enemy.stagger=Math.max(0,enemy.stagger-dtMs*.0025);
-  if(enemy.foe)return updateFoe(enemy,view,dtMs);
+  if(enemy.foe){
+    const {x,y}=enemy.position;
+    updateFoe(enemy,view,dtMs);
+    if(enemy.state==='APPROACH'){
+      const dx=enemy.position.x-x;
+      enemy.foe.travel=(enemy.foe.travel??0)+Math.hypot(dx,enemy.position.y-y);
+      enemy.foe.backing=dx*enemy.facing<0;
+    }
+    return;
+  }
   const c=CONFIGS[enemy.kind as EnemyKind];
   if(enemy.state==='SPAWN'){enemy.state='APPROACH';}
   const dx=view.polly.position.x-enemy.position.x, dy=view.polly.position.y-enemy.position.y;

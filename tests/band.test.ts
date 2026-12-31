@@ -1,3 +1,4 @@
+import {cast} from '../src/sim/foes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createWorld,stepWorld} from '../src/sim/world.js';
@@ -61,4 +62,26 @@ test('Encore clears using only movement and heavy attacks without healing',()=>{
     stepWorld(w,input,16);clubStep(w,16);
   }
   assert.ok(w.club.attacks.jax.hits);assert.ok(w.club.attacks.bass.hits);assert.ok(seenBoss);assert.ok(w.club.finished);
+});
+
+test('automatic band shots damage a braced headliner without cancelling their tell',()=>{
+  for(const braced of [false,true]){
+    const {w,boss}=arena();
+    cast(boss,'suds');boss.foe!.rage=true;boss.state='THREATEN';
+    boss.archetypeTimerMs=boss.foe!.wind*(braced?.8:.3);
+    boss.tokenOwned=w.tokens.acquire(boss.id,'NORMAL');
+    bandStep(w);w.elapsedMs=CONTACT;bandStep(w);
+    assert.equal(boss.hp,23);
+    assert.equal(boss.state,braced?'THREATEN':'HURT');
+    assert.equal(w.tokens.totalCount,Number(braced));
+  }
+});
+test('a nonlethal band hit keeps a fallen enemy down, a lethal one ends the fight',()=>{
+  for(const hp of [1,10]){
+    const {w,boss}=arena();
+    cast(boss,'relay');boss.hp=hp;boss.state='DOWN';boss.archetypeTimerMs=46;
+    bandStep(w);w.elapsedMs=CONTACT;bandStep(w);
+    assert.equal(boss.state,hp===1?'KO':'DOWN');
+    if(hp>1)assert.equal(boss.archetypeTimerMs,46);
+  }
 });

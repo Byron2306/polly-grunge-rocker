@@ -27,7 +27,7 @@ export function cover(w:WorldState){
   const close=live.filter(e=>dist(e)<245).sort((a,b)=>dist(a)-dist(b));
   if(close.length<2)return;
   // Leave the nearest rival available for the current combo.
-  const other=close.find(e=>e!==close[0]&&e.state!=='HURT'&&e.state!=='KNOCKBACK');
+  const other=close.find(e=>e!==close[0]&&e.state!=='HURT'&&e.state!=='KNOCKBACK'&&e.state!=='DOWN'&&e.state!=='GETUP');
   if(!other)return;
   j.target=other.id;j.until=t+COVER_MS;j.ready=t+RECHARGE_MS;j.uses++;
   w.tokens.release(other.id);other.tokenOwned=false;

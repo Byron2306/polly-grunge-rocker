@@ -3,7 +3,7 @@ import type {WorldState} from '../sim/world.js';
 import type {Actor} from '../sim/types.js';
 import {BREAK,OPEN_MS,headliner,act,moveName,threatZones} from '../sim/headliners.js';
 import {windup} from '../sim/enemies.js';
-import {fighters} from '../sim/foes.js';
+import {braced,fighters,recoveryMs} from '../sim/foes.js';
 
 const clamp=(n:number)=>Math.max(0,Math.min(n,1));
 const rose=0xff4266,gold=0xffc950,mint=0x6affde,night=0x100918;
@@ -36,7 +36,8 @@ export class Ringside{
     const call=e.state==='THREATEN'&&(!e.vice||w.glam?.locked);
     const color=open?mint:tone(e),phase=act(e);
     const label=headliner(e).toUpperCase()+'  /  ACT '+phase;
-    const cue=open?'BROKEN  +1 DMG  '+(left/1000).toFixed(1)+'s':call?moveName(e).toUpperCase():e.state==='RECOVER'?'PUNISH NOW':phase>1?'ENRAGED':'BUILD BREAK';
+    const punish=e.foe?'PUNISH '+(Math.max(0,recoveryMs(e.foe)-e.archetypeTimerMs)/1000).toFixed(1)+'s':'PUNISH NOW';
+    const cue=open?'BROKEN  +1 DMG  '+(left/1000).toFixed(1)+'s':call?(braced(e)?'BRACED • K / DODGE':moveName(e).toUpperCase()):e.state==='RECOVER'?punish:phase>1?'ENRAGED':'BUILD BREAK';
     tintLabel(this.title.setText(label.padEnd(27)+Math.ceil(e.hp)+' HP'),'#fff1d5').setVisible(true);
     tintLabel(this.detail.setText(cue.padEnd(21)+(open?'':'BREAK '+(e.pressure??0)+'/'+BREAK)),open?'#76ffdb':call?'#ffbb76':'#ffdc8e').setVisible(true);
     g.fillStyle(night,.95);g.fillRect(310,72,314,57);

@@ -1,3 +1,4 @@
+import {falling,braced} from './foes.js';
 import {trigger} from './garage.js';
 import type {WorldState} from './world.js';
 
@@ -53,6 +54,7 @@ export function bandStep(w:WorldState){
       gun.hits++;
       s.ko=victim.hp===0;
       if(s.ko)gun.kills++;
+      if(!s.ko&&(falling(victim)||braced(victim)))continue;
       w.tokens.release(victim.id);victim.tokenOwned=false;
       if(rook&&!s.ko&&victim.boss&&victim.state==='RECOVER')continue;
       if(victim.state==='ATTACK'||victim.state==='THREATEN'){gun.interrupts++;s.interrupted=true;}

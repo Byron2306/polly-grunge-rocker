@@ -1,3 +1,4 @@
+import {falling} from './foes.js';
 import type {Actor,PlayerIntent} from './types.js';
 import type {WorldState} from './world.js';
 import {guitar,singer} from './stage.js';
@@ -93,7 +94,7 @@ export function answers(w:WorldState){
     v.hp=Math.max(0,Math.round((v.hp-damage)*100)/100);
     w.tokens.release(v.id);v.tokenOwned=false;
     if(!v.hp)v.state='KO';
-    else if(!v.boss||v.state!=='RECOVER'){
+    else if(!falling(v)&&(!v.boss||v.state!=='RECOVER')){
       v.state='HURT';v.archetypeTimerMs=0;v.hitstunMs=145;
       v.velocity.x=Math.sign(v.position.x-p.position.x)*(q.id==='dex'?108:34);
     }

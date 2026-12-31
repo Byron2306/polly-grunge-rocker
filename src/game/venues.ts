@@ -1,6 +1,6 @@
 import type {WorldState} from '../sim/world.js';
 import type {FoeId} from '../sim/foes.js';
-import {asset} from '../platform/asset.js';
+import {asset,foeArt} from '../platform/asset.js';
 import {RAT_HOLE_LAYERS} from '../render/ratHoleProductionBackdrop.js';
 
 const casts={
@@ -54,7 +54,7 @@ export class VenueLoader{
     this.message.textContent='SETTING THE STAGE…';
     this.retry.hidden=true;
     for(const f of files){
-      if(f.width)load.spritesheet(f.key,asset(f.path),{frameWidth:f.width,frameHeight:f.height});
+      if(f.width)load.spritesheet(f.key,f.key.startsWith('foe-')?foeArt(f.path):asset(f.path),{frameWidth:f.width,frameHeight:f.height});
       else load.image(f.key,asset(f.path));
     }
     load.once('complete',()=>{

@@ -36,6 +36,7 @@ export const fighters={
 };
 export type FoeId=keyof typeof fighters;
 export interface Foe {
+  travel?:number;backing?:boolean;broken?:number;act?:number;
   id:FoeId;cycle:number;wind:number;x:number;y:number;start:number;hit:number;rage:boolean;link?:string;
 }
 export function cast(e:Actor,id:FoeId){
@@ -58,6 +59,17 @@ export function rush(a:Actor){
     default:return 0;
   }
 }
+// Once a headliner plants their feet, chip damage still counts but can't
+// cancel the move. Polly can spend a heavy, counter, combo or break it.
+export function braced(a:Actor){
+  return !!(a.boss&&a.foe&&(a.foe.id==='stunt'||a.foe.rage)&&
+    (a.state==='ATTACK'||a.state==='THREATEN'&&a.archetypeTimerMs>=a.foe.wind*.66));
+}
+export function falling(a:Actor){
+  return !!a.foe&&(a.state==='KNOCKBACK'||a.state==='DOWN'||a.state==='GETUP');
+}
+export const recoveryMs=(f:Foe)=>fighters[f.id].rest*(f.rage?.7:1);
+export const groundTime=(a:Actor)=>a.boss?104:Math.round(340-fighters[a.foe!.id].speed*.68);
 export function updateFoe(a:Actor,v:EnemyWorldView,dt:number){
   const f=a.foe!,id=f.id,c=fighters[id],p=v.polly.position,b=a.position;
   const dx=p.x-b.x,dy=p.y-b.y,dist=Math.abs(dx),s=dt/1000;
@@ -80,7 +92,7 @@ export function updateFoe(a:Actor,v:EnemyWorldView,dt:number){
     return;
   }
   if(a.state==='RECOVER'){
-    if(a.archetypeTimerMs<c.rest*(f.rage?.7:1)){
+    if(a.archetypeTimerMs<recoveryMs(f)){
       if(id==='spray'||id==='skater'||id==='surgeon')b.x+=s*a.facing*(id==='skater'?85:-83);
       return;
     }
@@ -107,6 +119,7 @@ export function updateFoe(a:Actor,v:EnemyWorldView,dt:number){
   if(!v.tokens.acquire(a.id,'NORMAL')){a.state='IDLE';return;}
   a.tokenOwned=true;
   f.wind=c.wind*(f.rage?.74:1)*(id==='biker'&&v.polly.attack?.phase==='RECOVERY'?.76:1);
+  if(id==='voss')f.act=vossAct(a);
   f.start=b.x;f.hit=-1;
   f.x=clamp(p.x+(id==='witch'?v.polly.velocity.x*.26:0),50,910);
   f.y=clamp(p.y+(id==='witch'?v.polly.velocity.y*.26:0),360,485);
@@ -129,23 +142,28 @@ export function zones(a:Actor){
     case 'vesper':{
       if(warn)return [box(x,y,268,38)];
       const wave=u*(f.rage?2:1);
-      return ring(26+211*(wave%1),30,38).map(z=>({...z,beat:Math.floor(wave)}));
+      return ring(26+211*(wave>1?2-wave:wave),30,38).map(z=>({...z,beat:Math.floor(wave)}));
     }
-    case 'relay':
-      return [0,-1,1].filter(i=>warn||(!i?u<.45:u>.54)).map(i=>
-        box(f.x+i*103,f.y,i?42:34,f.rage?70:43,Number(!!i)));
+    case 'relay':{
+      const first=(i:number)=>f.rage?i!==0:i===0;
+      return [0,-1,1].filter(i=>warn||(first(i)?u<.45:u>.54)).map(i=>
+        box(f.x+i*103,f.y,i?42:34,f.rage?70:43,first(i)?0:1));
+    }
     case 'censor':return track(52,31);
     case 'flashbulb':return [box(f.x,f.y,69,32)];
     case 'splicer':return [0,1].filter(i=>warn||i===Number(u>.5)).map(i=>box(x+d*65,y+(i?19:-19),82,28,i));
     case 'voss':
-      if(a.hp>44)return [line(0,223,27)];
-      if(a.hp>22)return [box(f.x,f.y,54,76),box(f.x,f.y,159,17)];
-      return warn?[box(x,y,265,35)]:ring(12+u*220,33,35);
+      if(vossAct(a)===1)return [line(0,223,27)];
+      if(vossAct(a)===2)return [box(f.x,f.y,54,76),box(f.x,f.y,159,17)];
+      return warn?[box(x,y,265,35)]:ring(12+440*Math.min(u,1-u),33,35);
     case 'dial':return warn||u<.32||u>.61?track(67,20):[];
     case 'prism':return [box(f.x,f.y,36,75),box(f.x,f.y,115,17)];
     case 'pendulum':return warn?[box(x,y,189,34)]:[box(x+d*160*Math.cos(u*Math.PI),y,29,34)];
-    case 'maestro':return f.cycle%2?ring(131,104,f.rage?43:28):
-      [-1,0,1].map(i=>box(f.x+i*89,f.y-i*32,f.rage?52:39,24));
+    case 'maestro':{
+      const score=f.cycle%2?ring(131,104,f.rage?43:28):
+        [-1,0,1].map(i=>box(f.x+i*89,f.y-i*32,f.rage?52:39,24));
+      return warn||!f.rage?score:score.filter((_,i)=>i%2===Number(u>=.5));
+    }
     case 'spray':return [line(0,64,17),line(64,122,27),line(122,176,39)];
     case 'leopard':return warn||u>=.63?[box(f.x,y,76,43)]:[];
     case 'diva':return warn?ring(112,93,40):ring(37+u*150,18,40);
@@ -161,7 +179,8 @@ export function zones(a:Actor){
     case 'berserker':return track(67,f.rage?36:23);
     case 'witch':return [-1,0,1].map(i=>box(f.x+i*54,f.y+i*29,28,25));
     case 'cult':return [box(f.x,f.y,61,33)];
-    case 'ratchet':return f.cycle%2?[box(x,y,f.rage?204:155,46)]:track(68,28);
+    case 'ratchet':return f.cycle%2?(warn?[box(x,y,f.rage?204:155,46)]:
+      ring(32+u*(f.rage?140:91),32,46)):track(68,28);
   }
 }
 export function contactBeat(a:Actor,x:number,y:number){
@@ -173,8 +192,23 @@ export function displace(a:Actor,p:Actor){
   if(id==='censor'||id==='biker'||id==='ratchet')p.position.x+=a.facing*(id==='biker'?68:46);
 }
 
+export function vossAct(a:Actor){
+  return ((a.state==='THREATEN'||a.state==='ATTACK')&&a.foe?.act)||(a.hp>44?1:a.hp>22?2:3);
+}
+export function foeMove(a:Actor){
+  const f=a.foe!;
+  switch(f.id){
+    case 'voss':return ['Dead air','Crossfade','Feedback'][vossAct(a)-1];
+    case 'suds':return f.rage||f.cycle%2?'Spin cycle':'Backhand';
+    case 'relay':return f.rage?'Sides → centre':'Centre → sides';
+    case 'vesper':return f.rage?'Return toll':'Bell wave';
+    case 'ratchet':return f.cycle%2?'Rupture':'Piston';
+    case 'maestro':return f.cycle%2?'Hollow chord':'Cut time';
+    default:return fighters[f.id].move;
+  }
+}
 export function foeLabel(a:Actor,fallback:string){
   if(!a.foe)return fallback;
   const c=fighters[a.foe.id];
-  return (a.state==='THREATEN'?c.move:c.name).toUpperCase();
+  return (a.state==='THREATEN'?foeMove(a):c.name).toUpperCase();
 }

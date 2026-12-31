@@ -34,7 +34,7 @@ export const gigs=[
     speaker:'relay',turn:'Switching frequencies.',outro:'You’re live, Finn. Take your time.',
     item:'On-air key', intro:'RELAY   /   Your seven seconds of dead air start now.',
     story:'Iris threads the spool, tunes to the numbers on the film and fits the clapper into a broken switch. Three roofs away, Relay starts jamming the signal. Finn has seven seconds to fill.',
-    tip:'Leave the marked column, then slip between the side beams.',
+    tip:'Centre first, then sides. At half health the order flips.',
     ending:'Finn opens his mouth. Nothing. Then the kids at Unit 13 count him in through the return feed. The station goes live with seven glorious seconds of Finn laughing.'
   }
 ] as const;

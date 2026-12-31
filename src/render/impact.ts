@@ -89,7 +89,30 @@ function districtFX(a:Actor,w:WorldState,base:any,g:any,offset:number){
       const v=(i*.19+u)%1;
       g.fillStyle(color,.62*(1-v));g.fillCircle(x+d*(53+120*v),y-80+Math.cos(i*24)*v*28,2+9*v);
     }
-  }else if(id==='leopard'||id==='crusher'||id==='ratchet'&&f.cycle%2){
+  }else if(id==='ratchet'&&f.cycle%2){
+    for(const z of areas){
+      const X=z.x-offset;
+      g.lineStyle(3,color,.9);g.strokeEllipse(X,y,z.w*2,z.h);
+      for(let i=-2;i<=2;i++)g.fillStyle(color,.65).fillTriangle(X+i*12-6,y,X+i*12+6,y,X+i*14,y-42+Math.abs(i)*12);
+    }
+  }else if(id==='dial'){
+    if(!areas.length)return;
+    for(let j=-1;j<=1;j++)g.lineStyle(2,color,j?.4:.95).lineBetween(x,y-60,x+d*69,y-62+j*7);
+  }else if(id==='censor'||id==='biker'||id==='ratchet'){
+    const reach=id==='ratchet'?68:id==='biker'?43:52;
+    for(let j=0;j<3;j++){
+      const tip=x+d*(reach-j*14),height=id==='censor'?44:27;
+      g.lineStyle(4-j,color,.85-j*.2);
+      for(const s of [-1,1])g.lineBetween(tip,y-55,tip-d*17,y-55+s*height);
+    }
+  }else if(id==='skater'||id==='crust'){
+    const h=(id==='skater'?23:32)*Math.sin(Math.PI*u);
+    sweep(g,x,y-h-30,d,52,34,u*tau-2,u*tau,color,.87);
+    for(let i=0;i<5;i++){
+      const v=(i/5+u*2)%1;
+      g.fillStyle(color,1-v);g.fillCircle(x-d*64*v,y-15*Math.sin(v*Math.PI),3*(1-v));
+    }
+  }else if(id==='leopard'||id==='crusher'){
     if(!areas.length)return;
     const z=areas[0];
     for(let i=0;i<3;i++){
@@ -97,7 +120,7 @@ function districtFX(a:Actor,w:WorldState,base:any,g:any,offset:number){
       g.lineStyle(5-i,color,1-v);g.strokeEllipse(z.x-offset,z.y-4,z.w*2*v,z.h*v);
     }
   }else{
-    const low=id==='skater'||id==='crust';
+    const low=id==='saw';
     sweep(g,x,y-(low?32:73),d,id==='saw'?89:69,low?32:51,-1.2+u,.65+u,color,.89);
     for(let i=0;i<7;i++)flare(g,x+d*(48+18*Math.sin(i*7+u*12)),y-(low?24:69)+i*4,18,2,i+u*5,color,.94);
   }
@@ -397,6 +420,7 @@ export class ImpactLayer {
       const p=(w.elapsedMs-c.born)/850;
       if(p<0||p>=1){c.sprite.destroy();this.corpses.delete(id);continue;}
       const fall=Math.min(1,p*2.7),dir=c.sprite.flipX?1:-1;
+      if(c.sprite.texture?.key?.startsWith("foe-"))c.sprite.setFrame(fall<.19?12:fall<.92?13:7);
       c.sprite.setX(c.x-offset+dir*(1-(1-fall)**2)*43).setY(c.sprite.depth-28*Math.sin(fall*Math.PI)).setAngle(dir*(1-fall)*28).setAlpha(Math.min(1,2-2*p));
     }
     for(const item of w.pickups){

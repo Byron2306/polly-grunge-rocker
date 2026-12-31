@@ -1,3 +1,4 @@
+import {installBook} from './oppositionBook.js';
 import {booked,collected,gigs} from '../sim/bSides.js';
 import {venues as capitalVenues} from '../sim/capital.js';
 import {halls} from '../sim/meridian.js';
@@ -58,9 +59,9 @@ export function installTour(saves:ReturnType<typeof installSaves>,actions:{
   <section id="streets" aria-label="Tour stops">
   <svg viewBox="0 0 1000 700" preserveAspectRatio="none"><path d="M125 602H875L962 518V403L900 350H96L40 306L125 259H875" stroke="#12091f" stroke-width="13" fill="none"/><path d="M125 602H875L962 518V403L900 350H96L40 306L125 259H875" stroke="#ffcb47" stroke-width="6" fill="none" stroke-dasharray="15 11"/></svg>
   <div id="van"><svg viewBox="0 0 84 48"><path fill="#ffbc32" stroke="#180d1a" stroke-width="3" d="M3 38V7H59L76 21L80 38Z"/><path fill="#24142c" d="M51 11H58L70 22H51ZM7 11H27V22H7ZM31 11H47V22H31Z"/><path d="M5 29H78" stroke="#e92752" stroke-width="5"/><g fill="#ffe3af" stroke="#1b101e" stroke-width="5"><circle cx="18" cy="38" r="7"/><circle cx="65" cy="38" r="7"/></g></svg></div>
-  </section><header><b>WORLD TOUR</b><span></span><button id="flipside">B-SIDES</button><button id="tapes">TOUR TAPES</button><button id="leaveMap">TITLE ×</button></header>
+  </section><header><b>WORLD TOUR</b><span></span><button id="flipside">B-SIDES</button><button id="tourTapes">TOUR TAPES</button><button id="leaveMap">TITLE ×</button></header>
   <aside><figure></figure><small></small><h2></h2><p></p><button id="drive"></button><button id="benefit"></button></aside>
-  <footer><button id="pit">GARAGE</button><button id="crew">BAND</button><button id="patch"></button><span></span></footer>
+  <footer><button id="pit">GARAGE</button><button id="crew">BAND</button><button id="opposition">OPPOSITION</button><button id="patch"></button><span></span></footer>
   </main><section id="sleeve" hidden>
     <nav><small>POLLY   /   SECRET GIGS</small><h2>THE B-SIDES</h2>
     <button></button><button></button><button></button><button></button>
@@ -158,13 +159,14 @@ export function installTour(saves:ReturnType<typeof installSaves>,actions:{
   btn('flipside').onclick=()=>bSide(0);
   btn('toMap').onclick=()=>{leave();btn('flipside').focus();};
   function close(){leave();el.hidden=true;}
-  btn('tapes').onclick=actions.archive;
+  btn('tourTapes').onclick=actions.archive;
   btn('drive').onclick=()=>actions.depart(selected,()=>{close();[actions.rat,actions.glam,()=>actions.punk(false),actions.rust,actions.marrow,actions.pines,actions.seven,actions.noise][selected]();});
   btn('benefit').onclick=()=>{close();actions.punk(true);};
   btn('pit').onclick=actions.garage;
   btn('patch').onclick=()=>{saves.patch();draw(selected);};
   btn('crew').onclick=()=>{close();actions.band();};
   btn('leaveMap').onclick=()=>{close();actions.home();};
-  return {bSide,visible:()=>!el.hidden,dispose:()=>el.remove(),back:()=>btn(sleeve.hidden?'leaveMap':'toMap').click(),
+  const book=installBook(get("#route"));
+  return {bSide,visible:()=>!el.hidden,dispose:()=>el.remove(),back:()=>book.visible()?book.close():btn(sleeve.hidden?'leaveMap':'toMap').click(),
     open(){const s=saves.tour();el.hidden=false;draw(routeState(s).selected);btn('drive').focus({preventScroll:true});}};
 }
