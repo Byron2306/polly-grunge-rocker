@@ -24,9 +24,10 @@ export class Foley {
     const b=this.button;
     b.textContent='FX ON';
     b.style.whiteSpace='nowrap';
-    b.title='Toggle combat sounds';
+    b.title='Toggle combat sounds and venue ambience';
     b.onclick=()=>{
       this.muted=!this.muted;
+      window.dispatchEvent(new CustomEvent('polly-fx',{detail:!this.muted}));
       b.textContent=this.muted?'FX OFF':'FX ON';
       if(!this.muted)this.play('swish');
       b.blur();

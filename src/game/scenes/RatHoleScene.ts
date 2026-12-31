@@ -302,6 +302,7 @@ intent.dodgePressed ||= r.taps.has('Space');
 intent.interactPressed ||= r.taps.has('KeyL');
 r.taps.clear();
 if(!r.show.running())return;
+if(!intent.interactPressed&&r.show.holdCard(dt)){r.previousKeys=new Set(r.currentKeys);return;}
 r.world.songMs=r.rehearsal.clockMs();
 if(isMoveStage(r.encounter.stage)&&intent.moveX>0)intent.sprint=true;const before=r.world.club.stage.duelUntil;
 const last=r.world.polly.performance?.started??0;
@@ -369,7 +370,7 @@ this.load.image('club',asset("assets/club.png"));for(const sheet of sheets)this.
   for(const b of r.bikes??[])b.destroy();
   for(const layer of r.layers)layer.destroy();
   r.bikes=[];r.layers=[];
-});const rehearsal=installRehearsal(this.sound?.context),encounter=createRatHoleEncounter(),show=installShow(world,rehearsal,encounter),taps=new Set<string>();
+});const rehearsal=installRehearsal(this.sound?.context),encounter=createRatHoleEncounter(),show=installShow(world,rehearsal,encounter,this.sound?.context),taps=new Set<string>();
 const status=this.add.text(26,78,'',{fontFamily:'monospace',fontSize:'13px',fontStyle:'bold',color:'#8cffdf'}).setDepth(10000);
 const guide=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'13px',fontStyle:'bold',color:'#fff7d4'}).setOrigin(.5,0).setDepth(10000);
 const bandText=this.add.text(26,109,'',{fontFamily:'monospace',fontSize:'13px',fontStyle:'bold',color:'#fff3c0'}).setDepth(10000);
@@ -406,5 +407,8 @@ this.scene.setVisible(false);
     r.layers=RAT_HOLE_LAYERS.map(layer=>this.add.image(layer.worldX,0,layer.assetKey).setOrigin(0,0).setDepth(layer.depth));
   }
   r.rehearsal.frame(r.world.jax.enabled,r.world.club.bass,r.world);r.clock.advance(delta,dt=>combatStep(this,dt));
-  if(venueFor(r.world)===id)render(this);
+  if(venueFor(r.world)===id){
+    render(this);
+    r.show.soundFrame(r.moveText.visible?r.moveText.text:'');
+  }
 }};

@@ -1,3 +1,4 @@
+import type {StageAudio} from '../music/voices.js';
 import {asset} from '../platform/asset.js';
 import type {Musician} from '../sim/garage.js';
 import {routeState} from '../sim/road.js';
@@ -8,7 +9,7 @@ const cast:Musician[]=['polly','jax','dex','vix','finn','rook','sable','iris','b
 const colors=['#ff6b87','#ffcb49','#76d1ef','#e5a2ff','#ff9473','#ff795e','#cdc2ff','#62ffe1','#bcff43','#ff80ce'];
 const covers=['club.png','glam0.png','tour.png','rust.webp','ossuary.webp','frost.webp','spire.webp','capital.webp','garage.png'];
 
-export function installStory(saves:ReturnType<typeof installSaves>){
+export function installStory(saves:ReturnType<typeof installSaves>,audio:StageAudio,enabled:()=>boolean,toggle:()=>void){
   const el=document.createElement('dialog');
   el.id='tape';el.setAttribute('aria-label','Behind the Noise');
   el.innerHTML=`<style>
@@ -40,14 +41,26 @@ export function installStory(saves:ReturnType<typeof installSaves>){
   #tape .index strong{color:#ffcd55;font:italic 1000 2.6cqw sans-serif}
   #tape .index small{font-size:1.25cqw;margin-bottom:.2cqw}
   #tape .index button:nth-child(even){border-left-color:#74ffdd}
-  #tape progress{width:28cqw;accent-color:var(--ink);height:1cqw}
+  #tape progress{width:12cqw;accent-color:var(--ink);height:1cqw}
   </style><main><div class="place"></div><header><b>BEHIND THE NOISE</b><span></span><button class="skip"></button></header>
   <section><div class="face"></div><article aria-live="polite" aria-atomic="true"><small></small><h2></h2><p></p></article>
-  <div class="answers"></div><footer><button class="prev">◀ BACK</button><progress aria-label="Scene progress"></progress><output></output><button class="next">NEXT ▶</button></footer></section><div class="index"></div></main>`;
+  <div class="answers"></div><footer><button class="prev">◀ BACK</button><progress aria-label="Scene progress"></progress><output></output><button class="listen">↻ PLAY</button><button class="vox">VOX</button><button class="auto">AUTO</button><button class="next">NEXT ▶</button></footer></section><div class="index"></div></main>`;
   document.body.append(el);
   const get=(q:string)=>el.querySelector<HTMLElement>(q)!;
   const button=(q:string)=>el.querySelector<HTMLButtonElement>(q)!;
   const skip=button('.skip'),next=button('.next'),prev=button('.prev'),answers=get('.answers'),index=get('.index');
+  const listen=button('.listen'),vox=button('.vox'),auto=button('.auto');
+  let advance=false,timer=0;
+  function cancel(){
+    clearTimeout(timer);audio.stop();listen.textContent='↻ PLAY';
+  }
+  function status(){
+    vox.textContent=enabled()?'VOX ON':'VOX OFF';
+    vox.setAttribute('aria-pressed',String(enabled()));
+    auto.textContent=advance?'AUTO ON':'AUTO OFF';
+    auto.setAttribute('aria-pressed',String(advance));
+    listen.disabled=auto.disabled=!enabled();
+  }
   let leave=()=>{},browsing=false;
   function mount(){
     if(!el.open){window.dispatchEvent(new Event('blur'));el.showModal();}
@@ -75,12 +88,31 @@ export function installStory(saves:ReturnType<typeof installSaves>){
   }
   function scene(i:number,title:string,location:string,lines:Line[],done:()=>void,choice?:ReturnType<typeof opening>,replay=false){
     mount();browsing=false;index.hidden=true;get('section').hidden=false;
-    leave=()=>{if(!replay)el.close();done();};
+    audio.ambience(i===7&&title===codas[7]?2:i);
+    leave=()=>{cancel();audio.ambience(-1);if(!replay)el.close();done();};
     skip.textContent=replay?'TAPES ×':i===8?'CLOSE ×':'SKIP »';
     get('header span').textContent=(i===8?'GARAGE':stops[i].toUpperCase())+' / '+title.toUpperCase();
     Object.assign(get('.place').style,{backgroundImage:'url("'+asset('assets/'+covers[i])+'")',backgroundSize:i>=2&&i<8?'200% 200%':'cover',backgroundPosition:'left top'});
     const saved=saves.tour().tapes[i];
     let page=0,answered=false;
+    function read(){
+      cancel();status();
+      if(!enabled())return;
+      const [who,msg]=lines[page];
+      listen.textContent='▶ VOICE';
+      audio.play([[who,msg]],true,false,ok=>{
+        listen.textContent=ok?'↻ PLAY':'↻ RETRY';
+        if(ok&&advance&&!next.hidden&&page<lines.length-1){
+          timer=window.setTimeout(()=>{if(!document.hidden&&el.open&&advance)next.click();},420);
+        }
+      });
+    }
+    vox.onclick=()=>{toggle();if(!enabled())advance=false;read();};
+    listen.onclick=read;
+    auto.onclick=()=>{
+      advance=!advance;status();clearTimeout(timer);
+      if(advance&&listen.textContent!=='▶ VOICE')read();
+    };
     function draw(){
       const [who,line,mood=0]=lines[page],n=cast.indexOf(who),face=get('.face');
       get('main').style.setProperty('--ink',colors[n]);
@@ -110,6 +142,7 @@ export function installStory(saves:ReturnType<typeof installSaves>){
         });
         button('.answers button').focus();
       }else next.focus();
+      read();
     }
     next.onclick=()=>{if(page+1===lines.length)leave();else{page++;draw();}};
     prev.onclick=()=>{if(page){page--;draw();}};
@@ -124,7 +157,7 @@ export function installStory(saves:ReturnType<typeof installSaves>){
       scene(i,titles[i],take.location,take.lines,done,take,replay);
     }
   }
-  return {archive,visible:()=>el.open,dispose:()=>el.remove(),
+  return {archive,visible:()=>el.open,dispose:()=>{clearTimeout(timer);el.remove();},
     depart(i:number,start:()=>void){
       const s=saves.tour();
       if(s.tapes[i]||routeState(s).counts[i]||(!i&&s.node)||saves.protected())start();

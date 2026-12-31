@@ -156,6 +156,9 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
     tour:()=>current??profile(0,settings(),{riff:false,reply:false}),
     protected:()=>invalid,
     session:()=>memory,
+    saveVoice(voices:boolean){
+      if(current&&!invalid&&current.settings.voices!==voices)write({...current,settings:{...current.settings,voices}});
+    },
     choose(i:number,pick:number){
       if(invalid)return;
       const s=current??profile(0,settings(),{riff:false,reply:false});
