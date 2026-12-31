@@ -1,6 +1,9 @@
 import {curtain,holdMs,type Passage} from '../sim/passage.js';
 
 const signs={
+  relay:['MERIDIAN   /   02','RELAY ORGAN','The lock remembers a lullaby.'],
+  orrery:['MERIDIAN   /   03','THE ORRERY','Route the signal through three relays.'],
+  podium:['MERIDIAN   /   HEADLINER','LAST MOVEMENT','Maestra Valez   ★   The seventh hand'],
   lake:['FROSTMERE   /   02','MIRROR LAKE','Find the three bells. Follow their sound.'],
   bothy:['FROSTMERE   /   03','THE BOTHY','The fire is lit. Someone’s been waiting.'],
   eclipse:['FROSTMERE   /   HEADLINER','ECLIPSE','Ylva   ★   The elder sister'],

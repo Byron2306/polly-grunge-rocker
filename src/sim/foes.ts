@@ -5,6 +5,10 @@ function fighter(name:string,move:string,color:number,speed:number,reach:number,
   return {name,move,color,speed,reach,wind,active,rest,damage};
 }
 export const fighters={
+  dial:fighter('Minute Hand','Second thrust',0xff86f8,184,145,420,430,570,.85),
+  prism:fighter('Prismist','Split beam',0x48edf7,127,271,665,460,820,.9),
+  pendulum:fighter('Counterweight','Pendulum',0xffba43,102,149,690,580,890,1.35),
+  maestro:fighter('Maestra Valez','Cut time',0xff4567,166,209,630,570,730,1.15),
   spray:fighter('Hairspray Assassin','Aerosol fan',0xff63b5,183,155,440,320,600,.65),
   leopard:fighter('Leopard Bruiser','Pounce',0xffb341,112,166,625,430,870,1.35),
   diva:fighter('Stage Diva','High C',0x84edff,119,173,630,480,750,.8),
@@ -33,6 +37,7 @@ const clamp=(n:number,min:number,max:number)=>Math.min(max,Math.max(min,n));
 export function rush(a:Actor){
   const f=a.foe!;
   switch(f.id){
+    case 'dial':return 94;
     case 'skater':return 304;
     case 'saw':return 165;
     case 'biker':return 137;
@@ -71,11 +76,11 @@ export function updateFoe(a:Actor,v:EnemyWorldView,dt:number){
     }
     set('APPROACH');
   }
-  f.rage=(id==='ratchet'||id==='berserker')&&a.hp<=a.maxHp/2;
+  f.rage=(id==='maestro'||id==='ratchet'||id==='berserker')&&a.hp<=a.maxHp/2;
   a.facing=dx<0?-1:1;
   const speed=c.speed*(f.rage?1.42:1)*(id==='saw'&&v.polly.attack?1.38:1);
-  const ranged=['witch','surgeon','cult'].includes(id);
-  const flank=id==='skater'||id==='crust';
+  const ranged=['prism','witch','surgeon','cult'].includes(id);
+  const flank=id==='dial'||id==='skater'||id==='crust';
   const side=f.cycle%2?1:-1;
   const aim=ranged?0:dy+(flank&&dist>c.reach+65?side*48:0);
   const closeIn=(id==='spray'||id==='diva')&&f.cycle%2===1;
@@ -108,6 +113,11 @@ export function zones(a:Actor){
   const track=(reach:number,h:number)=>[line(-14,reach+(warn?rush(a):0),h)];
   const ring=(r:number,w:number,h:number)=>[-1,1].map(i=>box(x+i*r,y,w,h));
   switch(f.id){
+    case 'dial':return warn||u<.32||u>.61?track(67,20):[];
+    case 'prism':return [box(f.x,f.y,36,75),box(f.x,f.y,115,17)];
+    case 'pendulum':return warn?ring(101,81,34):[box(x+d*160*Math.cos(u*Math.PI),y,29,34)];
+    case 'maestro':return f.cycle%2?ring(131,104,f.rage?43:28):
+      [-1,0,1].map(i=>box(f.x+i*89,f.y-i*32,f.rage?52:39,24));
     case 'spray':return [line(0,64,17),line(64,122,27),line(122,176,39)];
     case 'leopard':return warn||u>=.63?[box(f.x,y,76,43)]:[];
     case 'diva':return warn?ring(112,92,40):ring(37+u*150,18,40);

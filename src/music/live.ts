@@ -141,10 +141,10 @@ export class Live {
     return (line.at>now?'NEXT ':'► ')+line.name;
   }
   bell(index:number){
-    if(!this.running||this.song!=='pines')return;
+    if(!this.running||this.song!=='pines'&&this.song!=='seven')return;
     const ctx=this.ctx!,at=grid(this.origin,ctx.currentTime,this.song,8);
     const src=ctx.createBufferSource(),buffer=ctx.createBuffer(1,64000,32000);
-    const data=buffer.getChannelData(0),hz=[587.33,698.46,880][index];
+    const data=buffer.getChannelData(0),hz=this.song==='seven'?[293.66,440,659.26,698.46,415.3,523.25,440][index]:[587.33,698.46,880][index];
     for(let i=0;i<data.length;i++){
       const t=i/32000,x=2*Math.PI*hz*t;
       data[i]=.19*Math.min(1,i/90,(data.length-i)/1500)*Math.exp(-2.8*t)*
@@ -437,6 +437,10 @@ export class Live {
   }
   private amount(id:Part,p:Pair){
     // The high guest lines answer the low pedal riff on Industrial Accident.
+    if(this.song==='seven'){
+      if(id==='guitars'&&p.guitar!=='vix')return .79;
+      if(id==='lead')return .84;
+    }
     if(this.song==='pines'){
       if(id==='guitars'&&p.guitar!=='vix')return .71;
       if(id==='lead')return .82;

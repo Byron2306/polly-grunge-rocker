@@ -1,3 +1,4 @@
+import {meridian,scenes,lineTime} from './meridian.js';
 import {cast} from './foes.js';
 import {frost,lines,speechMs} from './frost.js';
 import {ossuary,lineMs} from './ossuary.js';
@@ -17,7 +18,7 @@ export const dialogue=[
   'RATCHET / You signed the deal, Jax.   JAX / Then I’ll tear it up.',
   'JAX / This one’s for the kids outside. Every cent buys them a kit.'
 ];
-export function beginPunk(w:WorldState,s:Save,room:number,practice=false,side=false,district:boolean|'pines'|'punk'|'marrow'|'rust'='punk'){
+export function beginPunk(w:WorldState,s:Save,room:number,practice=false,side=false,district:boolean|'seven'|'pines'|'punk'|'marrow'|'rust'='punk'){
   enterClub(w);
   w.owned=s.roster.slice(1);
   w.lineup=loadout([s.seats.drums],s.seats.rhythm);
@@ -25,12 +26,12 @@ export function beginPunk(w:WorldState,s:Save,room:number,practice=false,side=fa
   w.jax.enabled=w.club.bass=true;
   w.club.bassist=follower(65,475);
   w.club.round=4;
-  w.punk={winter:district==='pines'?frost(room>=3?s.road.encore:0):undefined,death:district==='marrow'?ossuary():undefined,rust:district==='rust'||district===true?rustState(room):undefined,room,practice,side,amp:true,clock:0,lane:0,blast:0,interrupt:0,
+  w.punk={prog:district==='seven'?meridian():undefined,winter:district==='pines'?frost(room>=3?s.road.encore:0):undefined,death:district==='marrow'?ossuary():undefined,rust:district==='rust'||district===true?rustState(room):undefined,room,practice,side,amp:true,clock:0,lane:0,blast:0,interrupt:0,
     ally:s.road.benefit&&s.seats.drums==='jax',patch:s.road.patch};
   preparePunk(w);
 }
 export interface Punk {
-  winter?:ReturnType<typeof frost>;death?:ReturnType<typeof ossuary>;rust?:Rust;
+  prog?:ReturnType<typeof meridian>;winter?:ReturnType<typeof frost>;death?:ReturnType<typeof ossuary>;rust?:Rust;
   room:number;practice:boolean;side:boolean;amp:boolean;clock:number;lane:number;
   blast:number;interrupt:number;ally:boolean;patch:boolean;
 }
@@ -39,6 +40,7 @@ export function preparePunk(w:WorldState){
   w.enemies=[];w.tokens.clear();w.jax.target='';
   w.pickups=[];p.heldPickupId=null;
   w.club.delay=4200;
+  if(a.prog){a.prog=meridian();w.club.delay=scenes[a.room].length*lineTime;}
   if(a.winter){
     a.winter=frost(a.winter.choice);
     w.club.delay=lines[a.room].length*speechMs;
@@ -54,7 +56,7 @@ export function preparePunk(w:WorldState){
   w.club.stage.duelUntil=w.club.stage.duelReady=w.club.stage.lights=0;
   p.position={x:220,y:420};p.facing=1;p.state='IDLE';p.attack=null;
   p.hp=p.maxHp;p.invulnerableMs=p.hitstunMs=0;
-  a.amp=!a.death&&!a.winter;a.lane=a.blast=a.interrupt=a.clock=0;
+  a.amp=!a.prog&&!a.death&&!a.winter;a.lane=a.blast=a.interrupt=a.clock=0;
 }
 export function punkStep(w:WorldState,dt:number){
   const a=w.punk!,p=w.polly,c=w.club;

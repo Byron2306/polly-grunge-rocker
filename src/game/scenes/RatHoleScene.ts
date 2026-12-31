@@ -22,6 +22,8 @@ import { TouchController, mergePlayerIntents } from '../../input/touch.js';
 import { installTouchControls } from '../../input/touchUi.js';
 import { isGameplayInputBlocked } from '../../platform/mobileShell.js';
 
+import {meridianStep} from '../../sim/meridian.js';
+import {meridianHud} from '../../render/meridian.js';
 import {winterStep} from '../../sim/frost.js';
 import {frostHud} from '../../render/frost.js';
 import {deathStep} from '../../sim/ossuary.js';
@@ -41,7 +43,9 @@ if(r.frostChoice){
   r.chain.setOrigin(0).setPosition(321,17);r.meter.setOrigin(0).setPosition(321,45).setColor('#8bffe0');
   r.frostChoice=false;
 }
-if(w.punk?.winter){
+if(w.punk?.prog){
+  r.venue.setTexture('spire',w.punk.room).setDisplaySize(960,540).setDepth(-400);
+}else if(w.punk?.winter){
   r.venue.setTexture('frost',w.punk.room).setDisplaySize(960,540);
 }else if(w.punk?.death){
   r.venue.setTexture('ossuary',w.punk.room).setDisplaySize(960,540);
@@ -64,7 +68,7 @@ if(w.punk?.winter){
 for(let i=0;i<r.layers.length;i++){const def=RAT_HOLE_LAYERS[i];r.layers[i].setVisible(!c.inside);r.layers[i].setPosition?.(ratHoleLayerScreenX(def,offset),0);}const actors=[w.polly,...w.enemies].sort((a,b)=>a.position.y-b.position.y);r.presenter.removeMissing(actors.map(a=>a.id));const fallbackIds=new Set<string>();for(const actor of actors)if(r.presenter.syncActor(actor,offset).fallback)fallbackIds.add(actor.id);for(const b of blockDescriptors(w).filter(b=>fallbackIds.has(b.id)).sort((a,b)=>a.depth-b.depth)){const sx=b.x-offset,sy=b.y;g.fillStyle(0x000000,.35);g.fillEllipse(sx-20,sy-8,40,12);g.fillStyle(b.color,1);g.fillRect(sx-b.width/2,sy-b.height,b.width,b.height);g.fillStyle(0x111111,1);g.fillRect(sx-24,sy-b.height-12,48,6);g.fillStyle(0x7bd36d,1);g.fillRect(sx-24,sy-b.height-12,48*(Math.max(0,b.hp)/b.maxHp),6);}r.fx.draw(w,offset,r.rehearsal.beat(w.elapsedMs));if(r.debugMode==='GEOMETRY')for(const d of debugGeometryDescriptors(w)){const color=d.kind==='BODY'?0x55ccff:d.kind==='HURT'?0x66ff88:0xffee55;g.lineStyle(d.kind==='ATTACK'?3:2,color,.95);g.strokeRect(d.x-offset,d.y,d.width,d.height);}g.fillStyle(0x0e0b19,.89);g.fillRoundedRect(12,12,288,62,5);
 r.guide.setVisible(!w.passage);
 const f=w.polly.performance;
-const hud=!((w.punk?.death||w.punk?.winter)&&w.punk.room===2)&&!!f&&!w.gig&&!w.passage&&!c.finished&&w.polly.hp>0;
+const hud=!(w.punk?.prog&&w.punk.room===1)&&!((w.punk?.death||w.punk?.winter)&&w.punk.room===2)&&!!f&&!w.gig&&!w.passage&&!c.finished&&w.polly.hp>0;
 r.chain.setVisible(hud);r.meter.setVisible(hud);
 if(hud&&f){
   const tag=f.counter?'COUNTER   J / K':f.notice?f.verdict:'JJJ SWEEP  /  JJK SMASH';
@@ -128,6 +132,7 @@ if(c.inside){
     r.text.setText(rust?'RUST '+(a.room+1)+'/5  '+yards[a.room]:a.side?'BENEFIT   /   ALL AGES':'PUNK  '+(a.room+1)+'/3   '+stops[a.room]);
     r.hpText.setText(clash||(w.flash&&w.flash.until>w.elapsedMs?w.flash.text:a.practice?'PRACTICE   /   B MAP':'J HIT   K SMASH   B MAP'));
     if(enemy&&timing.left<=0)r.status.setText(foeLabel(enemy,enemy.boss?(rust?'AXEL CHAINS':'RATCHET'):'CREW')+'   '+Math.ceil(enemy.hp)+' HP'+(enemy.boss&&enemy.hp<=enemy.maxHp/2?'  FURY':''));
+    if(a.prog){meridianHud(w,r);return;}
     if(a.winter){frostHud(w,r);return;}
     if(a.death){ossuaryHud(w,r);return;}
     if(rust?.ride){
@@ -316,7 +321,12 @@ if(f&&w.club.stage.duelUntil===before){
   if(f.started>last)r.rehearsal.accent(f.parts.length>1?'duet':'kit');
   else if(timed)r.rehearsal.accent('lead');
 }
-if(w.punk?.winter){
+if(w.punk?.prog){
+  const m=w.punk.prog,previous=m.notes;
+  meridianStep(w,intent,dt);
+  if(m.notes>previous)r.rehearsal.live.bell(previous);
+  if(m.cue){r.rehearsal.answer(m.cue);m.cue='';}
+}else if(w.punk?.winter){
   const frost=w.punk.winter,previous=frost.next;
   winterStep(w,intent,dt);
   if(frost.next!==previous)r.rehearsal.live.bell(previous);
@@ -340,6 +350,7 @@ else{
 r.show.update(w.club.inside?'CLUB'+w.club.round:r.encounter.stage);r.previousKeys=new Set(r.currentKeys);}
 export const RatHoleScene={key:'RatHoleScene',preload(this:any){
 for(const id of Object.keys(fighters))this.load.spritesheet('foe-'+id,asset('assets/foes/'+id+'.webp'),{frameWidth:192,frameHeight:160});
+this.load.spritesheet('spire',asset('assets/spire.webp'),{frameWidth:836,frameHeight:470});
 this.load.spritesheet('frost',asset('assets/frost.webp'),{frameWidth:836,frameHeight:470});
 this.load.spritesheet('ossuary',asset('assets/ossuary.webp'),{frameWidth:836,frameHeight:470});
 this.load.spritesheet('rust',asset('assets/rust.webp'),{frameWidth:836,frameHeight:470});

@@ -57,7 +57,9 @@ export function parseSave(raw:string):Save{
       const {pines=0,encore=0}=v.road;
       if(!Number.isInteger(pines)||pines<0||pines>4||(pines&&marrow!==4)||
         (pines>=3?![1,2].includes(encore):encore!==0))throw Error('Invalid Frostmere checkpoint');
-      ok.road={pines,encore,marrow,rust,punk,patch,benefit};
+      const {seven=0}=v.road;
+      if(!Number.isInteger(seven)||seven<0||seven>4||(seven&&pines!==4))throw Error('Invalid Meridian checkpoint');
+      ok.road={seven,pines,encore,marrow,rust,punk,patch,benefit};
       if(ledger(ok).cash<0)throw Error("Overdrawn");
     }
     const a=v.workshop;

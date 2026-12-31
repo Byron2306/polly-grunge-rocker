@@ -3,7 +3,7 @@ import type {WorldState} from './world.js';
 import {enterClub,follow,follower} from './club.js';
 import {prepare} from './glam.js';
 
-export type Destination='lake'|'bothy'|'eclipse'|'vault'|'chapel'|'organ'|'redline'|'mill'|'freight'|'pit'|'club'|'mirrors'|'vice'|'park'|'warehouse';
+export type Destination='relay'|'orrery'|'podium'|'lake'|'bothy'|'eclipse'|'vault'|'chapel'|'organ'|'redline'|'mill'|'freight'|'pit'|'club'|'mirrors'|'vice'|'park'|'warehouse';
 export interface Passage {
   to:Destination; elapsed:number; x:number; y:number; exit:number; crossed:boolean;
 }

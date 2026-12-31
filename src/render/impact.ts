@@ -39,7 +39,16 @@ function districtFX(a:Actor,w:WorldState,base:any,g:any,offset:number){
     g.fillStyle(color);g.fillCircle(x,y-150,8*u);
     return;
   }
-  if(id==='chain'||id==='butcher'){
+  if(id==='pendulum'){
+    const X=x+d*160*Math.cos(u*Math.PI);
+    g.lineStyle(4,color,1);g.lineBetween(x,y-100,X,y-35);
+    g.fillStyle(color,.84);g.fillCircle(X,y-35,18);
+  }else if(id==='prism'||id==='maestro'){
+    for(const z of areas){
+      g.fillStyle(color,.43);g.fillTriangle(z.x-offset-z.w,z.y,z.x-offset+z.w,z.y,z.x-offset,y-176);
+      flare(g,z.x-offset,z.y-55,39,3,u*6,color,.92);
+    }
+  }else if(id==='chain'||id==='butcher'){
     const len=id==='chain'?166*Math.sin(u*tau):215*Math.sin(u*Math.PI);
     for(let i=0;i<=21;i++){
       g.lineStyle(2,i===21?color:0xebe3ce,.92);

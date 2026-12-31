@@ -1,3 +1,4 @@
+import {measure} from './seven.js';
 import {Recorder} from './recorder.js';
 import {installRoom} from './room.js';
 import {variations} from './director.js';
@@ -41,7 +42,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
   #console nav{padding:1cqw;background:#100917ef}
   #console input{flex:1;accent-color:#f94788;min-width:0}
   #console time{width:8cqw}
-  #console #songs button{font-size:1.12cqw;line-height:1.08;padding:.3cqw}
+  #console #songs button{font-size:1.02cqw;line-height:1.08;padding:.3cqw}
   #console #songs button[aria-pressed=true]{color:#241325;background:#ffce69}
   #console #chem{display:flex;align-items:center;justify-content:space-between;gap:.8cqw}
   #console #trade{background:#9e2153;color:white;border-color:#ff91b7}
@@ -172,7 +173,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
   el.querySelectorAll<HTMLButtonElement>('[data-call]').forEach(b=>b.onclick=()=>call(b.dataset.call as Cue));
   el.querySelectorAll<HTMLButtonElement>('[data-song]').forEach(b=>b.onclick=()=>void load(b.dataset.song as Song));
   get('#compare').onclick=()=>select(pairs[0]);
-  get('#extreme').onclick=()=>select(pairs[5]);
+  get('#extreme').onclick=()=>select(pairs[song==='seven'?6:5]);
   const seek=(t:number)=>{if(state==='live')live.seek(t);else if(state==='stereo')fallback.currentTime=t;};
   get('#restart').onclick=()=>seek(0);
   slider.oninput=()=>seek(Number(slider.value));
@@ -187,7 +188,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
     slider.value=String(t);
     get('time').textContent=Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0');
     get('output').textContent=state==='loading'?'Loading live parts…':state==='stereo'?'Original stereo mix • live parts unavailable':
-      nameOf(live.current)+(left>0?'  →  '+nameOf(pair)+' in '+left.toFixed(1)+'s':'  •  BAR '+(1+Math.floor(t/barTime(song)))+' / '+bars(song));
+      nameOf(live.current)+(left>0?'  →  '+nameOf(pair)+' in '+left.toFixed(1)+'s':'  •  BAR '+(song==='seven'?measure(t*1000):(1+Math.floor(t/barTime(song)))+' / '+bars(song)));
     get('#transport').textContent=intended?'PAUSE':'PLAY';
     frame=requestAnimationFrame(draw);
   }
@@ -200,8 +201,10 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
     const key=++serial;
     live.pause();fallback.pause();isolate(-1);song=id;state='loading';slider.disabled=true;
     get('output').textContent='Loading live parts…';
-    get('h3').textContent=setlist[id].bpm+' BPM  /  '+bars(id)+' BARS';
-    get('#takeLive').textContent=id==='pines'?'PLAY FROSTMERE ▶':id==='marrow'?'PLAY OSSUARY ▶':id==='rust'?'PLAY RUST ▶':id==='punk'?'PLAY PUNK ▶':id==='glam'?'PLAY GLAM CITY ▶':'PLAY RAT HOLE ▶';
+    get('h3').textContent=setlist[id].bpm+' BPM  /  '+(id==='seven'?72:bars(id))+' BARS';
+    get('#extreme').textContent=id==='seven'?'ROOK + IRIS':'ROOK + SABLE';
+    get('[data-guitar="iris"] small').textContent=id==='seven'?'Prog • shifting meter':'Prog • 7 + 7 + 2';
+    get('#takeLive').textContent=id==='seven'?'PLAY MERIDIAN ▶':id==='pines'?'PLAY FROSTMERE ▶':id==='marrow'?'PLAY OSSUARY ▶':id==='rust'?'PLAY RUST ▶':id==='punk'?'PLAY PUNK ▶':id==='glam'?'PLAY GLAM CITY ▶':'PLAY RAT HOLE ▶';
     el.querySelectorAll<HTMLButtonElement>('[data-song]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.song===id)));
     const controls=el.querySelectorAll<HTMLButtonElement>('#stems button,[data-call],#trade,#auto');
     controls.forEach(b=>b.disabled=true);
