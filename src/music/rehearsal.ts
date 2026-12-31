@@ -44,6 +44,24 @@ export function installRehearsal(ctx?:AudioContext){
     #fusion button{flex:1;white-space:nowrap;font-size:clamp(8px,1.08vw,12px);padding:4px 1px}
     @media(max-height:440px){#deck{font-size:10px;padding:3px 5px}#deck div{gap:4px}#deck button{padding:4px}}
     #deck a{color:#ffadcd}
+    #deck{border-radius:2px;border-top:2px solid #ff4874;background:#100b19f5}
+    #deck.compact{width:min(31vw,55vh,320px);padding:0}
+    #deck.compact>div,#deck.compact>#backup,#deck:not(.compact) #miniPlay{display:none!important}
+    #deck header{display:flex;align-items:stretch;gap:4px;position:relative;padding:3px}
+    #deck #miniPlay{background:#ffcf60;color:#1a0c19;width:2.6em;flex:none}
+    #deck #fold{display:flex;align-items:center;gap:.65em;text-align:left;background:transparent;min-width:0;flex:1}
+    #fold span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
+    #fold small{font:bold .88em monospace;letter-spacing:.13em;color:#73ffdf;display:block}
+    #fold em{font-style:normal;color:#ffcf60}
+    #fold b{display:flex;align-items:center;height:1.8em;gap:2px}
+    #fold i{width:3px;background:#7cffe4;height:90%;transform:scaleY(.22)}
+    #fold i:nth-child(2){animation-delay:-.4s!important;height:65%}
+    #fold i:nth-child(3){animation-delay:-.25s!important}
+    #fold i:nth-child(4){animation-delay:-.12s!important;height:70%}
+    @media(prefers-reduced-motion:no-preference){#deck.playing i{animation:soundBars .51s alternate infinite ease-in-out}}
+    @keyframes soundBars{to{transform:scaleY(1)}}
+    #deck header:after{position:absolute;bottom:0;left:0;right:0;height:2px;background:#64ffdf;content:'';transform-origin:left;transform:scaleX(var(--played,0))}
+    #deck header button:focus-visible{outline:2px solid #ffcf60}
     </style>
     <div><button id="rehearsal">▶ M</button><select aria-label="Song">
       <option value="rent">Rent’s Due · Grunge</option>
@@ -93,6 +111,21 @@ export function installRehearsal(ctx?:AudioContext){
   const row=document.createElement('div');
   row.append(tag,picker,trade);
   panel.append(row);
+  const strip=document.createElement('header');
+  strip.innerHTML='<button id="miniPlay" aria-label="Toggle music (M)">▶</button><button id="fold" title="Sonoris controls (P)"><b aria-hidden="true"><i></i><i></i><i></i><i></i></b><span><small>SONORIS</small><strong></strong></span><em></em></button>';
+  panel.prepend(strip);
+  const mini=strip.querySelector('button')!,fold=strip.querySelector<HTMLButtonElement>('#fold')!;
+  const track=strip.querySelector('strong')!;
+  function expand(open:boolean){
+    panel.classList.toggle('compact',!open);
+    fold.setAttribute('aria-expanded',String(open));
+    fold.querySelector('em')!.textContent=open?'▲':'▼';
+  }
+  expand(false);
+  mini.onclick=()=>button.click();
+  fold.onclick=()=>expand(panel.classList.contains('compact'));
+  function outside(e:PointerEvent){if(!panel.contains(e.target as Node)&&!panel.classList.contains('compact'))expand(false);}
+  document.addEventListener('pointerdown',outside);
   audio.loop=true;
   audio.volume=Number(volume.value);
   audio.preload='auto';
@@ -244,6 +277,8 @@ export function installRehearsal(ctx?:AudioContext){
   let wasBlocked=blocked();
   return {
     live,performanceMix,
+    fold(){if(panel.classList.contains('compact'))return false;expand(false);fold.focus({preventScroll:true});return true;},
+    togglePanel(){fold.click();},
     rivalry(kit:string,guitar:string){
       if(usingParts&&live.auto&&live.running&&requested.kit===kit&&requested.guitar===guitar)live.perform(cueFor(live.skills,{kit,guitar})==='duet'?'anticipate':'answer');
     },
@@ -258,6 +293,7 @@ export function installRehearsal(ctx?:AudioContext){
       if(usingParts)live.pause();
       usingParts=false;requested=pair;
       if(!on)revision++;
+      expand(false);
       if(on)live.unlock();
       select.disabled=picker.disabled=seek.disabled=on;
       if(on)performanceMix(song,pair);
@@ -313,7 +349,7 @@ export function installRehearsal(ctx?:AudioContext){
       if(picker.value==='band')fusion.tick(jax,bass);
       if(wasBlocked!==blocked()){wasBlocked=blocked();sync();}
       if(!usingParts&&!button.disabled&&audio.error){wanted=false;report('Audio failed · try MP3');}
-      const label=wanted?'Ⅱ M':'▶ M';
+      const label=wanted?'II M':'▶ M';
       if(button.textContent!==label)button.textContent=label;
       if(usingParts){
         live.tick(world);
@@ -325,14 +361,23 @@ export function installRehearsal(ctx?:AudioContext){
       const stamp=clock(songTime())+' / '+clock(duration);
       if(time.textContent!==stamp)time.textContent=stamp;
       seek.value=String(songTime());
+      const name=select.selectedOptions[0]?.text.split(' · ')[0]||'Sonoris';
+      if(track.textContent!==name){track.textContent=name;track.title=name;}
+      if(mini.disabled!==button.disabled)mini.disabled=button.disabled;
+      const glyph=wanted?'II':'▶';
+      if(mini.textContent!==glyph)mini.textContent=glyph;
+      panel.classList.toggle('playing',wanted&&!blocked()&&!button.disabled);
+      strip.style.setProperty('--played',String(Math.min(1,songTime()/(duration||80))));
+
       if(quiet())return;
       if(!map){report('Audio only');return;}
       const p=positionAt(map,songTime()*1000%map.durationMs);
       const cue=performance.now()<expires?feedback:p.sectionId;
       report(p.tempoBpm+' · '+cue+' ×'+streak);
-      panel.style.borderColor=p.beatPhase<.22?'#ffd47a':'#a54667';
+
     },
     dispose(){
+      document.removeEventListener('pointerdown',outside);
       live.dispose();fusion.dispose();disposed=true;
       window.removeEventListener('keydown',key);
       document.removeEventListener('visibilitychange',sync);

@@ -1,3 +1,5 @@
+import {routeState} from '../sim/road.js';
+import {poster} from './poster.js';
 import {installTour} from './tour.js';
 import {beginPunk} from '../sim/punk.js';
 import {installStudio} from '../music/studio.js';
@@ -47,18 +49,12 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   const title=document.createElement('section');
   title.id='title';
   title.setAttribute('aria-label','Polly Grunge Rocker');
-  title.innerHTML=`<div id="poster"><div id="tour"><button id="worldTour" style="background:#ffcc48;color:#180d20">WORLD TOUR</button><button id="city" style="background:#b51e5d;color:white">GLAM CITY</button><button id="openBay">GARAGE</button><button id="backstage" hidden>BACKSTAGE</button><button id="continue" hidden>CONTINUE</button><button id="book">TOUR BOOK</button></div><div id="menu">
-    <button id="liveRoom" style="background:#741440;color:#92ffeb">★ SONORIS LIVE</button><button id="start">PLAY RAT HOLE <span>▶</span></button>
-    <button id="mode">◆ STORY  /  POLLY + JAX</button>
-    <div><button id="talk">VOICES ON</button><button id="music">MUSIC ON</button></div>
-    <div><button id="help">HOW TO PLAY</button><button id="listen" style="color:#ffcc65">SOUNDCHECK</button></div>
-    <div><button id="club">SKIP TO CLUB</button><button id="encore" style="color:#79ffda">ENCORE ▶</button></div>
-  </div>
+  title.innerHTML=poster()+`
   <div id="guide" hidden>
     <h2>THE RAT HOLE</h2>
     <p>WASD / arrows / pad to move. Shift to run. <b>Space / Dodge</b> slips out of recovery. Dodge through a hit, then J or K to counter.</p>
     <p><b>J J J</b> sweeps a wide lane. <b>J J K</b> lands a guitar smash. Connect both lights and finish with K while BAND is ready for a group attack. L grabs or drops a weapon.</p>
-    <p>Gold lets you queue a strike. J and K count down to the beat. Tap at NOW for brief protection and a musical reply with Sonoris Live.</p>
+    <p>Gold lets you queue a strike. Tap the song or press P for Sonoris. M toggles music. J and K count down to the beat. Tap at NOW for brief protection and a musical reply with Sonoris Live.</p>
     <p><b>Story</b> Win club fights to recruit Dex, Vix and Finn. Land two lights for a riff or a heavy on CALL for a shield. Tour Book exports progress. Solo and Encore are practice.</p>
     <p><b>Soundcheck</b> picks your Encore drummer. Jax stuns a second rival. Rook fires two interrupts. Audio controls only change the music.</p>
     <button id="back">BACK</button>
@@ -66,6 +62,16 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   document.body.append(title);
   title.querySelector<HTMLElement>('#poster')!.style.backgroundImage='url("'+asset('assets/title.png')+'")';
   const btn=(id:string)=>title.querySelector<HTMLButtonElement>('#'+id)!;
+  const extras=btn('tour');
+  function more(open:boolean){
+    extras.hidden=!open;
+    btn('more23').setAttribute('aria-expanded',String(open));
+    btn('menu').inert=btn('help').inert=open;
+    if(open)btn('closeMore').focus();
+    else btn('more23').focus();
+  }
+  btn('more23').onclick=()=>more(true);
+  btn('closeMore').onclick=()=>more(false);
   const caption=document.createElement('div');caption.id='caption';caption.hidden=true;
   document.body.append(caption);
   const voice=document.createElement('audio');
@@ -100,8 +106,12 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     btn('talk').textContent=voices?'VOICES ON':'VOICES OFF';
   }
   btn('talk').onclick=voiceButton.onclick=toggle;
+  function primary(){
+    const save=saves.saved();
+    btn('start').querySelector('span')!.textContent=!duo?'PLAY SOLO':!save?'PLAY RAT HOLE':routeState(save).destination==='replay'?'TOUR REPLAY':'CONTINUE TOUR';
+  }
   btn('mode').onclick=()=>{
-    duo=!duo;btn('mode').textContent=duo?'◆ STORY  /  POLLY + JAX':'◇ SOLO  /  POLLY';
+    duo=!duo;btn('mode').textContent=duo?'◆ STORY  /  POLLY + JAX':'◇ SOLO  /  POLLY';primary();more(false);
   };
   btn('music').onclick=()=>{
     startedMusic=!startedMusic;btn('music').textContent=startedMusic?'MUSIC ON':'MUSIC OFF';
@@ -113,6 +123,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   }
   function start(announce=true){
     if(active||!guide.hidden||isGameplayInputBlocked())return;
+    if(!extras.hidden)more(false);
     applyLearning(saves.tour().learning);deck.live.useLessons(true);
     active=true;w.jax.enabled=duo;
     if(duo)w.workshop=saves.tour().workshop;
@@ -131,7 +142,8 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     if(save.node===7)deck.lineup(save.seats.drums,save.seats.rhythm);
     start();
     if(active)resume(w,encounter,save);
-  },applyLearning);
+  },learning=>{applyLearning(learning);primary();});
+  primary();
   applyLearning(saves.tour().learning);
   function fresh(){
     stop();ended=false;stage='OPENING';uses=0;active=false;
@@ -156,7 +168,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   },()=>{
     fresh();duo=true;btn('mode').textContent='◆ STORY  /  POLLY + JAX';
     btn('music').textContent=startedMusic?'MUSIC ON':'MUSIC OFF';
-    title.style.display='';document.body.classList.add('opening');deck.choose('band');
+    primary();title.style.display='';document.body.classList.add('opening');deck.choose('band');
   });
   let preview:Pair|undefined;
   function city(retry?:number,choice?:Pair){
@@ -198,7 +210,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     room.close();fresh();duo=true;deck.choose('band');
     btn('mode').textContent='◆ STORY  /  POLLY + JAX';
     btn('music').textContent=startedMusic?'MUSIC ON':'MUSIC OFF';
-    title.style.display='';document.body.classList.add('opening');
+    primary();title.style.display='';document.body.classList.add('opening');
   }
   const atlas=installTour(saves,{
     home,garage:()=>garage.open(),band:backstage,
@@ -234,7 +246,16 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   function backstage(){
     stop();deck.stop();room.open();
   }
-  btn('start').onclick=()=>start();
+  btn('start').onclick=()=>{
+    const s=saves.saved();
+    if(!duo||!s){start();return;}
+    const {destination}=routeState(s);
+    if(destination==='rat'){btn('continue').click();return;}
+    if(voices!==s.settings.voices)toggle();
+    if(destination==='replay'){openMap();return;}
+    if(destination==='glam'){city();return;}
+    district(destination);
+  };
   btn('encore').onclick=()=>{start();if(active)encore(w);};
   btn('club').onclick=()=>{start();if(active)enterClub(w);};
   const lab=soundcheck(title,id=>{
@@ -247,6 +268,8 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     if(garage.visible()){garage.key(e);return;}
     if(atlas.visible()){if(e.code==='Escape')atlas.back();return;}
     if(room.visible())return;
+    if(active&&e.code==='Escape'&&deck.fold()){e.preventDefault();return;}
+    if(active&&e.code==='KeyP'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();deck.togglePanel();return;}
     if(active&&(w.glam||w.punk)&&(e.code==='Escape'||e.code==='KeyB'||(w.club.finished&&e.code==='Enter'))){e.preventDefault();exitCity();return;}
     if(active&&(w.glam||w.punk)&&e.code==='KeyG')return;
     if(active&&!e.repeat&&e.code==='KeyG'&&!w.gig&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
@@ -257,18 +280,26 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
         stop();deck.stop();window.dispatchEvent(new Event('blur'));garage.open();return;
       }
       fresh();duo=true;btn('mode').textContent='◆ STORY  /  POLLY + JAX';deck.choose('band');
-      title.style.display='';document.body.classList.add('opening');garage.open();return;
+      primary();title.style.display='';document.body.classList.add('opening');garage.open();return;
     }
     if(active&&e.code==='KeyB'&&saves.saved()?.node===7){backstage();return;}
     if(saves.visible()){if(e.code==='Escape')saves.close();return;}
     if(lab.visible()){if(e.code==='Escape')lab.close();return;}
     if(active||e.ctrlKey||e.altKey||e.metaKey)return;
+    if(!extras.hidden){if(e.code==='Escape')more(false);return;}
     if(e.code==='Escape'&&!guide.hidden)btn('back').click();
     if(!guide.hidden)return;
-    const move=/^(Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code);
+    if(e.code.startsWith('Arrow')){
+      const choices=Array.from(title.querySelectorAll<HTMLButtonElement>('#menu button,#help'));
+      const i=choices.indexOf(document.activeElement as HTMLButtonElement);
+      const step=e.code==='ArrowUp'||e.code==='ArrowLeft'?-1:1;
+      choices[i<0?0:(i+step+choices.length)%choices.length].focus();
+      e.preventDefault();return;
+    }
+    const move=/^Key[WASD]$/.test(e.code);
     if(move || ((e.code==='Enter'||e.code==='Space')&&!(e.target instanceof HTMLButtonElement))){
       e.preventDefault();
-      start();
+      btn('start').click();
     }
   }
   window.addEventListener('keydown',key,true);

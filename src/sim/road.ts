@@ -45,3 +45,13 @@ export function buyPatch(s:Save){
   if(s.road.patch||ledger(s).cash<100)return s;
   return {...s,road:{...s.road,patch:true}};
 }
+
+// Continue and the tour van always point to the same unfinished district.
+export const tourOrder=['rat','glam','punk','rust','marrow','pines','seven','noise'] as const;
+export const roomCounts=[1,3,3,5,4,4,4,4] as const;
+export function routeState(s:Save){
+  const r=s.road;
+  const counts=[Number(s.node===7),s.glam,r.punk,r.rust,r.marrow,r.pines,r.seven,r.noise];
+  const next=counts.findIndex((n,i)=>n<roomCounts[i]);
+  return {counts,selected:next<0?tourOrder.length-1:next,destination:next<0?'replay' as const:tourOrder[next]};
+}

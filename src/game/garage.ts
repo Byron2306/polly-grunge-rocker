@@ -35,6 +35,23 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
   #bay b.done{background:#7cffdd;color:#170c21}
   #bay footer button{flex:1;text-align:left;line-height:1.5}
   #bay output{color:#89ffe0;font-size:1.32cqw}
+  #bay main{background:linear-gradient(#110914 0 14%,transparent 17% 74%,#0e0917)}
+  #bay header{border-bottom:.22cqw solid #ee3669;padding-bottom:1cqw}
+  #bay aside,#bay nav,#bay footer{background:linear-gradient(120deg,#211322f7,#0d0915f5);border-top:.32cqw solid #ffce71}
+  #bay nav{justify-content:flex-start}
+  #bay nav button{max-height:4.5cqw}
+  #bay nav button[aria-pressed=true]{border-left:.6cqw solid #7effdc}
+  #bay aside{border-top-color:#ff426e}
+  #bay article:before{content:'';position:absolute;bottom:0;left:26%;width:26%;height:8%;border:.24cqw solid #ffd070;border-radius:50%;box-shadow:0 0 2cqw #ff3469,inset 0 0 2cqw #ff3469;background:#1909109c}
+  #bay strong{font:italic 1000 2.4cqw sans-serif;text-shadow:.15cqw .15cqw #ad1b49}
+  #bay p,#bay #cue{line-height:1.24}
+  #bay #cue{color:#99ffdf}
+  #bay footer button{padding:.4cqw;line-height:1.28}
+  #bay footer button:before{content:'';float:left;width:7cqw;height:7cqw;margin-right:.35cqw;background:var(--axes) 0 center/300% 100% no-repeat}
+  #bay footer button:nth-of-type(2):before{background-position:center}
+  #bay footer button:last-child:before{background-position:right}
+  @media(prefers-reduced-motion:no-preference){#bay article>i{animation:soundcheck23 1.25s steps(var(--frames),end) infinite alternate}}
+  @keyframes soundcheck23{to{background-position-x:100%}}
   </style><div id="bay"><main>
   <header><h2>THE GARAGE</h2><output></output><button id="master16">MASTERY</button><button id="cross16" class="go">CROSS-TRAIN</button><button id="mute"></button><button id="exitBay">BACK ↗</button></header>
   <article><nav></nav><i></i><aside>
@@ -47,6 +64,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
   document.body.append(panel);
   const el=(s:string)=>panel.querySelector<HTMLElement>(s)!;
   el('#bay').style.backgroundImage='url("'+asset('assets/garage.png')+'")';
+  el('#bay').style.setProperty('--axes','url("'+asset('assets/axes.webp')+'")');
   const audio=new Audio();
   let id:Musician='jax',frame=0,playing=false,attempt=false,index=0,start=0,silent=false,ticket=0;
   function stop(){
@@ -70,6 +88,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
       blitz:['rivals14',4,2,0],lux:['rivals14',4,2,1],
       polly:['polly',4,4,0],rook:['rook',3,3,1],sable:['visitors',4,2,0],iris:['visitors',4,2,1]
     } as const)[id];
+    el('i').style.setProperty('--frames',String(cols-1));
     Object.assign(el('i').style,{backgroundImage:'url("'+asset('assets/motion/'+sheet+'.png')+'")',backgroundSize:cols*100+'% '+rows*100+'%',backgroundPosition:'0 '+(100*row/(rows-1))+'%'});
     el('aside h3').textContent=id.toUpperCase()+' / '+role.toUpperCase()+(on(id)?' • LIVE':' • BENCH');
     el('strong').textContent=title+(trained(id)?' ✓':'');
@@ -79,7 +98,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
     el('#pads').hidden=true;el('#actions').hidden=false;
     el('#teach').textContent=trained(id)?'PRACTISE':'REHEARSE';
     el('#mixBay').textContent='▶ HEAR MIX';
-    el('footer').innerHTML='<div><h3>BENCH</h3><small>Polly • Heavy K</small></div>';
+    el('footer').innerHTML='<div><h3>GUITARS</h3><small>Polly • Heavy K</small></div>';
     for(const key of Object.keys(rigs) as Rig[]){
       const r=rigs[key],b=document.createElement('button');
       b.innerHTML=r.name+'<small>'+r.rangeX+' px reach<br>'+r.recoveryMs+' ms recovery</small>';
