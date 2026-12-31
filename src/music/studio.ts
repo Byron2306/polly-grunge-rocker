@@ -1,3 +1,4 @@
+import {installTapes} from './tapes.js';
 function noiseMeter(t:number){
   const phrase=Math.floor(t/2.5),tick=Math.floor(t/.15625)%16;
   if(phrase>=24&&phrase<28){
@@ -15,7 +16,7 @@ import {setlist,barTime,bars,chemistry,type Song,type Cue} from './chemistry.js'
 import {asset} from '../platform/asset.js';
 import {Live,nameOf,pairs,type Pair} from './live.js';
 
-export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:Song)=>void){
+export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:Song)=>void,seat:(p:Pair)=>boolean){
   const el=document.createElement('section');
   el.id='studio';el.hidden=true;
   el.innerHTML=`<style>
@@ -69,8 +70,8 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
   <article id="stems"><label>ISOLATE</label>${['DRUMS','RHYTHM','DEX • BASS','POLLY • LEAD'].map(label=>'<button aria-pressed="false">'+label+'<i></i></button>').join('')}</article>
   <nav><output></output><span id="spot"></span></nav>
   <nav><button id="transport">PAUSE</button><time></time><input aria-label="Song position" type="range" min="0" max="79.99" step=".01" value="0"><button id="restart">↻ START</button></nav>
-  <footer><button id="compare">JAX + VIX</button><button id="extreme">ROOK + SABLE</button><button id="hair">BLITZ + LUX</button><button id="takeLive">PLAY GLAM CITY ▶</button></footer>
-  <p>REC captures the live mix for up to 3 min • Stop, then save WAV before recording again • Lineups switch every 4 bars.</p>
+  <footer><button id="compare">JAX + VIX</button><button id="extreme">ROOK + SABLE</button><button id="hair">BLITZ + LUX</button><button id="seatPair">SEAT IN GARAGE</button><button id="takeLive">PLAY GLAM CITY ▶</button></footer>
+  <p>REC captures the live mix for up to 3 min • STOP → TAPES → SAVE LAST TAKE for exact replay • Lineups switch every 4 bars.</p>
   </main></div>`;
   document.body.append(el);
   const get=(s:string)=>el.querySelector<HTMLButtonElement>(s)!;
@@ -99,8 +100,9 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
   });
   get('#enterE').onclick=()=>room.open();
   const recorder=new Recorder(live.output);
+  const tapes=installTapes(get('#console'),recorder,()=>{intended=false;sync();});
   const panels=Array.from(el.querySelectorAll<HTMLElement>('.tape')).map(host=>{
-    host.innerHTML='<button class="capture" title="Record the stereo mix">● REC</button><button class="wav" hidden>↓ WAV</button>';
+    host.innerHTML='<button class="capture" title="Record the stereo mix">● REC</button><button class="wav" hidden>↓ WAV</button><button class="archive">TAPES</button>';
     const rec=host.querySelector<HTMLButtonElement>('.capture')!,wav=host.querySelector<HTMLButtonElement>('.wav')!;
     rec.onclick=()=>{
       if(recorder.recording){recorder.stop();return;}
@@ -111,7 +113,9 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
       intended=true;sync();
     };
     wav.onclick=()=>recorder.download();
-    return {rec,wav};
+    const archive=host.querySelector<HTMLButtonElement>('.archive')!;
+    archive.onclick=()=>tapes.open();
+    return {rec,wav,archive};
   });
   const bounce=get('#bounce');
   bounce.onclick=()=>{
@@ -119,7 +123,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
     const title=el.querySelector<HTMLInputElement>('#titleE')!.value.trim();
     get('#msgE').textContent='Rendering all instruments from bar 1. Keep playing while the file is made.';
     void recorder.bounce(title||setlist[song].title+'-'+nameOf(pair),()=>live.bounce(pair)).then(()=>{
-      get('#msgE').textContent=recorder.error||'80 seconds ready • ↓ WAV to download before making another take.';
+      get('#msgE').textContent=recorder.error||'80 seconds ready • TAPES to save or ↓ WAV to download.';
     });
   };
   let previous='';
@@ -129,7 +133,8 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
     const key=label+recorder.ready+state+recorder.error;
     if(key===previous)return;
     previous=key;bounce.disabled=state!=='live'||recorder.busy||recorder.recording;
-    for(const {rec,wav} of panels){
+    for(const {rec,wav,archive} of panels){
+      archive.disabled=recorder.recording||recorder.busy;
       rec.textContent=label;rec.disabled=state!=='live'||recorder.busy;
       rec.setAttribute('aria-pressed',String(recorder.recording));
       wav.hidden=!recorder.ready||recorder.recording||recorder.busy;
@@ -155,7 +160,12 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
       (parts.length?parts.join('   +   '):'Garage → Cross-train to learn new parts. Lineup switches every four bars.');
   }
   get('#learned').onclick=()=>{live.useLessons(!live.trained);room.lessons();label(pair);};
+  let returnToBay:(()=>void)|undefined;
+  get('#seatPair').onclick=()=>{
+    get('#seatPair').textContent=seat(pair)?'✓ LINEUP SAVED':'RECRUIT BOTH FIRST';
+  };
   function select(p:Pair){
+    get('#seatPair').textContent='SEAT IN GARAGE';
     label(p);
     pair=p;room.pair(p);
     const info=chemistry(p);
@@ -202,7 +212,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
       nameOf(live.current)+(left>0?'  →  '+nameOf(pair)+' in '+left.toFixed(1)+'s':'  •  BAR '+(song==='noise'?noiseMeter(t):song==='seven'?measure(t*1000):(1+Math.floor(t/barTime(song)))+' / '+bars(song)));
     get('#transport').textContent=intended?'PAUSE':'PLAY';
   }
-  function close(){if(el.hidden)return;recorder.stop();room.end();live.useLessons(true);isolate(-1);serial++;el.hidden=true;cancelAnimationFrame(frame);live.release();fallback.pause();fallback.removeAttribute("src");fallback.load();}
+  function close(){if(el.hidden)return;tapes.close();recorder.stop();room.end();live.useLessons(true);isolate(-1);serial++;el.hidden=true;cancelAnimationFrame(frame);live.release();fallback.pause();fallback.removeAttribute("src");fallback.load();returnToBay?.();returnToBay=undefined;}
   get('#leaveLive').onclick=close;
   get('#takeLive').onclick=()=>{close();launch(pair,song);};
   document.addEventListener('visibilitychange',sync);
@@ -232,9 +242,13 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
     slider.disabled=false;sync();
   }
   return {visible:()=>!el.hidden,close,dispose(){close();recorder.dispose();document.removeEventListener('visibilitychange',sync);el.remove();},
-    async open(){
+    async open(fromBay?:Pair,seated?:Pair,done?:()=>void){
+      returnToBay=done;
+      if(seated)pair=seated;
+      get('#takeLive').hidden=!!fromBay;get('#leaveLive').textContent=fromBay?'GARAGE ↗':'BACK ↗';
+      if(fromBay){song='backline';pair=fromBay;}
       el.hidden=false;intended=true;state='loading';
-      room.start(song,pair);select(pair);draw();await load(song);
+      room.start(song,pair);if(fromBay)room.open();select(pair);draw();await load(song);
     }
   };
 }

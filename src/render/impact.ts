@@ -308,7 +308,8 @@ export class ImpactLayer {
       else if(i||id==='vix')sprite.setTexture('band',8+i*4+f);
       else if(id==='rook')sprite.setTexture('rook',[3,4,5,6][f]);
       else sprite.setTexture('visitors',(id==='iris'?4:0)+f);
-      animateMember(w,i?'finn':id,sprite,beat);
+      sprite.setFlipX(i===1);
+      animateMember(w,i?'finn':id,sprite,beat,false,offset);
       const move=id==='lux'?'STAR':id==='iris'?(s.weakUntil>t?'K NOW':'7 + 7 + 2'):id==='sable'?'TREMOLO':'RIFF';
       name.setText(i?(hot?'CALL!  K NOW':'FINN / VOX'):guest?guest.toUpperCase():id.toUpperCase()+' / '+move);
       base.fillStyle(i?0xffb963:0xcb6bff,hot?.28:.09);

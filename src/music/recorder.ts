@@ -42,6 +42,7 @@ export class Recorder {
   private frames=0;
   private node?:AudioWorkletNode|ScriptProcessorNode;
   private url='';
+  take?:{audio:Blob;filename:string;title:string;seconds:number;stamp:number};
   private active=false;
   private finishing=false;
   private title='';
@@ -124,6 +125,7 @@ export class Recorder {
       const blob=new Blob([wavHeader(this.frames,this.rate),...this.chunks],{type:'audio/wav'});
       URL.revokeObjectURL(this.url);this.url=URL.createObjectURL(blob);
       this.filename=this.title.replace(/[^a-z0-9_-]+/gi,'-').slice(0,75)+'-'+Date.now()+'.wav';
+      this.take={audio:blob,filename:this.filename,title:this.title,seconds:this.seconds,stamp:Date.now()};
     }else if(!this.error)this.error='No audio captured';
     this.chunks=[];
   }

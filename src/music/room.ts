@@ -61,10 +61,10 @@ export function installRoom(host:HTMLElement,live:Live,callbacks:{
   </div>
   <div class="card"><div class="tabs"><button id="techTab">LESSONS</button><button id="historyE">HISTORY</button><button id="starsE">★ SAVED</button></div>
   <div id="techE"></div><div id="shelf" hidden></div>
-  <div class="line"><input type="text" maxlength="36" id="titleE" placeholder="Name this mix" aria-label="Arrangement name"><button id="saveE" class="act">★ SAVE</button></div>
+  <div class="line"><input type="text" maxlength="36" id="titleE" placeholder="Name this mix" aria-label="Arrangement name"><button id="saveE" class="act">★ MIX</button></div>
   </div></div>
   <div class="line strip"><span id="actionE"></span><button id="bounce" title="Render a fresh full-band performance from bar one">FULL 80s</button><div class="tape"></div><button id="nextE">NEXT PHRASE ▶</button></div>
-  <div class="note" id="msgE" role="status">REC → STOP captures live • FULL 80s renders from bar 1 • ↓ WAV downloads • ★ saves settings.</div>`;
+  <div class="note" id="msgE" role="status">REC → STOP → TAPES for exact replay • FULL 80s renders anew • ★ MIX saves settings.</div>`;
   host.append(room);
   const get=(id:string)=>room.querySelector<HTMLButtonElement>('#'+id)!;
   const select=(id:string)=>room.querySelector<HTMLSelectElement>('#'+id)!;

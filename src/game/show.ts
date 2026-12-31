@@ -6,7 +6,7 @@ import {poster} from './poster.js';
 import {installTour} from './tour.js';
 import {beginPunk} from '../sim/punk.js';
 import {installStudio} from '../music/studio.js';
-import type {Pair} from '../music/live.js';
+import {Live,type Pair} from '../music/live.js';
 import {installGarage} from './garage.js';
 import {installBackstage} from './backstage.js';
 import {beginGig,gigs} from '../sim/visitors.js';
@@ -229,15 +229,18 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   function openMap(){home();atlas.open();}
   btn('worldTour').onclick=openMap;
   document.querySelector<HTMLButtonElement>('#tourBack')!.onclick=openMap;
-  const studio=installStudio(deck.live,()=>deck.settings().volume,(p,song)=>{
+  // Keep the paused tour transport intact while auditioning a different lineup.
+  const session=new Live(ctx);
+  const studio=installStudio(session,()=>deck.settings().volume,(p,song)=>{
     if(song==='noise'||song==='seven'||song==='pines'||song==='marrow'||song==='rust'||song==='punk'){district(song,false,p);return;}
     if(song==='glam'){city(undefined,p);return;}
     fresh();startedMusic=true;duo=true;
     const seats=saves.saved()?.seats;
     if(seats)w.lineup=loadout([seats.drums],seats.rhythm);
     deck.performanceMix(song,p);start();
-  });
-  btn('liveRoom').onclick=()=>void studio.open();
+  },p=>saves.seatPair(p.kit,p.guitar));
+  btn('liveRoom').onclick=()=>{const s=saves.tour();session.skills=s.learning;
+    void studio.open(undefined,s.node===7?{kit:s.seats.drums,guitar:s.seats.rhythm}:undefined);};
   btn('city').onclick=()=>city();
   document.querySelector<HTMLButtonElement>('#glamGig')!.onclick=()=>city();
   function exitCity(){
@@ -258,7 +261,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
       paused=false;w.workshop=saves.tour().workshop;
       if(resumeMusic)deck.start();
     }else btn('openBay').focus();
-  },story.talk);
+  },story.talk,session,(p,done)=>void studio.open(p,undefined,done));
   btn('openBay').onclick=()=>garage.open();
   document.querySelector<HTMLButtonElement>('#backBay')!.onclick=()=>garage.open();
   btn('backstage').onclick=()=>backstage();
@@ -295,7 +298,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     if(story.visible()){
       e.stopImmediatePropagation();story.key(e);return;
     }
-    if(studio.visible()){if(e.code==='Escape')studio.close();return;}
+    if(studio.visible()){if(e.code==='Escape'&&!document.querySelector('#tapes[open]'))studio.close();return;}
     if(garage.visible()){garage.key(e);return;}
     if(atlas.visible()){if(e.code==='Escape')atlas.back();return;}
     if(room.visible())return;
@@ -384,6 +387,6 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
         if(uses===1&&w.lineup.drums.id==='jax'&&caption.hidden)speak('cover');
       }
     },
-    dispose(){audio.dispose();story.dispose();atlas.dispose();studio.dispose();garage.dispose();room.dispose();saves.dispose();lab.close();stop();window.removeEventListener('keydown',key,true);style.remove();caption.remove();title.remove();voiceButton.remove();}
+    dispose(){audio.dispose();story.dispose();atlas.dispose();studio.dispose();session.dispose();garage.dispose();room.dispose();saves.dispose();lab.close();stop();window.removeEventListener('keydown',key,true);style.remove();caption.remove();title.remove();voiceButton.remove();}
   };
 }

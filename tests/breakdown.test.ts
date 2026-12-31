@@ -106,3 +106,31 @@ test('a missed cross cannot call in the band',()=>{
   until(()=>p.attack?.definition.id==='HEAVY');
   assert.equal(p.attack?.special,undefined);assert.equal(p.performance?.lights,0);
 });
+
+import {cast,accentFrame} from '../src/render/ensemble.js';
+import {answers} from '../src/sim/breakdown.js';
+test('ten independent eight-frame sequences with impact on the downbeat',()=>{
+  const frames=new Set<number>();
+  for(const [row,id] of cast.entries()){
+    for(let age=-150;age<410;age+=10){
+      const frame=accentFrame(id,age);
+      assert.equal(Math.floor(frame/8),row);frames.add(frame);
+    }
+    assert.equal(accentFrame(id,0)%8,['polly','rook','finn'].includes(id)?5:4);
+  }
+  assert.equal(frames.size,80);
+});
+test('ensemble passes the attack to an exposed threat and suppresses phantom impacts',()=>{
+  const {w,e,p,combo}=stage();
+  combo('K');
+  const f=p.performance!,other=createEnemy('PUNK');
+  other.id='other';other.position={...e.position};other.state='THREATEN';
+  e.invulnerableMs=800;w.enemies.push(other);
+  w.elapsedMs=f.started+f.parts[0].at;
+  const before=e.hp;
+  answers(w);
+  assert.equal(e.hp,before);assert.equal(f.parts[0].target,other.id);
+  assert.ok(other.hp<other.maxHp);
+  other.invulnerableMs=800;w.elapsedMs=f.started+f.parts[1].at;
+  answers(w);assert.equal(f.parts[1].missed,true);
+});

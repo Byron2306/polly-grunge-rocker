@@ -1,4 +1,5 @@
 import type {WorldState} from '../sim/world.js';
+import {WINDUP,CONTACT} from '../sim/band.js';
 import {windup} from '../sim/enemies.js';
 import type {Actor} from '../sim/types.js';
 
@@ -17,6 +18,14 @@ const parts:Record<string,[string,number,number[],number[],number[],number]>={
 };
 export const inks:Record<string,number>={jax:0x55ffce,rook:0xff583b,blitz:0xc3ff3c,dex:0xffb337,
   vix:0xd897ff,sable:0xa38aff,iris:0x2de8ff,lux:0xff59aa,finn:0xffdf82};
+export const cast=['polly','jax','dex','vix','finn','rook','sable','iris','blitz','lux'];
+// The fifth drawing is the release. Keep it locked to the simulation
+// event even when frame rate changes or hitstop freezes the clock.
+export function accentFrame(id:string,age:number){
+  const release=id==='finn'||id==='rook'||id==='polly'?5:4;
+  const frame=age<0?Math.floor(release*(1+age/150)):release+Math.floor(age*(8-release)/410);
+  return 8*cast.indexOf(id)+Math.min(7,Math.max(0,frame));
+}
 export function choreography(id:string,beat:number,age:number,win:boolean){
   const [sheet,base,idle,action,celebrate,cycle]=parts[id];
   const active=age>=-150&&age<410;
@@ -38,6 +47,7 @@ export function choreography(id:string,beat:number,age:number,win:boolean){
     case 'lux': y=win?-27*Math.abs(pulse):-36*u*u;angle=14*pulse*swing;break;
     case 'finn': angle=-12*u;x=-8*u;y=-4*u;break;
   }
+  if(active&&!win)return {sheet:'fullmotion',frame:accentFrame(id,age),x,y,angle,active};
   return {sheet,frame,x,y,angle,active};
 }
 export function warning(e:Actor){
@@ -49,13 +59,19 @@ export function memberAge(w:WorldState,id:string){
   if(f&&q)return w.elapsedMs-f.started-q.at;
   const st=w.club.stage;
   if(id==='finn')return st.shout?w.elapsedMs-st.shout:Infinity;
-  if(id===w.lineup.rhythm)return st.burst?w.elapsedMs-st.burst+370:Infinity;
+  if(id===w.lineup.rhythm)return st.burst?w.elapsedMs-st.burst+(id==='sable'?380:500):Infinity;
   const shot=w.club.attacks[id==='dex'?'bass':'jax'].shot;
-  return shot?w.elapsedMs-shot.start-175:Infinity;
+  if(shot?.beat&&shot.beat>1)return w.elapsedMs-shot.start-CONTACT;
+  return shot?w.elapsedMs-shot.start-WINDUP:Infinity;
 }
-export function animateMember(w:WorldState,id:string,sprite:any,beat:number,walking=false){
+export function animateMember(w:WorldState,id:string,sprite:any,beat:number,walking=false,offset=0){
   const score=choreography(id,beat,memberAge(w,id),w.club.finished);
   if(!walking||score.active||w.club.finished)sprite.setTexture(score.sheet,score.frame);
+  if(score.sheet==='fullmotion'){
+    sprite.setScale(id==='dex'||id===w.lineup.drums.id ? .73 : .78);
+    const answer=w.polly.performance?.parts.find(part=>part.id===id);
+    if(answer)sprite.setFlipX(answer.x<(id==='dex'?w.club.bassist.x:id===w.lineup.drums.id?w.club.drummer.x:sprite.x+offset));
+  }
   const dir=sprite.flipX?-1:1;
   const motion=walking&&!score.active?0:1;
   sprite.setAngle(dir*score.angle*motion);
@@ -74,7 +90,7 @@ export function answerFX(w:WorldState,g:any,offset:number,stage:any[],drums:any,
   }
   for(const q of f.parts){
     const age=w.elapsedMs-f.started-q.at;
-    if(age< -150||age>330)continue;
+    if(q.missed||age< -150||age>330)continue;
     const origin=q.id==='dex'?bass:q.id==='finn'?stage[1].sprite:q.id===w.lineup.rhythm?stage[0].sprite:drums;
     const color=inks[q.id],x=q.x-offset,y=q.y-66;
     if(age<0){

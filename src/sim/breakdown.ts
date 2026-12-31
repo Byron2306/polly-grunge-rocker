@@ -6,7 +6,7 @@ export const SLIP=180, REARM=950;
 export function performanceState(){
   return {victory:false,avoidX:0,avoidY:0,attacker:'',dodge:0,ready:0,dx:0,dy:0,counter:0,lights:0,window:0,hits:0,best:0,
     verdict:'',notice:0,lock:0,show:0,started:0,
-    parts:[] as {id:string;at:number;target:string;x:number;y:number;landed:boolean}[]};
+    parts:[] as {id:string;at:number;target:string;x:number;y:number;landed:boolean;missed?:boolean}[]};
 }
 export type PerformanceState=ReturnType<typeof performanceState>;
 export function track(p:Actor){return p.performance??=performanceState();}
@@ -81,12 +81,13 @@ export function answers(w:WorldState){
   if(!f.show||p.hp<=0||w.club.delay||w.club.finished){if(f.parts.length)f.parts=[];return;}
   for(const q of f.parts){
     if(q.landed)continue;
-    const candidates=w.enemies.filter(e=>e.hp>0&&Math.hypot(e.position.x-p.position.x,e.position.y-p.position.y)<360);
-    const v=candidates.find(e=>e.id===q.target)??candidates.find(e=>e.state==='THREATEN')??candidates[0];
+    const candidates=w.enemies.filter(e=>e.hp>0&&e.invulnerableMs<=0&&!(w.glam?.guard&&e===w.enemies[0])&&Math.hypot(e.position.x-p.position.x,e.position.y-p.position.y)<360);
+    const v=candidates.find(e=>e.id===q.target)??candidates.find(e=>e.state==='THREATEN'||e.state==='ATTACK')??
+      candidates.sort((a,b)=>Math.hypot(a.position.x-q.x,a.position.y-q.y)-Math.hypot(b.position.x-q.x,b.position.y-q.y))[0];
     if(v){q.x=v.position.x;q.y=v.position.y;q.target=v.id;}
     if(age<q.at)continue;
     q.landed=true;
-    if(!v||v.invulnerableMs>0||(w.glam?.guard&&v===w.enemies[0]))continue;
+    if(!v){q.missed=true;continue;}
     const voice=q.id==='finn',damage=q.id==='dex'?.85:voice?.55:q.id==='rook'?1.1:.75;
     if(voice)p.invulnerableMs=Math.max(p.invulnerableMs,550);
     v.hp=Math.max(0,Math.round((v.hp-damage)*100)/100);

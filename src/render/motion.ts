@@ -58,20 +58,24 @@ export function pose(a:Actor,age:number) {
       const t=atk.elapsedMs-def.startupMs;
       if(atk.special==='counter')return pick('polly',t<0?5:t<def.activeMs?(heavy?14:10):8,t<0?0:t<def.activeMs?36:7);
       if(atk.special==='sweep')return pick('polly',t< -55?5:t<0?7:t<def.activeMs?11:8,t<0?-5:13,t>=0&&t<def.activeMs?-9:0);
-      if(atk.special==='breakdown')return pick('polly',t< -190?12:t<0?13:t<def.activeMs?14:t<def.activeMs+190?15:12,
-        t<0?-10:t<def.activeMs?26:10,t<0?-14*Math.sin(Math.PI*atk.elapsedMs/def.startupMs):0);
+      if(heavy){
+        const slam=atk.special==='breakdown';
+        const frame=t<0?Math.floor(5*atk.elapsedMs/def.startupMs):
+          t<def.activeMs?5:6+Math.min(1,Math.floor(2*(t-def.activeMs)/def.recoveryMs));
+        const drive=t<0?-10*atk.elapsedMs/def.startupMs:
+          (slam?26:16)*Math.max(0,1-Math.max(0,t-def.activeMs)/def.recoveryMs);
+        return pick('fullmotion',frame,drive,slam&&t<0?-14*Math.sin(Math.PI*atk.elapsedMs/def.startupMs):0);
+      }
       if(t<0){
         const load=atk.elapsedMs/def.startupMs;
-        return heavy?pick('polly',t< -160?12:13,-11*load,-5*Math.sin(load*Math.PI)):
-          pick('polly',8,-(def.id==='L2'?9:5)*load,3*load);
+        return pick('polly',8,-(def.id==='L2'?9:5)*load,3*load);
       }
       const back=t-def.activeMs;
       if(back<0){
-        const index=heavy?14:def.id==='L1'?9:def.id==='L2'?10:11;
+        const index=def.id==='L1'?9:def.id==='L2'?10:11;
         const arc=Math.sin(Math.PI*t/def.activeMs);
-        return pick('polly',index,(heavy?16:8)+(heavy?8:5)*arc,index===11?-10*arc:-2*arc);
+        return pick('polly',index,8+5*arc,index===11?-10*arc:-2*arc);
       }
-      if(heavy)return pick('polly',back<210?15:12,Math.max(0,14-back/16));
       return pick('polly',back<65?8:12);
     }
     if(a.performance?.victory)return pick('polly',[12,13,13,12,14,15,12,13][Math.floor(age/185)%8]);

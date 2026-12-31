@@ -1,9 +1,11 @@
+import {cast} from '../render/ensemble.js';
+import type {Live,Pair} from '../music/live.js';
 import {installCross} from './cross.js';
 import {moves,rigs,lesson,judge,beat,type Musician,type Rig} from '../sim/garage.js';
 import type {installSaves} from './saves.js';
 import {asset} from '../platform/asset.js';
 
-export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>void,talk:(id:Musician)=>void){
+export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>void,talk:(id:Musician)=>void,live:Live,studio:(p:Pair,done:()=>void)=>void){
   const panel=document.createElement('section');
   panel.id='garage';panel.hidden=true;
   panel.innerHTML=`<style>
@@ -29,6 +31,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
   #bay strong{font-size:2.2cqw;display:block}
   #bay small{font:700 1.22cqw monospace;color:#ffc1d6;display:block;margin-top:.3cqw}
   #bay i{position:absolute;bottom:0;left:25%;width:28cqw;height:23.33cqw;background-repeat:no-repeat;image-rendering:pixelated;filter:drop-shadow(0 .6cqw .25cqw #14071f99)}
+  #bay #actions{gap:.4cqw} #bay #actions button{padding:.8cqw .3cqw;font-size:1.25cqw}
   #bay .row>*{flex:1;text-align:center}
   #bay b{font-size:2.5cqw;padding:.55cqw;background:#352237;color:#ffcb63}
   #bay b.hot{background:#ff3869;color:white;transform:scale(1.1)}
@@ -58,7 +61,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
   <h3></h3><strong></strong><p></p><div class="row" id="notes"></div>
   <div id="cue" role="status"></div>
   <div class="row" id="pads" hidden><button>J</button><button>K</button></div>
-  <div class="row" id="actions"><button id="talkBay">TALK</button><button id="mixBay">▶ HEAR MIX</button><button id="teach" class="go">REHEARSE</button></div>
+  <div class="row" id="actions"><button id="talkBay">TALK</button><button id="studioBay">SONORIS</button><button id="mixBay">▶ MIX</button><button id="teach" class="go">REHEARSE</button></div>
   </aside></article>
   <footer></footer></main></div>`;
   document.body.append(panel);
@@ -68,7 +71,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
   const audio=new Audio();
   let id:Musician='jax',frame=0,playing=false,attempt=false,index=0,start=0,silent=false,ticket=0;
   function stop(){
-    ticket++;cancelAnimationFrame(frame);audio.pause();playing=attempt=false;
+    ticket++;cancelAnimationFrame(frame);audio.pause();live.release();playing=attempt=false;
   }
   function draw(note=''){
     const s=saves.tour(),a=s.workshop,[role,title,pattern,effect]=moves[id];
@@ -83,13 +86,10 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
       b.setAttribute('aria-pressed',String(x===id));b.dataset.player=x;
       b.onclick=()=>{stop();id=x;draw();};el('nav').append(b);
     }
-    const [sheet,cols,rows,row]=({
-      jax:['band',4,4,0],dex:['band',4,4,1],vix:['band',4,4,2],finn:['band',4,4,3],
-      blitz:['rivals14',4,2,0],lux:['rivals14',4,2,1],
-      polly:['polly',4,4,0],rook:['rook',3,3,1],sable:['visitors',4,2,0],iris:['visitors',4,2,1]
-    } as const)[id];
-    el('i').style.setProperty('--frames',String(cols-1));
-    Object.assign(el('i').style,{backgroundImage:'url("'+asset('assets/motion/'+sheet+'.png')+'")',backgroundSize:cols*100+'% '+rows*100+'%',backgroundPosition:'0 '+(100*row/(rows-1))+'%'});
+    const row=cast.indexOf(id);
+    el('i').style.setProperty('--frames','7');
+    Object.assign(el('i').style,{backgroundImage:'url("'+asset('assets/fullmotion.webp')+'")',
+      backgroundSize:'800% 1000%',backgroundPosition:'0 '+(100*row/(cast.length-1))+'%'});
     el('aside h3').textContent=id.toUpperCase()+' / '+role.toUpperCase()+(on(id)?' • LIVE':' • BENCH');
     el('strong').textContent=title+(trained(id)?' ✓':'');
     el('p').textContent=effect;
@@ -97,7 +97,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
     el('#cue').textContent=note||'Count 4 beats. Press J or K when pink, or tap the pads.';
     el('#pads').hidden=true;el('#actions').hidden=false;
     el('#teach').textContent=trained(id)?'PRACTISE':'REHEARSE';
-    el('#mixBay').textContent='▶ HEAR MIX';
+    el('#mixBay').textContent='▶ MIX';
     el('footer').innerHTML='<div><h3>GUITARS</h3><small>Polly • Heavy K</small></div>';
     for(const key of Object.keys(rigs) as Rig[]){
       const r=rigs[key],b=document.createElement('button');
@@ -115,7 +115,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
   el("#talkBay").onclick=()=>{stop();draw();talk(id);};
   el("#master16").onclick=()=>{stop();draw();cross.open(audio.muted,true,id);};
   el("#cross16").onclick=()=>{stop();draw();cross.open(audio.muted);};
-  function clock(){return silent?performance.now()-start:audio.currentTime*1000;}
+  function clock(){return silent?performance.now()-start:live.running?live.time*1000:audio.currentTime*1000;}
   function hit(key:string){
     if(!attempt)return;
     const t=clock(),pattern=moves[id][2];
@@ -136,16 +136,40 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
     el('#notes').children[index].className=delta>=-215?'hot':'';
     frame=requestAnimationFrame(tick);
   }
+  function preview(){
+    const seats=saves.tour().seats,role=moves[id][0];
+    return {kit:role==='Drums'?id:seats.drums||'jax',guitar:role==='Rhythm'?id:seats.rhythm||'vix'};
+  }
+  el('#studioBay').onclick=()=>{
+    stop();draw();live.skills=saves.tour().learning;studio(preview(),()=>draw());
+  };
   async function play(train:boolean){
     if(playing){stop();draw();if(!train)return;}
-    const s=saves.tour(),d=moves[id][0]==='Drums'?id:s.seats.drums,g=moves[id][0]==='Rhythm'?id:s.seats.rhythm||'vix';
+    const s=saves.tour(),pair=preview();
     const token=++ticket;playing=true;
-    audio.src=asset('assets/music/backline-'+d+(g==='vix'?'':'-'+g)+'.mp3');
     audio.volume=s.settings.volume;audio.loop=!train;
     el('#mixBay').textContent='■ STOP';
-    el('#cue').textContent='Backline • '+d.toUpperCase()+' + '+g.toUpperCase();
+    const cue=el('#cue'),label='Backline • '+pair.kit.toUpperCase()+' + '+pair.guitar.toUpperCase();
+    cue.textContent='Loading '+label;
     silent=false;
-    try{await audio.play();}catch{if(token!==ticket)return;silent=true;}
+    try{
+      live.skills=s.learning;live.useLessons(true);live.unlock();
+      await live.ready('backline',pair);
+      if(token!==ticket)return;
+      if(!live.unlocked)throw Error();
+      live.volume(audio.muted?0:audio.volume);live.play(pair,0);
+      cue.textContent=label+' • LIVE';
+      if(!train){
+        const pump=()=>{if(ticket===token){live.tick();frame=requestAnimationFrame(pump);}};
+        pump();
+      }
+    }catch{
+      if(token!==ticket)return;
+      live.release();
+      audio.src=asset('assets/music/backline-'+pair.kit+(pair.guitar==='vix'?'':'-'+pair.guitar)+'.mp3');
+      cue.textContent=label+' • STEREO';
+      try{await audio.play();}catch{if(token!==ticket)return;silent=true;}
+    }
     if(token!==ticket)return;
     if(!train){if(silent){stop();draw('Audio unavailable. Visual practice works.');}return;}
     start=performance.now();attempt=true;index=0;
@@ -153,7 +177,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
   }
   el('#mixBay').onclick=()=>void play(false);
   el('#teach').onclick=()=>void play(true);
-  el('#mute').onclick=()=>{audio.muted=!audio.muted;el('#mute').textContent=audio.muted?'SOUND OFF':'SOUND ON';};
+  el('#mute').onclick=()=>{audio.muted=!audio.muted;live.volume(audio.muted?0:audio.volume);el('#mute').textContent=audio.muted?'SOUND OFF':'SOUND ON';};
   for(const b of Array.from(panel.querySelectorAll<HTMLButtonElement>("#pads button"))){
     // Suppress the synthetic touch click before replacing pads with the deck.
     b.addEventListener('touchstart',e=>{e.preventDefault();hit(b.innerText);},{passive:false});

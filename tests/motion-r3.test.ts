@@ -16,15 +16,16 @@ test('heavy follows actual windup, active, hitstop and recovery',()=>{
   const p=createPolly(),enemy=createEnemy('GLAM');
   enemy.position.x=p.position.x+50;
   startHeavy(p);
-  assert.equal(pose(p,0)?.frame,12);
-  updatePolly(p,rest,200);assert.equal(pose(p,0)?.frame,13);
-  updatePolly(p,rest,100);assert.equal(pose(p,0)?.frame,14);
+  assert.equal(pose(p,0)?.sheet,'fullmotion');
+  assert.equal(pose(p,0)?.frame,0);
+  updatePolly(p,rest,200);assert.equal(pose(p,0)?.frame,3);
+  updatePolly(p,rest,100);assert.equal(pose(p,0)?.frame,5);
   enemy.archetypeTimerMs=380;
   assert.ok(resolveAttackHit(p,enemy,p.attack!.definition).hit);
   assert.equal(enemy.archetypeTimerMs,0);
   assert.equal(pose(enemy,0)?.frame,5);
-  updatePolly(p,rest,105);assert.equal(pose(p,1000)?.frame,14);
-  updatePolly(p,rest,141);assert.equal(pose(p,0)?.frame,15);
+  updatePolly(p,rest,105);assert.equal(pose(p,1000)?.frame,5);
+  updatePolly(p,rest,141);assert.equal(pose(p,0)?.frame,6);
 });
 test('buffered combo advances from jab to cross to kick',()=>{
  const p=createPolly();

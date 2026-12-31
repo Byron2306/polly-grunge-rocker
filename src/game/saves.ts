@@ -176,6 +176,11 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
       const tour=current??profile(0,settings(),{riff:false,reply:false});
       write(parseSave(JSON.stringify({...tour,workshop})));
     },
+    seatPair(kit:string,guitar:string){
+      if(invalid||!current||current.node!==7||!current.roster.includes(kit)||!current.roster.includes(guitar))return false;
+      write(equip(equip(current,kit),guitar));
+      return true;
+    },
     equip(id:string){if(current)write(equip(current,id));},
     recruit(id:Guest){if(current)write(recruit(current,id));},
     navigation,

@@ -55,11 +55,14 @@ export function renderTrack(buffer:Pick<AudioBuffer,"duration"|"numberOfChannels
   const black=id==='sable'||['breaks3','breaks8','breaks11','rivals4'].includes(id);
   const prog=id==='iris'||['breaks4','breaks9','breaks12','rivals6'].includes(id);
   const glam=id==='lux'||['rivals1','rivals8','rivals10','rivals12'].includes(id);
+  let lastBass=-Infinity,lastPitch=0,lastSnare=-Infinity,lastHat=-Infinity;
   for(const [at,kind,d,...chord] of notes){
     const accent=at%20000===0;
     const start=at+Math.round((random()-.5)*(accent?0:kind===3?80:138));
     const power=(.95+.1*random())*(accent?1.07:1);
     if(kind===3){
+      // Off-hand hits stay lighter in rolls. Let the snare wires ring on
+      // backbeats and shorten the hat on tight sixteenth-note runs.
       const strength=chord[0]/100*power;
       const rate=.975+.05*random();
       if(d==='k'){
@@ -68,10 +71,16 @@ export function renderTrack(buffer:Pick<AudioBuffer,"duration"|"numberOfChannels
         if(at%80000===0&&(short||at%320000===0||id==='rook'&&at%160000===0))
           playHit(a,start,bank[9],.22,rate);
       }else if(d==='s'){
-        playHit(a,start,bank[13+sticks++%2],strength*.78,rate*.94);
+        const roll=at-lastSnare<6200;
+        lastSnare=at;
+        const hand=sticks++%2;
+        playHit(a,start,bank[13+hand],strength*(roll&&hand?.61:.78),rate*(hand?.95:.93));
+        if(accent&&!roll)playHit(a,start+423,bank[13+1-hand],strength*.093,rate*.89);
         playHit(a,start+55,bank[7],strength*.23,rate*1.2);
       }else if(d==='h'){
-        playHit(a,start,bank[6],strength*.43,rate);
+        const closed=at-lastHat<5600&&!accent;
+        lastHat=at;
+        playHit(a,start,bank[6],strength*(closed?.335:.43),rate*(closed?1.085:1));
         if(at%20000===0)playHit(a,start,bank[9],strength*.052,rate*1.21);
       }else if(Number(d)>500)playHit(a,start,bank[9],strength*.135,rate);
       else playHit(a,start,bank[Number(d)>150?7:8],strength*.54,rate*Number(d)/(Number(d)>150?156:89));
@@ -86,8 +95,15 @@ export function renderTrack(buffer:Pick<AudioBuffer,"duration"|"numberOfChannels
     const palm=kind===2;
     if(kind===4){
       const high=note>=15;
-      const vol=power*(pick++%2?.88:1.02);
-      string(a,start,bank[high?4:3],vol,ratio(note-(high?24:0)),n,pick%9===0?-.115:0,false,true);
+      const gap=at-lastBass,shift=note-lastPitch;
+      const slide=gap<12000&&Math.abs(shift)>=3&&Math.abs(shift)<=7;
+      lastBass=at;lastPitch=note;
+      const finger=pick++%2;
+      const vol=power*(finger?.91:1.02);
+      // Move into a new fret from the previous pitch. Repeated eighths
+      // alternate fingers without an artificial scoop or lead vibrato.
+      if(slide)string(a,start,bank[0].subarray(350,1420),.057*vol,1.36,900,0,true,false);
+      string(a,start,bank[high?4:3],vol,ratio(note-(high?24:0)),n,slide?ratio(-shift)-1:0,false,n>16500);
       continue;
     }
     for(let side=0;side<2;side++){
@@ -102,6 +118,11 @@ export function renderTrack(buffer:Pick<AudioBuffer,"duration"|"numberOfChannels
         const y=bank[side],art=up?y.subarray(side?3900:3700):y;
         const pitch=id==='sable'&&song!=='glam'?note-7:note;
         string(out,offset,art,amp*(palm?.88:.74),detune*ratio(pitch),n+220,0,palm,false);
+        // Offset the octave by the pick's travel across the strings.
+        if(fifth&&chord[2]-chord[0]===12){
+          const delay=up?39:112;
+          string(out,offset+delay,bank[2],amp*(palm?.075:.155),detune*ratio(note+12-30),n,0,palm,false);
+        }
         if(fifth&&(chord.length===2||chord[2]-chord[0]===12))continue;
       }
       const top=chord[chord.length-1]+root;
@@ -127,11 +148,14 @@ export function renderTrack(buffer:Pick<AudioBuffer,"duration"|"numberOfChannels
   const drive=kit?1.25:bass?1.55:prog?1.65:black?2.92:glam?2.22:2.4;
   const high=kit?.94:bass?.42:black?.74:glam?.69:prog?.57:.62;
   for(const out of a===b?[a]:[a,b]){
-    let prev=0,dc=0;
+    let prev=0,dc=0,cone=0;
     const echo=prog?7500:black?(out===a?3030:3520):out===a?7460:10000;
     for(let j=0;j<out.length;j++){
-      const x=out[j]*drive;
-      const v=x/(1+Math.abs(x)*.7);
+      // Speaker inertia softens pick hash. Retain a clean low band
+      // under the overdriven bass so the fundamentals survive fast runs.
+      cone+=(bass?.034:.39)*(out[j]-cone);
+      const x=(kit?out[j]:bass?out[j]-.37*cone:.72*out[j]+.28*cone)*drive;
+      const v=x/(1+Math.abs(x)*.7)+(bass?.31*cone:0);
       prev+=high*(v-prev);dc+=(bass?.003:kit?.005:.014)*(prev-dc);
       const tail=!kit&&!bass&&j>=echo?out[j-echo]*(id==='lead'?.26:prog?.28:bright?.16:.095):0;
       out[j]=((prev-dc)*ceiling*scale+tail)*Math.min(1,(out.length-j)/580);
@@ -186,7 +210,7 @@ export async function studioParts(decoder:BaseAudioContext,song:Song,signal:Abor
         if(!fallback){
           try{
             const first=!worker;
-            worker??=new Worker('dist/music/renderWorker.js?r23d',{type:'module'});
+            worker??=new Worker('dist/music/renderWorker.js?r24cd',{type:'module'});
             pcm=await run(worker,{...job,bank:first?bank:undefined,scratch},signal);
             scratch=pcm;
           }catch{if(signal.aborted)throw Error('Superseded');worker?.terminate();worker=undefined;fallback=true;}
