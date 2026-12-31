@@ -1,3 +1,4 @@
+import {installStory} from './story.js';
 import {routeState} from '../sim/road.js';
 import {poster} from './poster.js';
 import {installTour} from './tour.js';
@@ -146,6 +147,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     start();
     if(active)resume(w,encounter,save);
   },learning=>{applyLearning(learning);primary();});
+  const story=installStory(saves);
   primary();
   applyLearning(saves.tour().learning);
   function fresh(){
@@ -216,7 +218,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     primary();title.style.display='';document.body.classList.add('opening');
   }
   const atlas=installTour(saves,{
-    home,garage:()=>garage.open(),band:backstage,
+    home,archive:story.archive,depart:story.depart,garage:()=>garage.open(),band:backstage,
     rat:()=>{if(saves.saved())btn('continue').click();else start();},
     glam:()=>city(),punk:side=>district('punk',side),rust:()=>district('rust'),marrow:()=>district('marrow'),pines:()=>district('pines'),seven:()=>district('seven'),noise:()=>district('noise')
   });
@@ -234,7 +236,13 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   btn('liveRoom').onclick=()=>void studio.open();
   btn('city').onclick=()=>city();
   document.querySelector<HTMLButtonElement>('#glamGig')!.onclick=()=>city();
-  function exitCity(){openMap();}
+  function exitCity(){
+    const a=w.punk;
+    if(w.club.finished&&!w.glam?.practice&&!a?.practice&&!a?.side){
+      const i=w.glam?1:a?.capital?7:a?.prog?6:a?.winter?5:a?.death?4:a?.rust?3:2;
+      story.arrive(i,openMap);
+    }else openMap();
+  }
   let paused=false,resumeMusic=false;
   const garage=installGarage(saves,()=>{
     if(room.visible())room.open('Garage saved • select a gig or play the finale.');
@@ -242,14 +250,23 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
       paused=false;w.workshop=saves.tour().workshop;
       if(resumeMusic)deck.start();
     }else btn('openBay').focus();
-  });
+  },story.talk);
   btn('openBay').onclick=()=>garage.open();
   document.querySelector<HTMLButtonElement>('#backBay')!.onclick=()=>garage.open();
   btn('backstage').onclick=()=>backstage();
   function backstage(){
     stop();deck.stop();room.open();
   }
+  function ratExit(){
+    if(w.club.finished&&w.club.bass&&!w.club.encore&&!w.gig)story.arrive(0,backstage);
+    else backstage();
+  }
   btn('start').onclick=()=>{
+    const s=saves.tour(),route=routeState(s);
+    if(!duo||route.destination==='replay'){launch();return;}
+    story.depart(route.selected,launch);
+  };
+  function launch(){
     const s=saves.saved();
     if(!duo||!s){start();return;}
     const {destination}=routeState(s);
@@ -267,6 +284,9 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     if(active)encore(w);
   });
   function key(e:KeyboardEvent){
+    if(story.visible()){
+      e.stopImmediatePropagation();story.key(e);return;
+    }
     if(studio.visible()){if(e.code==='Escape')studio.close();return;}
     if(garage.visible()){garage.key(e);return;}
     if(atlas.visible()){if(e.code==='Escape')atlas.back();return;}
@@ -285,7 +305,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
       fresh();duo=true;btn('mode').textContent='◆ STORY  /  POLLY + JAX';deck.choose('band');
       primary();title.style.display='';document.body.classList.add('opening');garage.open();return;
     }
-    if(active&&e.code==='KeyB'&&saves.saved()?.node===7){backstage();return;}
+    if(active&&(e.code==='KeyB'||(w.club.finished&&e.code==='Enter'))&&saves.saved()?.node===7){e.preventDefault();ratExit();return;}
     if(saves.visible()){if(e.code==='Escape')saves.close();return;}
     if(lab.visible()){if(e.code==='Escape')lab.close();return;}
     if(active||e.ctrlKey||e.altKey||e.metaKey)return;
@@ -307,7 +327,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   }
   window.addEventListener('keydown',key,true);
   return {
-    running:()=>active&&!room.visible()&&!garage.visible(),backstage,exitCity,
+    running:()=>active&&!room.visible()&&!garage.visible()&&!story.visible(),backstage:ratExit,exitCity,
     retry(){
       if(w.punk){startedMusic=deck.settings().music;district(w.punk.capital?'noise':w.punk.prog?'seven':w.punk.winter?'pines':w.punk.death?'marrow':w.punk.rust?'rust':'punk',w.punk.side,preview,w.club.finished&&!w.punk.side?0:w.punk.room);return true;}
       if(w.glam){startedMusic=deck.settings().music;city(w.club.finished?0:w.glam.room);return true;}
@@ -354,6 +374,6 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
         else if(uses%3===0)speak('hit');
       }
     },
-    dispose(){atlas.dispose();studio.dispose();garage.dispose();room.dispose();saves.dispose();lab.close();stop();window.removeEventListener('keydown',key,true);style.remove();caption.remove();title.remove();voiceButton.remove();}
+    dispose(){story.dispose();atlas.dispose();studio.dispose();garage.dispose();room.dispose();saves.dispose();lab.close();stop();window.removeEventListener('keydown',key,true);style.remove();caption.remove();title.remove();voiceButton.remove();}
   };
 }

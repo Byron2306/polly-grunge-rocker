@@ -1,3 +1,4 @@
+import {remember} from '../sim/tapes.js';
 import {lineUp,study} from '../sim/mastery.js';
 import {gig,connect,type Learning} from '../sim/learning.js';
 import {buyPatch,stampCapital,stampSeven,stampPines,stampMarrow,stampRust,stamp} from '../sim/road.js';
@@ -155,6 +156,12 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
     tour:()=>current??profile(0,settings(),{riff:false,reply:false}),
     protected:()=>invalid,
     session:()=>memory,
+    choose(i:number,pick:number){
+      if(invalid)return;
+      const s=current??profile(0,settings(),{riff:false,reply:false});
+      const next=remember(s,i,pick);
+      if(next!==s)write(next);
+    },
     updateLearning(learning:Learning){
       if(invalid)return;
       const s=current??profile(0,settings(),{riff:false,reply:false});
@@ -191,7 +198,7 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
       if(invalid||n<(current?.node??0))return;
       const s=w.club.stage;
       const next=profile(n,settings(),{riff:s.riff||!!current?.lessons.riff,reply:s.reply||!!current?.lessons.reply});
-      if(current){next.workshop=current.workshop;next.learning=current.learning;}
+      if(current){next.tapes=current.tapes;next.workshop=current.workshop;next.learning=current.learning;}
       if(current?.node===7){next.road=current.road;next.glam=current.glam;next.roster=current.roster;next.seats=current.seats;}
       write(next);
     },

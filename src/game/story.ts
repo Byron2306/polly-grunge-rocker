@@ -1,0 +1,145 @@
+import {asset} from '../platform/asset.js';
+import type {Musician} from '../sim/garage.js';
+import {routeState} from '../sim/road.js';
+import {stops,titles,codas,opening,ending,garageTalk,unlocked,type Line} from '../sim/tapes.js';
+import type {installSaves} from './saves.js';
+
+const cast:Musician[]=['polly','jax','dex','vix','finn','rook','sable','iris','blitz','lux'];
+const colors=['#ff6b87','#ffcb49','#76d1ef','#e5a2ff','#ff9473','#ff795e','#cdc2ff','#62ffe1','#bcff43','#ff80ce'];
+const covers=['club.png','glam0.png','tour.png','rust.webp','ossuary.webp','frost.webp','spire.webp','capital.webp','garage.png'];
+
+export function installStory(saves:ReturnType<typeof installSaves>){
+  const el=document.createElement('dialog');
+  el.id='tape';el.setAttribute('aria-label','Behind the Noise');
+  el.innerHTML=`<style>
+  #tape{padding:0;border:none;background:#0e0816;color:#fff1d8;width:min(100vw,177.77dvh);max-width:100vw;max-height:100dvh;aspect-ratio:16/9;container-type:inline-size;overflow:hidden}
+  #tape::backdrop{background:#080610}
+  #tape [hidden]{display:none!important}
+  #tape main{isolation:isolate;position:absolute;inset:0;font:bold 1.55cqw monospace;--ink:#ffcd55}
+  #tape .place{position:absolute;inset:0;z-index:-2;background:center/cover;opacity:.48}
+  #tape main:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,#13091e3b,#13091eb5 46%,#090614ef),repeating-linear-gradient(#0002 0 1px,transparent 1px 4px)}
+  #tape header,#tape footer{display:flex;align-items:center;gap:1.6cqw;position:absolute;left:0;right:0;height:8cqw;padding:0 3cqw;background:#0b0712ed}
+  #tape header{top:0;border-bottom:.22cqw solid var(--ink)}
+  #tape header b{font:italic 1000 2.35cqw sans-serif;color:#fff1d8;letter-spacing:-.1cqw;text-shadow:.15cqw .15cqw #e72761}
+  #tape header span{color:var(--ink);letter-spacing:.09em}
+  #tape footer{bottom:0}
+  #tape button{cursor:pointer;border:.15cqw solid #a26986;padding:.9cqw 1.5cqw;min-height:5cqw;font:inherit;color:#fff3da;background:#27182d;touch-action:manipulation}
+  #tape button:focus-visible,#tape button:hover{outline:.25cqw solid #fff;outline-offset:.15cqw}
+  #tape button:disabled{opacity:.48;cursor:default;outline:0}
+  #tape .skip,#tape .next{margin-left:auto}
+  #tape .next,#tape .answers button:hover{color:#140c1a;background:var(--ink);border-color:var(--ink)}
+  #tape .face{position:absolute;top:10.2cqw;left:3cqw;width:34.8cqw;aspect-ratio:1;background:#170d1e no-repeat;background-size:300% 500%;box-shadow:-.75cqw .8cqw var(--ink),.45cqw -.45cqw #100916;transform:rotate(-2deg)}
+  #tape article{position:absolute;left:41%;right:3%;top:11.4cqw}
+  #tape small{display:block;text-transform:uppercase;letter-spacing:.09em;font-size:1.42cqw;color:#a6ffe9}
+  #tape h2{font:italic 1000 5.5cqw/1 sans-serif;letter-spacing:-.23cqw;text-transform:uppercase;color:var(--ink);margin:1.6cqw 0 1.1cqw;text-shadow:.28cqw .28cqw #180c22}
+  #tape p{margin:0;font:700 2.5cqw/1.24 system-ui,sans-serif;text-wrap:pretty;text-shadow:0 .16cqw #000}
+  #tape .answers{position:absolute;left:41%;right:3%;bottom:10cqw;display:flex;gap:1cqw}
+  #tape .answers button{flex:1;text-align:left;line-height:1.22;border-color:var(--ink);font-size:1.65cqw}
+  #tape .index{position:absolute;inset:10cqw 3cqw 3cqw;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(8,minmax(0,1fr));gap:.65cqw 1.2cqw}
+  #tape .index button{min-height:0;padding:.2cqw 1cqw;display:grid;align-items:center;grid-template-columns:5cqw 1fr;gap:.7cqw;background:#140d20f2;text-align:left;border-left:.45cqw solid #fa487d}
+  #tape .index strong{color:#ffcd55;font:italic 1000 2.6cqw sans-serif}
+  #tape .index small{font-size:1.25cqw;margin-bottom:.2cqw}
+  #tape .index button:nth-child(even){border-left-color:#74ffdd}
+  #tape progress{width:28cqw;accent-color:var(--ink);height:1cqw}
+  </style><main><div class="place"></div><header><b>BEHIND THE NOISE</b><span></span><button class="skip"></button></header>
+  <section><div class="face"></div><article aria-live="polite" aria-atomic="true"><small></small><h2></h2><p></p></article>
+  <div class="answers"></div><footer><button class="prev">◀ BACK</button><progress aria-label="Scene progress"></progress><output></output><button class="next">NEXT ▶</button></footer></section><div class="index"></div></main>`;
+  document.body.append(el);
+  const get=(q:string)=>el.querySelector<HTMLElement>(q)!;
+  const button=(q:string)=>el.querySelector<HTMLButtonElement>(q)!;
+  const skip=button('.skip'),next=button('.next'),prev=button('.prev'),answers=get('.answers'),index=get('.index');
+  let leave=()=>{},browsing=false;
+  function mount(){
+    if(!el.open){window.dispatchEvent(new Event('blur'));el.showModal();}
+    skip.onclick=()=>leave();
+  }
+  el.oncancel=e=>{e.preventDefault();leave();};
+  function archive(){
+    mount();browsing=true;leave=()=>el.close();skip.textContent='MAP ×';
+    get('section').hidden=true;index.hidden=false;index.replaceChildren();
+    get('main').style.removeProperty('--ink');
+    get('.place').style.backgroundImage='url("'+asset('assets/districts.webp')+'")';
+    get('header span').textContent='TOUR TAPES  /  A + B';
+    const s=saves.tour();
+    stops.forEach((name,i)=>{
+      for(const after of [false,true]){
+        const b=document.createElement('button'),locked=!unlocked(s,i,after);
+        b.disabled=locked;
+        b.innerHTML='<strong>0'+(i+1)+'</strong><div><small>'+name+' / '+(after?'B • AFTER SHOW':'A • ON THE ROAD')+'</small>'+
+          (locked?'Locked':(after?codas:titles)[i])+(!after&&s.tapes[i]?'  ✓':'')+'</div>';
+        b.onclick=()=>play(i,after,archive,true);
+        index.append(b);
+      }
+    });
+    index.querySelector('button')?.focus();
+  }
+  function scene(i:number,title:string,location:string,lines:Line[],done:()=>void,choice?:ReturnType<typeof opening>,replay=false){
+    mount();browsing=false;index.hidden=true;get('section').hidden=false;
+    leave=()=>{if(!replay)el.close();done();};
+    skip.textContent=replay?'TAPES ×':i===8?'CLOSE ×':'SKIP »';
+    get('header span').textContent=(i===8?'GARAGE':stops[i].toUpperCase())+' / '+title.toUpperCase();
+    Object.assign(get('.place').style,{backgroundImage:'url("'+asset('assets/'+covers[i])+'")',backgroundSize:i>=2&&i<8?'200% 200%':'cover',backgroundPosition:'left top'});
+    const saved=saves.tour().tapes[i];
+    let page=0,answered=false;
+    function draw(){
+      const [who,line,mood=0]=lines[page],n=cast.indexOf(who),face=get('.face');
+      get('main').style.setProperty('--ink',colors[n]);
+      Object.assign(face.style,{backgroundImage:'url("'+asset('assets/cast'+Math.floor(n/5)+'.webp')+'")',backgroundPosition:(50*mood)+'% '+(25*(n%5))+'%'});
+      get('small').textContent=location;
+      get('h2').textContent=who;get('p').textContent=line;
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        face.animate([{opacity:.45,translate:'-2.4cqw 0'},{opacity:1,translate:'0 0'}],{duration:190});
+        get('article').animate([{opacity:.3,translate:'1cqw 0'},{opacity:1,translate:'0 0'}],{duration:170});
+      }
+      const last=page===lines.length-1;
+      answers.replaceChildren();prev.disabled=page===0;
+      next.hidden=!!choice&&last&&!answered;
+      next.textContent=last?(replay?'TAPES ↗':choice?'PLAY ▶':'DONE ✓'):'NEXT ▶';
+      get('output').textContent=next.hidden?(saved?'REPLAY • SAVED ✓':'CHOOSE'):(page+1)+' / '+lines.length;
+      const progress=el.querySelector('progress')!;progress.max=lines.length;progress.value=page+1;
+      if(choice&&next.hidden){
+        choice.answers.forEach((answer,k)=>{
+          const b=document.createElement('button');
+          b.textContent=(k?'K  ':'J  ')+answer+(saved===k+1?' ✓':'');
+          b.onclick=()=>{
+            if(answered)return;
+            answered=true;saves.choose(i,k+1);
+            lines.push(...choice.reply[k]);page++;draw();
+          };
+          answers.append(b);
+        });
+        button('.answers button').focus();
+      }else next.focus();
+    }
+    next.onclick=()=>{if(page+1===lines.length)leave();else{page++;draw();}};
+    prev.onclick=()=>{if(page){page--;draw();}};
+    draw();
+  }
+  function play(i:number,after:boolean,done:()=>void,replay=false){
+    const s=saves.tour();
+    if(!unlocked(s,i,after)){done();return;}
+    if(after)scene(i,codas[i],i===7?'Unit 13 • Sunday matinee':'After the show',ending(i,s),done,undefined,replay);
+    else{
+      const take=opening(i,s);
+      scene(i,titles[i],take.location,take.lines,done,take,replay);
+    }
+  }
+  return {archive,visible:()=>el.open,dispose:()=>el.remove(),
+    depart(i:number,start:()=>void){
+      const s=saves.tour();
+      if(s.tapes[i]||routeState(s).counts[i]||(!i&&s.node)||saves.protected())start();
+      else play(i,false,start);
+    },
+    arrive:(i:number,done:()=>void)=>play(i,true,done),
+    talk:(id:Musician)=>scene(8,'After hours','Rehearsal room • 23:48',garageTalk(id,saves.tour()),()=>{}),
+    key(e:KeyboardEvent){
+      if(e.ctrlKey||e.metaKey||e.altKey||e.key==='Tab')return;
+      if(e.key==='Enter'||e.code==='Space'){if(e.repeat)e.preventDefault();return;}
+      if(e.key==='Escape'){e.preventDefault();if(!e.repeat)leave();return;}
+      if(browsing||e.repeat)return;
+      if(e.code==='ArrowLeft')prev.click();
+      if(e.code==='ArrowRight'&&!next.hidden)next.click();
+      if(e.code==='KeyJ'||e.code==='KeyK')answers.querySelectorAll('button')[e.code==='KeyJ'?0:1]?.click();
+    }
+  };
+}

@@ -9,7 +9,7 @@ import {stops} from '../sim/punk.js';
 import type {installSaves} from './saves.js';
 
 export function installTour(saves:ReturnType<typeof installSaves>,actions:{
-  home:()=>void;garage:()=>void;band:()=>void;rat:()=>void;glam:()=>void;rust:()=>void;marrow:()=>void;pines:()=>void;seven:()=>void;noise:()=>void;punk:(side:boolean)=>void;
+  archive:()=>void;depart:(i:number,start:()=>void)=>void;home:()=>void;garage:()=>void;band:()=>void;rat:()=>void;glam:()=>void;rust:()=>void;marrow:()=>void;pines:()=>void;seven:()=>void;noise:()=>void;punk:(side:boolean)=>void;
 }){
   const el=document.createElement('section');
   el.hidden=true;el.id='atlas';
@@ -44,7 +44,7 @@ export function installTour(saves:ReturnType<typeof installSaves>,actions:{
   <section id="streets" aria-label="Tour stops">
   <svg viewBox="0 0 1000 700" preserveAspectRatio="none"><path d="M125 602H875L962 518V403L900 350H96L40 306L125 259H875" stroke="#12091f" stroke-width="13" fill="none"/><path d="M125 602H875L962 518V403L900 350H96L40 306L125 259H875" stroke="#ffcb47" stroke-width="6" fill="none" stroke-dasharray="15 11"/></svg>
   <div id="van"><svg viewBox="0 0 84 48"><path fill="#ffbc32" stroke="#180d1a" stroke-width="3" d="M3 38V7H59L76 21L80 38Z"/><path fill="#24142c" d="M51 11H58L70 22H51ZM7 11H27V22H7ZM31 11H47V22H31Z"/><path d="M5 29H78" stroke="#e92752" stroke-width="5"/><g fill="#ffe3af" stroke="#1b101e" stroke-width="5"><circle cx="18" cy="38" r="7"/><circle cx="65" cy="38" r="7"/></g></svg></div>
-  </section><header><b>WORLD TOUR</b><span></span><button id="leaveMap">TITLE ×</button></header>
+  </section><header><b>WORLD TOUR</b><span></span><button id="tapes">TOUR TAPES</button><button id="leaveMap">TITLE ×</button></header>
   <aside><figure></figure><small></small><h2></h2><p></p><button id="drive"></button><button id="benefit"></button></aside>
   <footer><button id="pit">GARAGE</button><button id="crew">BAND</button><button id="patch"></button><span></span></footer>
   </main></div>`;
@@ -96,7 +96,8 @@ export function installTour(saves:ReturnType<typeof installSaves>,actions:{
     get('footer span').textContent=r.benefit?'JAX · +1 HP ON RUSH CUT':'PIT ARMOR · HALF RUSH DAMAGE';
   }
   function close(){el.hidden=true;}
-  btn('drive').onclick=()=>{close();[actions.rat,actions.glam,()=>actions.punk(false),actions.rust,actions.marrow,actions.pines,actions.seven,actions.noise][selected]();};
+  btn('tapes').onclick=actions.archive;
+  btn('drive').onclick=()=>actions.depart(selected,()=>{close();[actions.rat,actions.glam,()=>actions.punk(false),actions.rust,actions.marrow,actions.pines,actions.seven,actions.noise][selected]();});
   btn('benefit').onclick=()=>{close();actions.punk(true);};
   btn('pit').onclick=actions.garage;
   btn('patch').onclick=()=>{saves.patch();draw(selected);};

@@ -3,7 +3,7 @@ import {moves,rigs,lesson,judge,beat,type Musician,type Rig} from '../sim/garage
 import type {installSaves} from './saves.js';
 import {asset} from '../platform/asset.js';
 
-export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>void){
+export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>void,talk:(id:Musician)=>void){
   const panel=document.createElement('section');
   panel.id='garage';panel.hidden=true;
   panel.innerHTML=`<style>
@@ -58,7 +58,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
   <h3></h3><strong></strong><p></p><div class="row" id="notes"></div>
   <div id="cue" role="status"></div>
   <div class="row" id="pads" hidden><button>J</button><button>K</button></div>
-  <div class="row" id="actions"><button id="mixBay">▶ HEAR MIX</button><button id="teach" class="go">REHEARSE</button></div>
+  <div class="row" id="actions"><button id="talkBay">TALK</button><button id="mixBay">▶ HEAR MIX</button><button id="teach" class="go">REHEARSE</button></div>
   </aside></article>
   <footer></footer></main></div>`;
   document.body.append(panel);
@@ -112,6 +112,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
     }
   }
   const cross=installCross(panel,saves,()=>draw());
+  el("#talkBay").onclick=()=>{stop();draw();talk(id);};
   el("#master16").onclick=()=>{stop();draw();cross.open(audio.muted,true,id);};
   el("#cross16").onclick=()=>{stop();draw();cross.open(audio.muted);};
   function clock(){return silent?performance.now()-start:audio.currentTime*1000;}
