@@ -22,6 +22,8 @@ import { TouchController, mergePlayerIntents } from '../../input/touch.js';
 import { installTouchControls } from '../../input/touchUi.js';
 import { isGameplayInputBlocked } from '../../platform/mobileShell.js';
 
+import {capitalStep} from '../../sim/capital.js';
+import {capitalHud} from '../../render/capital.js';
 import {meridianStep} from '../../sim/meridian.js';
 import {meridianHud} from '../../render/meridian.js';
 import {winterStep} from '../../sim/frost.js';
@@ -43,7 +45,9 @@ if(r.frostChoice){
   r.chain.setOrigin(0).setPosition(321,17);r.meter.setOrigin(0).setPosition(321,45).setColor('#8bffe0');
   r.frostChoice=false;
 }
-if(w.punk?.prog){
+if(w.punk?.capital){
+  r.venue.setTexture('capital',w.punk.room).setDisplaySize(960,540).setDepth(-400);
+}else if(w.punk?.prog){
   r.venue.setTexture('spire',w.punk.room).setDisplaySize(960,540).setDepth(-400);
 }else if(w.punk?.winter){
   r.venue.setTexture('frost',w.punk.room).setDisplaySize(960,540);
@@ -132,6 +136,7 @@ if(c.inside){
     r.text.setText(rust?'RUST '+(a.room+1)+'/5  '+yards[a.room]:a.side?'BENEFIT   /   ALL AGES':'PUNK  '+(a.room+1)+'/3   '+stops[a.room]);
     r.hpText.setText(clash||(w.flash&&w.flash.until>w.elapsedMs?w.flash.text:a.practice?'PRACTICE   /   B MAP':'J HIT   K SMASH   B MAP'));
     if(enemy&&timing.left<=0)r.status.setText(foeLabel(enemy,enemy.boss?(rust?'AXEL CHAINS':'RATCHET'):'CREW')+'   '+Math.ceil(enemy.hp)+' HP'+(enemy.boss&&enemy.hp<=enemy.maxHp/2?'  FURY':''));
+    if(a.capital){capitalHud(w,r);return;}
     if(a.prog){meridianHud(w,r);return;}
     if(a.winter){frostHud(w,r);return;}
     if(a.death){ossuaryHud(w,r);return;}
@@ -321,7 +326,12 @@ if(f&&w.club.stage.duelUntil===before){
   if(f.started>last)r.rehearsal.accent(f.parts.length>1?'duet':'kit');
   else if(timed)r.rehearsal.accent('lead');
 }
-if(w.punk?.prog){
+if(w.punk?.capital){
+  const m=w.punk.capital,beforePhase=m.phase;
+  capitalStep(w,intent,dt);
+  if(beforePhase!==2&&m.phase===2)r.rehearsal.live.cutFeed();
+  if(m.voice>=0){r.rehearsal.live.rally(m.voice);m.voice=-1;}
+}else if(w.punk?.prog){
   const m=w.punk.prog,previous=m.notes;
   meridianStep(w,intent,dt);
   if(m.notes>previous)r.rehearsal.live.bell(previous);
@@ -350,6 +360,7 @@ else{
 r.show.update(w.club.inside?'CLUB'+w.club.round:r.encounter.stage);r.previousKeys=new Set(r.currentKeys);}
 export const RatHoleScene={key:'RatHoleScene',preload(this:any){
 for(const id of Object.keys(fighters))this.load.spritesheet('foe-'+id,asset('assets/foes/'+id+'.webp'),{frameWidth:192,frameHeight:160});
+this.load.spritesheet('capital',asset('assets/capital.webp'),{frameWidth:836,frameHeight:470});
 this.load.spritesheet('spire',asset('assets/spire.webp'),{frameWidth:836,frameHeight:470});
 this.load.spritesheet('frost',asset('assets/frost.webp'),{frameWidth:836,frameHeight:470});
 this.load.spritesheet('ossuary',asset('assets/ossuary.webp'),{frameWidth:836,frameHeight:470});

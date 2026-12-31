@@ -5,6 +5,10 @@ function fighter(name:string,move:string,color:number,speed:number,reach:number,
   return {name,move,color,speed,reach,wind,active,rest,damage};
 }
 export const fighters={
+  censor:fighter('Censor','Shield train',0xf55847,131,205,630,540,900,1.2),
+  flashbulb:fighter('Paparazzo','Exposure',0xffc437,162,274,735,260,810,.85),
+  splicer:fighter('Splicer','Crosscut',0xc786ff,182,126,510,545,720,.85),
+  voss:fighter('Damien Voss','Dead air',0xff3f77,163,193,680,600,790,1.25),
   dial:fighter('Minute Hand','Second thrust',0xff86f8,184,145,420,430,570,.85),
   prism:fighter('Prismist','Split beam',0x48edf7,127,271,665,460,820,.9),
   pendulum:fighter('Counterweight','Pendulum',0xffba43,102,149,690,580,890,1.35),
@@ -37,6 +41,7 @@ const clamp=(n:number,min:number,max:number)=>Math.min(max,Math.max(min,n));
 export function rush(a:Actor){
   const f=a.foe!;
   switch(f.id){
+    case 'censor':return 203;
     case 'dial':return 94;
     case 'skater':return 304;
     case 'saw':return 165;
@@ -76,11 +81,11 @@ export function updateFoe(a:Actor,v:EnemyWorldView,dt:number){
     }
     set('APPROACH');
   }
-  f.rage=(id==='maestro'||id==='ratchet'||id==='berserker')&&a.hp<=a.maxHp/2;
+  f.rage=(id==='voss'||id==='maestro'||id==='ratchet'||id==='berserker')&&a.hp<=a.maxHp/2;
   a.facing=dx<0?-1:1;
   const speed=c.speed*(f.rage?1.42:1)*(id==='saw'&&v.polly.attack?1.38:1);
-  const ranged=['prism','witch','surgeon','cult'].includes(id);
-  const flank=id==='dial'||id==='skater'||id==='crust';
+  const ranged=['flashbulb','prism','witch','surgeon','cult'].includes(id);
+  const flank=id==='splicer'||id==='dial'||id==='skater'||id==='crust';
   const side=f.cycle%2?1:-1;
   const aim=ranged?0:dy+(flank&&dist>c.reach+65?side*48:0);
   const closeIn=(id==='spray'||id==='diva')&&f.cycle%2===1;
@@ -113,6 +118,13 @@ export function zones(a:Actor){
   const track=(reach:number,h:number)=>[line(-14,reach+(warn?rush(a):0),h)];
   const ring=(r:number,w:number,h:number)=>[-1,1].map(i=>box(x+i*r,y,w,h));
   switch(f.id){
+    case 'censor':return track(52,31);
+    case 'flashbulb':return [box(f.x,f.y,69,32)];
+    case 'splicer':return [0,1].filter(i=>warn||i===Number(u>.5)).map(i=>box(x+d*65,y+(i?19:-19),82,28,i));
+    case 'voss':
+      if(a.hp>44)return [line(0,223,27)];
+      if(a.hp>22)return [box(f.x,f.y,54,76),box(f.x,f.y,159,17)];
+      return warn?[box(x,y,236,35)]:ring(12+u*220,33,35);
     case 'dial':return warn||u<.32||u>.61?track(67,20):[];
     case 'prism':return [box(f.x,f.y,36,75),box(f.x,f.y,115,17)];
     case 'pendulum':return warn?ring(101,81,34):[box(x+d*160*Math.cos(u*Math.PI),y,29,34)];
@@ -142,7 +154,7 @@ export function contactBeat(a:Actor,x:number,y:number){
 export function displace(a:Actor,p:Actor){
   const id=a.foe!.id;
   if(id==='butcher')p.position.x=a.position.x+a.facing*42;
-  if(id==='biker'||id==='ratchet')p.position.x+=a.facing*(id==='biker'?68:46);
+  if(id==='censor'||id==='biker'||id==='ratchet')p.position.x+=a.facing*(id==='biker'?68:46);
 }
 
 export function foeLabel(a:Actor,fallback:string){

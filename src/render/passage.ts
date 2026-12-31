@@ -1,6 +1,9 @@
 import {curtain,holdMs,type Passage} from '../sim/passage.js';
 
 const signs={
+  masters:['THE CAPITAL   /   02','MASTER VAULT','Who keeps the originals?'],
+  channel:['THE CAPITAL   /   03','CHANNEL ZERO','Get the band on air.'],
+  dawn:['THE CAPITAL   /   HEADLINER','DAWN STAGE','Damien Voss   ★   Nobody Owns the Noise'],
   relay:['MERIDIAN   /   02','RELAY ORGAN','The lock remembers a lullaby.'],
   orrery:['MERIDIAN   /   03','THE ORRERY','Route the signal through three relays.'],
   podium:['MERIDIAN   /   HEADLINER','LAST MOVEMENT','Maestra Valez   ★   The seventh hand'],

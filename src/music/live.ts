@@ -155,6 +155,51 @@ export class Live {
     this.bells.push(src);
   }
   private bells:AudioBufferSourceNode[]=[];
+  // Cut into the current arrangement at the next eighth without moving the song clock.
+  cutFeed(){
+    if(!this.running||this.song!=='noise'||!this.auto)return;
+    const ctx=this.ctx!,at=grid(this.origin,ctx.currentTime,this.song);
+    for(const index of [1,3]){
+      const param=this.strips[index].bed.gain;
+      param.cancelScheduledValues(at);
+      param.setTargetAtTime(.07,at,.018);
+      param.setTargetAtTime(1,at+barTime(this.song),.035);
+    }
+  }
+  rally(index:number){
+    if(!this.running||this.song!=='noise'||!this.auto)return;
+    const ctx=this.ctx!,at=grid(this.origin,ctx.currentTime,this.song);
+    const guests:Part[]=['guitars','drums','lux','blitz','rook','sable','iris'];
+    const seats=index===7?guests:index===8?['lead','bass','guitars','drums'] as Part[]:[guests[index]];
+    const duration=index>=7?5:1.25;
+    if(index<7){
+      const kits=['jax','blitz','rook'];
+      const id=['vix','jax','lux','blitz','rook','sable','iris'][index];
+      const drum=kits.includes(id);
+      const pair=drum?{kit:id,guitar:'vix'}:{kit:'jax',guitar:id};
+      const clip=signature(pair,drum?'kit':'guitar')[0];
+      const src=ctx.createBufferSource(),gain=ctx.createGain();
+      src.buffer=this.buffers.get(clip.bank)!;
+      gain.gain.value=.79;gain.gain.setTargetAtTime(0,at+duration-.075,.015);
+      src.connect(gain);gain.connect(this.strips[clip.strip].meter);
+      src.start(at,clip.slot*span,duration);
+      src.onended=()=>{gain.disconnect();src.disconnect();};
+      this.bells.push(src);this.report(id.toUpperCase()+' • ON AIR',at);
+      return;
+    }
+    this.clearBreaks();
+    this.calls.push({at,end:at+duration,name:index===7?'THE MASTERS':'LIVE FROM THE ROOF'});
+    for(const id of seats){
+      const src=ctx.createBufferSource(),gain=ctx.createGain();
+      src.buffer=this.buffers.get(id)!;src.loop=true;
+      gain.gain.value=0;gain.gain.setTargetAtTime(index===7?.31:.55,at,.022);
+      gain.gain.setTargetAtTime(0,at+duration-.19,.035);
+      src.connect(gain);gain.connect(this.strips[channel(id)].meter);
+      src.start(at,wrap(at-this.origin),duration);
+      src.onended=()=>{gain.disconnect();src.disconnect();};
+      this.bells.push(src);
+    }
+  }
   // Play Cal's four knocks from bar 40, then let the selected pair answer.
   fourKnocks(){
     if(!this.running||this.song!=='marrow'||!this.auto)return;
@@ -437,6 +482,11 @@ export class Live {
   }
   private amount(id:Part,p:Pair){
     // The high guest lines answer the low pedal riff on Industrial Accident.
+    if(this.song==='noise'){
+      if(id==='guitars'&&p.guitar!=='vix')return .83;
+      if(id==='lead')return .84;
+      if(id==='rook'&&p.kit==='rook')return .87;
+    }
     if(this.song==='seven'){
       if(id==='guitars'&&p.guitar!=='vix')return .79;
       if(id==='lead')return .84;

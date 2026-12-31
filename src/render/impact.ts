@@ -39,7 +39,21 @@ function districtFX(a:Actor,w:WorldState,base:any,g:any,offset:number){
     g.fillStyle(color);g.fillCircle(x,y-150,8*u);
     return;
   }
-  if(id==='pendulum'){
+  if(id==='flashbulb'){
+    const z=areas[0],tx=z.x-offset;
+    g.fillStyle(color,.22*(1-u));g.fillTriangle(x,y-93,tx-z.w,z.y,tx+z.w,z.y);
+    g.lineStyle(2,color,1-u);g.strokeCircle(tx,z.y-63,17+u*25);
+  }else if(id==='splicer'){
+    for(const s of [-1,1])sweep(g,x,y-65,d,99,63,s*(u*2-1),s*(u*2+.3),color,.8);
+  }else if(id==='voss'){
+    for(const z of areas){
+      g.lineStyle(3,color,.9);
+      for(let i=-4;i<=4;i++){
+        const h=12+43*Math.abs(Math.sin(i*1.4+u*9)),X=z.x-offset+i*z.w/5;
+        g.lineBetween(X,z.y-45-h,X,z.y-45+h*.6);
+      }
+    }
+  }else if(id==='pendulum'){
     const X=x+d*160*Math.cos(u*Math.PI);
     g.lineStyle(4,color,1);g.lineBetween(x,y-100,X,y-35);
     g.fillStyle(color,.84);g.fillCircle(X,y-35,18);

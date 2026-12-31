@@ -171,14 +171,15 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     deck.city(true,preview??{kit:tour.seats.drums,guitar:tour.seats.rhythm});start();beginGlam(w,tour,retry??(tour.glam===3?0:tour.glam));
     w.glam!.practice=!!preview;
   }
-  function district(song:'seven'|'punk'|'rust'|'marrow'|'pines',side=false,choice?:Pair,retry?:number){
+  function district(song:'noise'|'seven'|'punk'|'rust'|'marrow'|'pines',side=false,choice?:Pair,retry?:number){
     const blackIce=song==='marrow'||song==='pines',rust=song==='rust';
     if(retry===undefined)preview=choice;
     const old=saves.saved();
     const tour=old?.node===7?old:profile(7,{...deck.settings(),music:startedMusic,voices},{riff:true,reply:true});
-    const unlocked={seven:tour.road.pines===4,pines:tour.road.marrow===4,marrow:tour.road.rust===5,rust:tour.road.punk===3,punk:tour.glam===3};
+    const unlocked={noise:tour.road.seven===4,seven:tour.road.pines===4,pines:tour.road.marrow===4,marrow:tour.road.rust===5,rust:tour.road.punk===3,punk:tour.glam===3};
     const practice=!!preview||!unlocked[song];
-    const rooms={seven:4,pines:4,marrow:4,rust:5,punk:3};
+    const rooms={noise:4,seven:4,pines:4,marrow:4,rust:5,punk:3};
+    const vault=song==='noise'&&retry!==undefined&&retry>=2?w.punk?.capital?.choice:0;
     const reprise=retry===3&&song==='pines'?w.punk?.winter?.choice:0;
     const startRoom=retry??(side?1:practice?0:tour.road[song]%rooms[song]);
     room.close();fresh();duo=true;
@@ -186,8 +187,9 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     deck.setVolume(tour.settings.volume);
     const pair:Pair=preview??(song==='seven'?{kit:'rook',guitar:'iris'}:blackIce?{kit:'rook',guitar:'sable'}:rust?{kit:'blitz',guitar:'lux'}:{kit:tour.seats.drums,guitar:tour.seats.rhythm});
     w.lineup=loadout([pair.kit],pair.guitar);
-    deck.city(true,pair,song);start(!blackIce&&song!=='seven');
+    deck.city(true,pair,song);start(!blackIce&&song!=='seven'&&song!=='noise');
     beginPunk(w,{...tour,seats:{...tour.seats,drums:pair.kit,rhythm:pair.guitar}},startRoom,practice,side,song);
+    if(vault&&w.punk?.capital)w.punk.capital.choice=vault;
     if(reprise&&w.punk?.winter)w.punk.winter.choice=reprise;
     if(preview||blackIce||rust||song==='seven')w.owned=[...new Set([...w.owned,pair.kit,pair.guitar])];
     saves.navigation();
@@ -201,13 +203,13 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   const atlas=installTour(saves,{
     home,garage:()=>garage.open(),band:backstage,
     rat:()=>{if(saves.saved())btn('continue').click();else start();},
-    glam:()=>city(),punk:side=>district('punk',side),rust:()=>district('rust'),marrow:()=>district('marrow'),pines:()=>district('pines'),seven:()=>district('seven')
+    glam:()=>city(),punk:side=>district('punk',side),rust:()=>district('rust'),marrow:()=>district('marrow'),pines:()=>district('pines'),seven:()=>district('seven'),noise:()=>district('noise')
   });
   function openMap(){home();atlas.open();}
   btn('worldTour').onclick=openMap;
   document.querySelector<HTMLButtonElement>('#tourBack')!.onclick=openMap;
   const studio=installStudio(deck.live,()=>deck.settings().volume,(p,song)=>{
-    if(song==='seven'||song==='pines'||song==='marrow'||song==='rust'||song==='punk'){district(song,false,p);return;}
+    if(song==='noise'||song==='seven'||song==='pines'||song==='marrow'||song==='rust'||song==='punk'){district(song,false,p);return;}
     if(song==='glam'){city(undefined,p);return;}
     fresh();startedMusic=true;duo=true;
     const seats=saves.saved()?.seats;
@@ -273,7 +275,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   return {
     running:()=>active&&!room.visible()&&!garage.visible(),backstage,exitCity,
     retry(){
-      if(w.punk){startedMusic=deck.settings().music;district(w.punk.prog?'seven':w.punk.winter?'pines':w.punk.death?'marrow':w.punk.rust?'rust':'punk',w.punk.side,preview,w.club.finished&&!w.punk.side?0:w.punk.room);return true;}
+      if(w.punk){startedMusic=deck.settings().music;district(w.punk.capital?'noise':w.punk.prog?'seven':w.punk.winter?'pines':w.punk.death?'marrow':w.punk.rust?'rust':'punk',w.punk.side,preview,w.club.finished&&!w.punk.side?0:w.punk.room);return true;}
       if(w.glam){startedMusic=deck.settings().music;city(w.club.finished?0:w.glam.room);return true;}
       const save=saves.memorySave();
       if(!save)return false;
