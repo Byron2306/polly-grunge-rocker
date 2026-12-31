@@ -1,3 +1,4 @@
+import {pulse,type Score,type Feature} from './pulse.js';
 import {studioParts,type Samples} from './session.js';
 import {cabinet,roomTrack} from './tone.js';
 import {decideJam,slotLength,simulate,type Setup} from './jam.js';
@@ -163,12 +164,18 @@ export class Live {
     return true;
   }
   release(){
-    this.ticket++;this.swap++;this.controller?.abort();this.prepare=undefined;
+    this.score={};this.ticket++;this.swap++;this.controller?.abort();this.prepare=undefined;
     this.pause();this.rooms.clear();this.buffers.clear();this.studio=false;
   }
   private controller?:AbortController;
   private breaks:AudioBufferSourceNode[]=[];
-  private calls:{at:number;end:number;name:string}[]=[];
+  private score:Score={};
+  private calls:(Feature&{name:string})[]=[];
+  performance(){
+    const seconds=this.time;
+    return pulse(this.score,this.current,seconds*4/barTime(this.song),seconds,this.ctx?.currentTime??0,
+      this.response?[...this.calls,this.response]:this.calls);
+  }
   private nextAuto=0;
   auto=true;
   setAuto(enabled:boolean){this.auto=enabled;if(!enabled){this.stopResponse();this.clearBreaks();}}
@@ -286,8 +293,9 @@ export class Live {
     const cut=c==='trade'&&cueFor(this.skills,p)==='trade'?barTime(this.song)/4:0;
     sequence.forEach((action,i)=>{
       const at=first+i*(span-cut),length=i===sequence.length-1?span:span-cut;
-      this.calls.push({at,end:at+length,name:highlight(p,action)});
       const clips=signature(p,action);
+      const voices=clips.map(clip=>({id:[p.kit,p.guitar,'dex','polly'][clip.strip],key:clip.bank+clip.slot}));
+      this.calls.push({at,end:at+length,name:highlight(p,action),voices});
       this.strips.forEach(({bed},index)=>{
         const v=bed.gain,featured=clips.some(clip=>clip.strip===index);
         const reply=c==='trade'&&clips.length===1&&index<2;
@@ -316,7 +324,7 @@ export class Live {
   private last=new Map<Reaction,number>();
   private turn=0;
   private victory=false;
-  private response?:{source:AudioBufferSourceNode;gain:GainNode;at:number;name:string;end:number};
+  private response?:Feature&{source:AudioBufferSourceNode;gain:GainNode;at:number;name:string;end:number};
   private stopResponse(){
     const r=this.response;
     if(r){r.source.stop();r.source.disconnect();r.gain.disconnect();this.response=undefined;}
@@ -342,6 +350,7 @@ export class Live {
           gain.gain.setValueAtTime(this.song==='chainsaw'?.3:.82,start);
           gain.gain.linearRampToValueAtTime(0,when);
           src.connect(gain);gain.connect(this.strips[0].meter);
+          this.calls.push({at:start,end:when,name:p.kit.toUpperCase(),voices:[{id:p.kit,key:clip.bank+clip.slot}]});
           src.start(start,clip.slot*span,when-start);
           src.onended=()=>src.disconnect();this.breaks.push(src);
         }
@@ -362,7 +371,7 @@ export class Live {
     gain.gain.linearRampToValueAtTime(0,at+span);
     src.connect(gain);gain.connect(this.strips[index].meter);
     src.start(at);
-    this.response={source:src,gain,at,end:at+span,name:custom?id.toUpperCase()+' '+mode.genre+' '+mode.level:names[mode]};
+    this.response={source:src,gain,at,voices:[{id}],end:at+span,name:custom?id.toUpperCase()+' '+mode.genre+' '+mode.level:names[mode]};
   }
   private react(w:WorldState){
     const now=this.ctx!.currentTime;
@@ -443,7 +452,7 @@ export class Live {
     try{
       const session=await studioParts(decoder,song,controller.signal,this.samples17,needed);
       if(ticket!==this.ticket)throw Error('Superseded');
-      this.prepare=session.prepare;buffers=session.buffers;this.samples17=session.bank;this.studio=true;
+      this.score=session.score;this.prepare=session.prepare;buffers=session.buffers;this.samples17=session.bank;this.studio=true;
     }catch{
       if(ticket!==this.ticket)throw Error('Superseded');
       // Retain the original stems on browsers missing the sample decoder.

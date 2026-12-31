@@ -1,3 +1,4 @@
+import {attacks} from './pulse.js';
 import {winterVoice,winterHall} from './winter.js';
 import {asset} from '../platform/asset.js';
 import type {Song} from './chemistry.js';
@@ -210,7 +211,7 @@ export async function studioParts(decoder:BaseAudioContext,song:Song,signal:Abor
         if(!fallback){
           try{
             const first=!worker;
-            worker??=new Worker('dist/music/renderWorker.js?r24cd',{type:'module'});
+            worker??=new Worker('dist/music/renderWorker.js?r25a',{type:'module'});
             pcm=await run(worker,{...job,bank:first?bank:undefined,scratch},signal);
             scratch=pcm;
           }catch{if(signal.aborted)throw Error('Superseded');worker?.terminate();worker=undefined;fallback=true;}
@@ -229,5 +230,5 @@ export async function studioParts(decoder:BaseAudioContext,song:Song,signal:Abor
     }finally{worker?.terminate();}
   }
   await prepare(needed??jobs.keys());
-  return {buffers,bank,prepare};
+  return {buffers,bank,prepare,score:attacks(chart)};
 }

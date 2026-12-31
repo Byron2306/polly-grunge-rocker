@@ -1,3 +1,4 @@
+import type {Pulse} from './living.js';
 import {pose} from './motion.js';
 import type { Actor } from '../sim/types.js';
 import { visualStateForActor } from './visualState.js';
@@ -49,7 +50,7 @@ export class ActorPresenter {
 
   constructor(private readonly scene:any){}
 
-  syncActor(actor:Actor,cameraOffsetX:number):ActorPresentation {
+  syncActor(actor:Actor,cameraOffsetX:number,music?:Pulse,win=false):ActorPresentation {
     const visual=visualStateForActor(actor);
     const anim=framesForVisualState(visual.key);
     const desired=anim.frames.length
@@ -82,7 +83,7 @@ export class ActorPresenter {
       this.phases.set(actor.id,phase);
     }
     const age=now-phase.start;
-    const action=pose(actor,age);
+    const action=pose(actor,age,music,win);
     const d=actor.facing,atk=actor.attack,slip=actor.performance?.dodge??0;
     const fly=actor.state==='KNOCKBACK'?Math.sin(Math.min(1,actor.archetypeTimerMs/235)*Math.PI):0;
     const tilt=slip?18*Math.sin(slip/180*Math.PI):atk?.special==='sweep'?12:

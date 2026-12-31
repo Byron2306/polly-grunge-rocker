@@ -49,7 +49,7 @@ export function installRoom(host:HTMLElement,live:Live,callbacks:{
   #labE #resetE{font-size:1.2cqw}
   #console #enterE{color:#171026;background:#83ffdb}
   </style>
-  <div class="line"><strong>JAM ROOM</strong><b id="barE"></b><button id="toggleE"></button><button id="toneE"></button><button id="mixE">← PLAYER</button></div>
+  <div class="line"><strong>JAM ROOM</strong><b id="barE"></b><button id="toggleE"></button><button id="toneE"></button><button id="stageE">STAGE</button><button id="mixE">← PLAYER</button></div>
   <div class="line"><select id="jamSong" aria-label="Song"></select><select id="jamKit" aria-label="Drummer"></select><select id="jamGuitar" aria-label="Guitarist"></select><button id="playE"></button><button id="resetE">RESET MIX</button></div>
   <div class="grid">
   <div class="card"><h3>GENRE INFLUENCE</h3><div id="colorsE" class="sliders"></div><div class="note">Blend in synced parts. Higher amounts give that style more room in the jam.</div></div>
@@ -180,6 +180,7 @@ export function installRoom(host:HTMLElement,live:Live,callbacks:{
   get('fightE').onclick=()=>{changeBond(config,10,90);bondControls();};
   get('allyE').onclick=()=>{changeBond(config,85,5);bondControls();};
   get('mixE').onclick=()=>{callbacks.label();room.hidden=true;};
+  get("stageE").onclick=()=>{get("mixE").click();host.querySelector<HTMLButtonElement>("#watch")!.click();};
   get('toneE').onclick=()=>{config.room=!config.room;live.setRoom(config.room);draw();};
   get('toggleE').onclick=()=>{
     config.jam=!config.jam;config.auto=config.jam;live.setAuto(config.auto);

@@ -1,4 +1,4 @@
-import {cast} from '../render/ensemble.js';
+import {positionFrame,stroke,performFrame,cheerFrame,reactionFrame,drawing} from '../render/living.js';
 import type {Live,Pair} from '../music/live.js';
 import {installCross} from './cross.js';
 import {moves,rigs,lesson,judge,beat,type Musician,type Rig} from '../sim/garage.js';
@@ -30,6 +30,9 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
   #bay aside{width:39%;display:flex;flex-direction:column;justify-content:space-between}
   #bay strong{font-size:2.2cqw;display:block}
   #bay small{font:700 1.22cqw monospace;color:#ffc1d6;display:block;margin-top:.3cqw}
+  #bay #moves25{position:absolute;left:20%;width:39%;top:0;display:flex;gap:.35cqw}
+  #bay #moves25 button{font-size:1.14cqw;padding:.8cqw .45cqw;flex:1}
+  #bay #moves25 button[aria-pressed=true]{color:#80ffdd;border-color:#80ffdd}
   #bay i{position:absolute;bottom:0;left:25%;width:28cqw;height:23.33cqw;background-repeat:no-repeat;image-rendering:pixelated;filter:drop-shadow(0 .6cqw .25cqw #14071f99)}
   #bay #actions{gap:.4cqw} #bay #actions button{padding:.8cqw .3cqw;font-size:1.25cqw}
   #bay .row>*{flex:1;text-align:center}
@@ -53,11 +56,9 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
   #bay footer button:before{content:'';float:left;width:7cqw;height:7cqw;margin-right:.35cqw;background:var(--axes) 0 center/300% 100% no-repeat}
   #bay footer button:nth-of-type(2):before{background-position:center}
   #bay footer button:last-child:before{background-position:right}
-  @media(prefers-reduced-motion:no-preference){#bay article>i{animation:soundcheck23 1.25s steps(var(--frames),end) infinite alternate}}
-  @keyframes soundcheck23{to{background-position-x:100%}}
   </style><div id="bay"><main>
   <header><h2>THE GARAGE</h2><output></output><button id="master16">MASTERY</button><button id="cross16" class="go">CROSS-TRAIN</button><button id="mute"></button><button id="exitBay">BACK ↗</button></header>
-  <article><nav></nav><i></i><aside>
+  <article><nav></nav><div id="moves25"><button>WALK</button><button>REACT</button><button>CHEER</button><button>PLAY</button></div><i></i><aside>
   <h3></h3><strong></strong><p></p><div class="row" id="notes"></div>
   <div id="cue" role="status"></div>
   <div class="row" id="pads" hidden><button>J</button><button>K</button></div>
@@ -68,10 +69,14 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
   const el=(s:string)=>panel.querySelector<HTMLElement>(s)!;
   el('#bay').style.backgroundImage='url("'+asset('assets/garage.png')+'")';
   el('#bay').style.setProperty('--axes','url("'+asset('assets/axes.webp')+'")');
-  const audio=new Audio();
+  const audio=new Audio(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let frameId=0;
+  function perform(){
+    if(!reduced.matches)positionFrame(el('i'),live.running?stroke(id,live.performance()):performFrame(id,clock()/beat));
+  }
   let id:Musician='jax',frame=0,playing=false,attempt=false,index=0,start=0,silent=false,ticket=0;
   function stop(){
-    ticket++;cancelAnimationFrame(frame);audio.pause();live.release();playing=attempt=false;
+    ticket++;cancelAnimationFrame(frameId);cancelAnimationFrame(frame);audio.pause();live.release();playing=attempt=false;
   }
   function draw(note=''){
     const s=saves.tour(),a=s.workshop,[role,title,pattern,effect]=moves[id];
@@ -86,10 +91,24 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
       b.setAttribute('aria-pressed',String(x===id));b.dataset.player=x;
       b.onclick=()=>{stop();id=x;draw();};el('nav').append(b);
     }
-    const row=cast.indexOf(id);
-    el('i').style.setProperty('--frames','7');
-    Object.assign(el('i').style,{backgroundImage:'url("'+asset('assets/fullmotion.webp')+'")',
-      backgroundSize:'800% 1000%',backgroundPosition:'0 '+(100*row/(cast.length-1))+'%'});
+    const actor=el('i');
+    actor.style.backgroundImage='url("'+asset('assets/living.webp')+'")';
+    actor.style.backgroundSize='800% 2000%';
+    let started=performance.now(),mode=note.startsWith('Perfect')?2:/^(Missed|Beat )/.test(note)?1:3;
+    const demos=Array.from(panel.querySelectorAll<HTMLButtonElement>('#moves25 button'));
+    el('#moves25').hidden=false;
+    const highlight=()=>demos.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===mode)));
+    const demo=()=>{
+      const age=performance.now()-started;
+      const frame=mode===0?drawing(id,'step',Math.floor(age/138)%4):mode===1?reactionFrame(id,age%1200):
+        mode===2?cheerFrame(id,age/500):performFrame(id,age/625);
+      positionFrame(actor,frame);
+      if(!reduced.matches)frameId=requestAnimationFrame(demo);
+    };
+    demos.forEach((btn,i)=>btn.onclick=()=>{
+      mode=i;started=performance.now();highlight();cancelAnimationFrame(frameId);demo();
+    });
+    highlight();cancelAnimationFrame(frameId);demo();
     el('aside h3').textContent=id.toUpperCase()+' / '+role.toUpperCase()+(on(id)?' • LIVE':' • BENCH');
     el('strong').textContent=title+(trained(id)?' ✓':'');
     el('p').textContent=effect;
@@ -130,6 +149,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
     }
   }
   function tick(){
+    perform();
     const t=clock(),delta=t-(index+4)*beat;
     if(delta>215){stop();draw('Beat '+(index+1)+' slipped by. Try again!');return;}
     el('#cue').textContent=t<4*beat-215?'COUNT IN  •  '+(4-Math.floor(t/beat))+'  •  '+moves[id][2][Math.floor(t/beat)]:'PLAY  •  '+(index+1)+' / 4';
@@ -141,10 +161,11 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
     return {kit:role==='Drums'?id:seats.drums||'jax',guitar:role==='Rhythm'?id:seats.rhythm||'vix'};
   }
   el('#studioBay').onclick=()=>{
-    stop();draw();live.skills=saves.tour().learning;studio(preview(),()=>draw());
+    stop();live.skills=saves.tour().learning;studio(preview(),()=>draw());
   };
   async function play(train:boolean){
     if(playing){stop();draw();if(!train)return;}
+    cancelAnimationFrame(frameId);el('#moves25').hidden=true;
     const s=saves.tour(),pair=preview();
     const token=++ticket;playing=true;
     audio.volume=s.settings.volume;audio.loop=!train;
@@ -160,7 +181,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
       live.volume(audio.muted?0:audio.volume);live.play(pair,0);
       cue.textContent=label+' • LIVE';
       if(!train){
-        const pump=()=>{if(ticket===token){live.tick();frame=requestAnimationFrame(pump);}};
+        const pump=()=>{if(ticket===token){live.tick();perform();frame=requestAnimationFrame(pump);}};
         pump();
       }
     }catch{
@@ -171,7 +192,14 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
       try{await audio.play();}catch{if(token!==ticket)return;silent=true;}
     }
     if(token!==ticket)return;
-    if(!train){if(silent){stop();draw('Audio unavailable. Visual practice works.');}return;}
+    if(!train){
+      if(silent){stop();draw('Audio unavailable. Visual practice works.');}
+      else if(!live.running){
+        const pump=()=>{if(ticket===token){perform();frame=requestAnimationFrame(pump);}};
+        pump();
+      }
+      return;
+    }
     start=performance.now();attempt=true;index=0;
     el('#actions').hidden=true;el('#pads').hidden=false;tick();
   }

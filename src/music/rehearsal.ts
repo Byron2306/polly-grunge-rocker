@@ -370,6 +370,9 @@ export function installRehearsal(ctx?:AudioContext){
       };
       return 'J '+cue(map.layers.DRUMS.events,lightMs)+'   K '+cue(map.alignments,300);
     },
+    performance(elapsed:number){
+      return usingParts&&!quiet()?live.performance():{beat:this.beat(elapsed),hits:{},featured:[]};
+    },
     beat(elapsed:number){
       if(!map||quiet())return elapsed/625;
       const pos=positionAt(map,songTime()*1000%map.durationMs);

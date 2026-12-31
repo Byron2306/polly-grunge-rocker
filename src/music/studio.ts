@@ -1,3 +1,4 @@
+import {concert} from './concert.js';
 import {installTapes} from './tapes.js';
 function noiseMeter(t:number){
   const phrase=Math.floor(t/2.5),tick=Math.floor(t/.15625)%16;
@@ -61,12 +62,12 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
   #console #spot{color:#ffdc8c;margin-left:auto}
   #console p{font-size:1.18cqw;color:#ebc4df}
   </style><div id="console"><main>
-  <header><h1>SONORIS LIVE</h1><h3></h3><span class="tape"></span><button id="enterE">JAM ROOM ▶</button><button id="leaveLive">BACK ↗</button></header>
+  <header><h1>SONORIS LIVE</h1><h3></h3><span class="tape"></span><button id="watch">STAGE</button><button id="enterE">JAM ROOM ▶</button><button id="leaveLive">BACK ↗</button></header>
   <article id="songs">${Object.entries(setlist).map(([id,s])=>'<button data-song="'+id+'">'+s.title.toUpperCase()+'</button>').join('')}</article>
   <article><label>DRUMS</label><button data-kit="jax">JAX<small>Punk • backbeat</small></button><button data-kit="rook">ROOK<small>Death • double kick</small></button><button data-kit="blitz">BLITZ<small>Thrash • gallop</small></button></article>
   <article><label>RHYTHM</label><button data-guitar="vix">VIX<small>Power chords</small></button><button data-guitar="sable">SABLE<small>Black • tremolo</small></button><button data-guitar="iris">IRIS<small>Prog • 7 + 7 + 2</small></button><button data-guitar="lux">LUX<small>Glam • harmony</small></button></article>
   <div id="chem"><b></b><button id="learned">LESSONS ON</button><button id="auto">AUTO ON</button><button id="trade">TRADE SOLOS</button></div>
-  <article id="calls"><label>SIGNATURE</label>${['kit','guitar','bass','lead','duet'].map(c=>'<button data-call="'+c+'"></button>').join('')}</article>
+  <article id="calls"><label>SIGNATURE</label><button id="stageTrade" hidden>TRADE</button>${['kit','guitar','bass','lead','duet'].map(c=>'<button data-call="'+c+'"></button>').join('')}</article>
   <article id="stems"><label>ISOLATE</label>${['DRUMS','RHYTHM','DEX • BASS','POLLY • LEAD'].map(label=>'<button aria-pressed="false">'+label+'<i></i></button>').join('')}</article>
   <nav><output></output><span id="spot"></span></nav>
   <nav><button id="transport">PAUSE</button><time></time><input aria-label="Song position" type="range" min="0" max="79.99" step=".01" value="0"><button id="restart">↻ START</button></nav>
@@ -76,6 +77,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
   document.body.append(el);
   const get=(s:string)=>el.querySelector<HTMLButtonElement>(s)!;
   get('#console').style.backgroundImage='url("'+asset('assets/glam2.png')+'")';
+  const stage=concert(get('#console'));
   const slider=el.querySelector('input')!;
   const fallback=new Audio();fallback.loop=true;
   let song:Song='glam';
@@ -98,7 +100,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
       get('#trade').textContent=cueFor(live.skills,pair)==='duet'?'PLAY DUET':chemistry(pair).feud?'⚡ RIVALRY':'TRADE SOLOS';
     }
   });
-  get('#enterE').onclick=()=>room.open();
+  get('#enterE').onclick=()=>{stage.show(false);room.open();};
   const recorder=new Recorder(live.output);
   const tapes=installTapes(get('#console'),recorder,()=>{intended=false;sync();});
   const panels=Array.from(el.querySelectorAll<HTMLElement>('.tape')).map(host=>{
@@ -205,7 +207,10 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
     room.frame();updateRecorder();
     const t=state==='live'?live.time:state==='stereo'?fallback.currentTime:0,left=live.left;
     get('#spot').textContent=live.spotlight;
-    meters.forEach((m,i)=>m.style.transform='scaleX('+live.peak(i)+')');
+    const levels=meters.map((_,i)=>live.peak(i));
+    meters.forEach((m,i)=>m.style.transform='scaleX('+levels[i]+')');
+    const pulse=state==='live'?live.performance():{beat:t*setlist[song].bpm/60,hits:{},featured:[]};
+    stage.draw(pulse,state==='live'?live.current:pair,levels,solo,state!=='loading');
     slider.value=String(t);
     get('time').textContent=Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0');
     get('output').textContent=state==='loading'?'Loading live parts…':state==='stereo'?'Original stereo mix • live parts unavailable':
@@ -226,7 +231,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
     get('[data-guitar="iris"] small').textContent=id==='seven'?'Prog • shifting meter':'Prog • 7 + 7 + 2';
     get('#takeLive').textContent=id==='noise'?'PLAY CAPITAL ▶':id==='seven'?'PLAY MERIDIAN ▶':id==='pines'?'PLAY FROSTMERE ▶':id==='marrow'?'PLAY OSSUARY ▶':id==='rust'?'PLAY RUST ▶':id==='punk'?'PLAY PUNK ▶':id==='glam'?'PLAY GLAM CITY ▶':'PLAY RAT HOLE ▶';
     el.querySelectorAll<HTMLButtonElement>('[data-song]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.song===id)));
-    const controls=el.querySelectorAll<HTMLButtonElement>('#stems button,[data-call],#trade,#auto');
+    const controls=el.querySelectorAll<HTMLButtonElement>('#stems button,[data-call],#trade,#stageTrade,#auto');
     controls.forEach(b=>b.disabled=true);
     live.unlock();
     try{
@@ -243,7 +248,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
   }
   return {visible:()=>!el.hidden,close,dispose(){close();recorder.dispose();document.removeEventListener('visibilitychange',sync);el.remove();},
     async open(fromBay?:Pair,seated?:Pair,done?:()=>void){
-      returnToBay=done;
+      stage.show(false);returnToBay=done;
       if(seated)pair=seated;
       get('#takeLive').hidden=!!fromBay;get('#leaveLive').textContent=fromBay?'GARAGE ↗':'BACK ↗';
       if(fromBay){song='backline';pair=fromBay;}

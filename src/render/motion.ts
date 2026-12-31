@@ -1,9 +1,10 @@
+import {cheerFrame,reactionFrame,stroke,type Pulse} from './living.js';
 import {windup} from '../sim/enemies.js';
 import {fighters} from '../sim/foes.js';
 import type {Actor} from '../sim/types.js';
 
 export const sheets=['polly','react','band','strike','crew','vice','axel','vale','ylva','bouncer','rook','visitors'];
-export function pose(a:Actor,age:number) {
+export function pose(a:Actor,age:number,music?:Pulse,win=false) {
   const row=['POLLY','GLAM','PUNK','PROG'].indexOf(a.kind)*4;
   const pick=(sheet:string,frame:number,x=0,y=0)=>({sheet,frame,x:x*a.facing,y});
   if(a.foe){
@@ -40,13 +41,15 @@ export function pose(a:Actor,age:number) {
   }
   if(a.state==='KO')return pick('react',row+3);
   if(a.state==='KNOCKBACK'||a.state==='HURT'){
-    if(a.kind!=='POLLY'&&a.state==='KNOCKBACK'&&a.archetypeTimerMs>100){
+    if(a.kind==='POLLY')return pick('living',reactionFrame('polly',age),-9*Math.sin(Math.PI*Math.min(1,age/240)));
+    if(a.state==='KNOCKBACK'&&a.archetypeTimerMs>100){
       return pick('react',row+(a.archetypeTimerMs<185?3:2));
     }
     const lean=Math.min(1,age/70)*Math.max(0,1-age/215);
     return pick('react',row+(age<102?1:2),-16*lean);
   }
   if(a.kind==='POLLY'){
+    if(win||a.performance?.victory)return pick('living',cheerFrame('polly',music?.beat??age/625));
     if(a.performance?.dodge){
       const u=1-a.performance.dodge/180;
       return pick('polly',[5,7,5,4][Math.floor(u*4)],0,-5*Math.sin(u*Math.PI));
@@ -78,13 +81,14 @@ export function pose(a:Actor,age:number) {
       }
       return pick('polly',back<65?8:12);
     }
-    if(a.performance?.victory)return pick('polly',[12,13,13,12,14,15,12,13][Math.floor(age/185)%8]);
+
     const speed=Math.hypot(a.velocity.x,a.velocity.y);
     if(speed>1){
       const run=speed>185;
       const cycle=age/(run?88:123),frame=Math.floor(cycle)%4;
-      return pick('polly',(run?4:0)+frame,0,Math.round(-(run?12:3)*Math.sin(cycle*Math.PI/2)**2));
+      return pick(run?'polly':'living',(run?4:0)+frame,0,Math.round(-(run?12:3)*Math.sin(cycle*Math.PI/2)**2));
     }
+    if(music)return pick('living',stroke('polly',music));
     return pick('polly',12,0,Math.round(1.35*Math.sin(age/220)));
   }
   const timer=a.archetypeTimerMs;
