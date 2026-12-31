@@ -1,3 +1,4 @@
+import {cast} from './foes.js';
 import {frost,lines,speechMs} from './frost.js';
 import {ossuary,lineMs} from './ossuary.js';
 import {rustState,story,type Rust} from './rust.js';
@@ -67,6 +68,7 @@ export function punkStep(w:WorldState,dt:number){
       e.boss=!i&&a.room===(a.rust?4:2);
       if(e.boss&&a.rust)e.axel=true;
       e.hp=e.maxHp=i?6:a.rust?[12,0,15,0,42][a.room]:a.side?14:[10,15,32][a.room];
+      if(!e.axel)cast(e,a.rust?(i===2?'shred':i?'biker':a.room?'saw':'shred'):e.boss?'ratchet':i===2?'crust':i?a.room?'skater':'chain':a.room?'chain':'crust');
       w.enemies.push(e);
     }
   }

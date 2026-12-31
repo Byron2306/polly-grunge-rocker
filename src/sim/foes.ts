@@ -1,0 +1,142 @@
+import type {Actor} from './types.js';
+import type {EnemyWorldView} from './enemies.js';
+
+function fighter(name:string,move:string,color:number,speed:number,reach:number,wind:number,active:number,rest:number,damage:number){
+  return {name,move,color,speed,reach,wind,active,rest,damage};
+}
+export const fighters={
+  spray:fighter('Hairspray Assassin','Aerosol fan',0xff63b5,183,155,440,320,600,.65),
+  leopard:fighter('Leopard Bruiser','Pounce',0xffb341,112,166,625,430,870,1.35),
+  diva:fighter('Stage Diva','High C',0x84edff,119,173,630,480,750,.8),
+  crust:fighter('Crust Punk','Flying knee',0xaaff42,209,99,355,225,490,.65),
+  chain:fighter('Chain Swinger','Dead centre',0xff5353,136,153,510,320,700,1),
+  skater:fighter('Skate Punk','Kickflip',0xff8c25,224,215,480,540,680,.8),
+  shred:fighter('Denim Shredder','Triplet',0x66beff,129,254,535,690,810,.55),
+  saw:fighter('Chainsaw Maniac','Rip cut',0xffce27,146,174,590,560,860,1.2),
+  biker:fighter('Biker Enforcer','Shoulder check',0xff6136,164,145,430,320,740,1),
+  butcher:fighter('Butcher','Meat hook',0xff3657,119,202,585,300,760,1),
+  surgeon:fighter('Surgical Drummer','Three incisions',0x50ffce,152,246,610,790,830,.6),
+  crusher:fighter('Bone Crusher','Fault line',0xffdda0,93,146,735,420,950,1.5),
+  berserker:fighter('Corpsepaint Berserker','Split skull',0xe6ebf1,170,107,430,385,650,1),
+  witch:fighter('Frost Witch','Ice needles',0x73e8ff,140,290,730,420,920,.95),
+  cult:fighter('Hooded Cultist','Blood tithe',0xcc83ff,111,226,830,360,1220,.65),
+  ratchet:fighter('Ratchet • Unit 13','Piston / rupture',0xffbc24,163,187,625,530,760,1.35)
+};
+export type FoeId=keyof typeof fighters;
+export interface Foe {
+  id:FoeId;cycle:number;wind:number;x:number;y:number;start:number;hit:number;rage:boolean;link?:string;
+}
+export function cast(e:Actor,id:FoeId){
+  e.foe={id,cycle:0,wind:fighters[id].wind,x:0,y:0,start:0,hit:-1,rage:false};
+}
+const clamp=(n:number,min:number,max:number)=>Math.min(max,Math.max(min,n));
+export function rush(a:Actor){
+  const f=a.foe!;
+  switch(f.id){
+    case 'skater':return 304;
+    case 'saw':return 165;
+    case 'biker':return 137;
+    case 'crust':return 65;
+    case 'berserker':return f.rage?100:55;
+    case 'leopard':return Math.abs(f.x-f.start);
+    case 'ratchet':return f.cycle%2?0:146;
+    default:return 0;
+  }
+}
+export function updateFoe(a:Actor,v:EnemyWorldView,dt:number){
+  const f=a.foe!,id=f.id,c=fighters[id],p=v.polly.position,b=a.position;
+  const dx=p.x-b.x,dy=p.y-b.y,dist=Math.abs(dx),s=dt/1000;
+  const set=(state:Actor['state'])=>{a.state=state;a.archetypeTimerMs=0;};
+  a.archetypeTimerMs+=dt;
+  if(a.state==='THREATEN'){
+    if(a.archetypeTimerMs>=f.wind)set('ATTACK');
+    return;
+  }
+  if(a.state==='ATTACK'){
+    const u=Math.min(1,a.archetypeTimerMs/c.active);
+    if(rush(a)) b.x=clamp(f.start+a.facing*rush(a)*(id==='leopard'?Math.min(1,u*1.5):u),50,910);
+    if(u===1){
+      if(id==='cult'&&f.link){
+        const mate=v.pack?.find(e=>e.id===f.link&&e.hp>0);
+        if(mate)mate.hp=Math.min(mate.maxHp,mate.hp+1);
+      }
+      v.tokens.release(a.id);a.tokenOwned=false;f.cycle++;set('RECOVER');
+    }
+    return;
+  }
+  if(a.state==='RECOVER'){
+    if(a.archetypeTimerMs<c.rest*(f.rage?.7:1)){
+      if(id==='spray'||id==='skater'||id==='surgeon')b.x+=s*a.facing*(id==='skater'?85:-83);
+      return;
+    }
+    set('APPROACH');
+  }
+  f.rage=(id==='ratchet'||id==='berserker')&&a.hp<=a.maxHp/2;
+  a.facing=dx<0?-1:1;
+  const speed=c.speed*(f.rage?1.42:1)*(id==='saw'&&v.polly.attack?1.38:1);
+  const ranged=['witch','surgeon','cult'].includes(id);
+  const flank=id==='skater'||id==='crust';
+  const side=f.cycle%2?1:-1;
+  const aim=ranged?0:dy+(flank&&dist>c.reach+65?side*48:0);
+  const closeIn=(id==='spray'||id==='diva')&&f.cycle%2===1;
+  const range=closeIn?65:id==='ratchet'&&f.cycle%2?132:c.reach;
+  const back=id==='chain'?92:id==='shred'?143:id==='spray'?94:id==='diva'?80:ranged?135:0;
+  const retreat=!closeIn&&dist<back&&b.x-a.facing*15>50&&b.x-a.facing*15<910&&a.archetypeTimerMs<1550;
+  a.state='APPROACH';
+  b.y+=clamp(aim,-speed*s*.84,speed*s*.84);
+  if(dist>range||retreat){
+    b.x+=a.facing*(retreat?-1:1)*speed*s;
+    return;
+  }
+  if(Math.abs(aim)>17)return;
+  if(!v.tokens.acquire(a.id,'NORMAL')){a.state='IDLE';return;}
+  a.tokenOwned=true;
+  f.wind=c.wind*(f.rage?.74:1)*(id==='biker'&&v.polly.attack?.phase==='RECOVERY'?.76:1);
+  f.start=b.x;f.hit=-1;
+  f.x=clamp(p.x+(id==='witch'?v.polly.velocity.x*.26:0),50,910);
+  f.y=clamp(p.y+(id==='witch'?v.polly.velocity.y*.26:0),360,485);
+  f.link=id==='cult'?v.pack?.filter(e=>e!==a&&e.hp>0&&e.hp<e.maxHp).sort((x,y)=>x.hp/x.maxHp-y.hp/y.maxHp)[0]?.id:undefined;
+  set('THREATEN');
+}
+
+// Bounds in walk-band coordinates. The warning and the damage test use the same geometry.
+export function zones(a:Actor){
+  const f=a.foe!,c=fighters[f.id],d=a.facing,x=a.position.x,y=a.position.y;
+  const warn=a.state==='THREATEN',u=warn?0:a.archetypeTimerMs/c.active;
+  const box=(x:number,y:number,w:number,h:number,beat=0)=>({x,y,w,h,beat});
+  const line=(lo:number,hi:number,h:number)=>box(x+d*(lo+hi)/2,y,(hi-lo)/2,h);
+  const track=(reach:number,h:number)=>[line(-14,reach+(warn?rush(a):0),h)];
+  const ring=(r:number,w:number,h:number)=>[-1,1].map(i=>box(x+i*r,y,w,h));
+  switch(f.id){
+    case 'spray':return [line(0,64,17),line(64,122,27),line(122,176,39)];
+    case 'leopard':return warn||u>=.63?[box(f.x,y,76,43)]:[];
+    case 'diva':return warn?ring(112,92,40):ring(37+u*150,18,40);
+    case 'chain':return ring(110,62,31);
+    case 'crust':return track(48,22);
+    case 'skater':return track(39,21);
+    case 'shred':return warn?[line(0,285,20)]:[box(x+d*285*((3*u)%1),y,25,20,Math.floor(3*u))];
+    case 'saw':return track(73,25);
+    case 'biker':return track(43,31);
+    case 'butcher':return [line(0,218,20)];
+    case 'surgeon':return [0,1,2].filter(i=>warn||i===Math.floor(3*u)).map(i=>box(f.x+(i===1?56:i===2?-56:0)*d,f.y,30,28,i));
+    case 'crusher':return [box(x,y,161,37)];
+    case 'berserker':return track(67,f.rage?36:23);
+    case 'witch':return [-1,0,1].map(i=>box(f.x+i*54,f.y+i*29,28,25));
+    case 'cult':return [box(f.x,f.y,61,33)];
+    case 'ratchet':return f.cycle%2?[box(x,y,f.rage?204:155,46)]:track(68,28);
+  }
+}
+export function contactBeat(a:Actor,x:number,y:number){
+  return zones(a).find(z=>Math.abs(z.x-x)<=z.w&&Math.abs(z.y-y)<=z.h)?.beat;
+}
+export function displace(a:Actor,p:Actor){
+  const id=a.foe!.id;
+  if(id==='butcher')p.position.x=a.position.x+a.facing*42;
+  if(id==='biker'||id==='ratchet')p.position.x+=a.facing*(id==='biker'?68:46);
+}
+
+export function foeLabel(a:Actor,fallback:string){
+  if(!a.foe)return fallback;
+  const c=fighters[a.foe.id];
+  return (a.state==='THREATEN'?c.move:c.name).toUpperCase();
+}

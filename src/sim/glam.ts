@@ -1,3 +1,4 @@
+import {cast} from './foes.js';
 import {evade,resetChain} from './breakdown.js';
 import {startPassage} from './passage.js';
 import {enterClub,follower} from './club.js';
@@ -10,7 +11,7 @@ export const venues=['MARQUEE ROW','DRESSING ROOM','THE STAR PIT'];
 export const stars=['FLASH','MIRROR','VELVET VICE'];
 export const lines=[
   'PROMOTER   /   Survive Vice’s set and you open tomorrow. Pink is a fake.',
-  'JAX   /   Mirror counters your swing. Wait for the gold to fade.',
+  'JAX   /   The Leopard Bruiser counters your swing. Wait for the gold to fade.',
   'VICE   /   You want my crowd? Come take it. Dodge the cyan stripe.'
 ];
 export function beginGlam(w:WorldState,s:Save,room=0){
@@ -57,9 +58,11 @@ export function glamStep(w:WorldState,dt:number){
     if(c.delay)return;
     const e=createEnemy(a.room===1?'PROG':'GLAM');
     e.position={x:735,y:420};e.hp=e.maxHp=[15,19,38][a.room];e.boss=a.room===2;e.vice=e.boss;
+    if(!e.boss)cast(e,a.room?'leopard':'spray');
     w.enemies.push(e);
     if(a.room){
       const extra=createEnemy(a.room===1?'PUNK':'GLAM');
+      cast(extra,a.room===1?'diva':'spray');
       extra.position={x:850,y:370};w.enemies.push(extra);
     }
   }
@@ -72,19 +75,20 @@ export function glamStep(w:WorldState,dt:number){
   const enraged=e.boss&&e.hp<=19;
   a.guard=a.room===1&&phase>=940&&phase<1770&&a.flash<=w.elapsedMs;
   const dx=p.position.x-e.position.x,dy=p.position.y-e.position.y;
-  e.facing=dx<0?-1:1;
+  if(!e.foe)e.facing=dx<0?-1:1;
   if(a.locked&&phase<1875){
     a.locked=false;
     if(phase<330){
       a.hits++;a.left=w.elapsedMs+220;
       if(p.performance?.dodge&&Math.abs(p.performance.avoidY-a.lane)<(enraged?36:26))evade(w,e);
       if(Math.abs(p.position.y-a.lane)<(enraged?36:26))hurt(w,[1.25,1.45,enraged?2.25:1.8][a.room]);
-      e.position.y=a.lane;
+      if(!e.foe)e.position.y=a.lane;
     }
   }
   if(phase>=1875&&phase<2160&&!a.locked){
     a.locked=true;a.lane=p.position.y;a.warning++;
   }
+  if(e.foe)return;
   if(a.left>w.elapsedMs){e.state='ATTACK';e.archetypeTimerMs=1;return;}
   if(a.locked||a.guard||phase>=1250){e.state='THREATEN';return;}
   if(phase<450){e.state='RECOVER';return;}

@@ -1,3 +1,4 @@
+import {foeLabel} from '../sim/foes.js';
 import {curtainX,places,lines,endings,bells,speechMs} from '../sim/frost.js';
 import type {WorldState} from '../sim/world.js';
 
@@ -64,7 +65,7 @@ export function frostHud(w:WorldState,h:any){
     });
   }else{
     const foe=w.enemies.find(e=>e.hp>0);
-    if(foe)h.status.setText((foe.ylva?'YLVA':'WARDEN')+'   '+Math.ceil(foe.hp)+' HP'+(foe.ylva&&foe.hp<=27?'   /   ECLIPSE':''));
+    if(foe)h.status.setText(foeLabel(foe,foe.ylva?'YLVA':'WARDEN')+'   '+Math.ceil(foe.hp)+' HP'+(foe.ylva&&foe.hp<=27?'   /   ECLIPSE':''));
   }
   if(f.wave){
     const age=t-f.wave,x=curtainX(f.edge,age);

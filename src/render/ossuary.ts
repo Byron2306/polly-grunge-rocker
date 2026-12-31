@@ -1,3 +1,4 @@
+import {foeLabel} from '../sim/foes.js';
 import {crypts,speech,lineMs,patterns,outro} from '../sim/ossuary.js';
 import type {WorldState} from '../sim/world.js';
 
@@ -42,7 +43,7 @@ export function ossuaryHud(w:WorldState,h:any){
     return;
   }
   const foe=w.enemies.find(e=>e.hp>0);
-  if(foe)h.status.setText((foe.vale?'VALE':'CREW')+' '+Math.ceil(foe.hp)+' HP   /   '+(d.ward?'SEALS '+d.ward:'LINKS '+d.broken));
+  if(foe)h.status.setText(foeLabel(foe,foe.vale?'VALE':'CREW')+' '+Math.ceil(foe.hp)+' HP   /   '+(d.ward?'SEALS '+d.ward:'LINKS '+d.broken));
   const safe=a.room===1;
   if(a.lane){
     const ink=safe?0x4affde:0xff435a;

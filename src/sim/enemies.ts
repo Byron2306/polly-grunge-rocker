@@ -1,3 +1,4 @@
+import {updateFoe} from './foes.js';
 import type { Actor, ActorState, EnemyKind } from './types.js';
 import type { AttackTokenPool, TokenReason } from './tokens.js';
 import { PUNK_CHARGE_LANE_TOLERANCE, STANDARD_LANE_TOLERANCE } from './constants.js';
@@ -17,7 +18,7 @@ export function createEnemy(kind:EnemyKind):Actor {
   return {id:`${kind.toLowerCase()}-${nextEnemyId++}`,kind,state:'SPAWN',position:{x:700,y:320},velocity:{x:0,y:0},facing:-1,hp:c.hp,maxHp:c.hp,stagger:0,staggerResistance:kind==='PUNK'?5:4,
     body:{x:-14,y:-10,width:28,height:20},hurtbox:{x:-16,y:-82,width:32,height:82},attack:null,hitstopMs:0,hitstunMs:0,invulnerableMs:0,heldPickupId:null,comboIndex:0,comboResetMs:0,queuedLight:false,archetypeTimerMs:0,tokenOwned:false};
 }
-export interface EnemyWorldView { polly:Actor; tokens:AttackTokenPool; seed01:number; }
+export interface EnemyWorldView { pack?:Actor[]; polly:Actor; tokens:AttackTokenPool; seed01:number; }
 function reasonFor(kind:EnemyKind):TokenReason { return kind==='PUNK'?'PUNK_CHARGE':kind==='GLAM'?'GLAM_BACKHAND':'PROG_POKE'; }
 export function updateEnemy(enemy:Actor,view:EnemyWorldView,dtMs:number):void {
   if(enemy.state==='KO'){ if(enemy.tokenOwned){view.tokens.release(enemy.id); enemy.tokenOwned=false;} return; }
@@ -35,6 +36,7 @@ export function updateEnemy(enemy:Actor,view:EnemyWorldView,dtMs:number):void {
     return;
   }
   enemy.stagger=Math.max(0,enemy.stagger-dtMs*.0025);
+  if(enemy.foe)return updateFoe(enemy,view,dtMs);
   const c=CONFIGS[enemy.kind as EnemyKind];
   if(enemy.state==='SPAWN'){enemy.state='APPROACH';}
   const dx=view.polly.position.x-enemy.position.x, dy=view.polly.position.y-enemy.position.y;

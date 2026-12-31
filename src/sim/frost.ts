@@ -1,3 +1,4 @@
+import {cast} from './foes.js';
 import type {WorldState} from './world.js';
 import type {PlayerIntent} from './types.js';
 import {createEnemy} from './enemies.js';
@@ -54,10 +55,11 @@ export function winterStep(w:WorldState,input:PlayerIntent,dt:number){
     c.delay=input.interactPressed?0:Math.max(0,c.delay-dt);
     if(c.delay)return;
     if(a.room===1||a.room===2)return;
-    const pack=a.room===3?['GLAM' as const]:['PUNK','PROG'] as const;
+    const pack=a.room===3?['GLAM' as const]:['PUNK','PROG','GLAM'] as const;
     pack.forEach((kind,i)=>{
-      const e=createEnemy(kind);e.position={x:715+i*123,y:i?374:420};
-      e.boss=e.ylva=a.room===3;e.hp=e.maxHp=e.boss?54:i?9:14;
+      const e=createEnemy(kind);e.position={x:695+i*96,y:[420,374,469][i]};
+      e.boss=e.ylva=a.room===3;e.hp=e.maxHp=e.boss?54:i?7:12;
+      if(!e.ylva)cast(e,i===2?'cult':i?'witch':'berserker');
       w.enemies.push(e);
     });
     if(a.room===3){

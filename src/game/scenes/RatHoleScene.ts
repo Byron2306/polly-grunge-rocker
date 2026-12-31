@@ -1,3 +1,4 @@
+import {fighters,foeLabel} from '../../sim/foes.js';
 import {punkStep,stops,dialogue} from '../../sim/punk.js';
 import {gigStep,gallop,spotY} from '../../sim/visitors.js';
 import {encore,clubStep,groove} from '../../sim/club.js';
@@ -126,7 +127,7 @@ if(c.inside){
     const a=w.punk,enemy=w.enemies.find(x=>x.hp>0);
     r.text.setText(rust?'RUST '+(a.room+1)+'/5  '+yards[a.room]:a.side?'BENEFIT   /   ALL AGES':'PUNK  '+(a.room+1)+'/3   '+stops[a.room]);
     r.hpText.setText(clash||(w.flash&&w.flash.until>w.elapsedMs?w.flash.text:a.practice?'PRACTICE   /   B MAP':'J HIT   K SMASH   B MAP'));
-    if(enemy&&timing.left<=0)r.status.setText((enemy.boss?(rust?'AXEL CHAINS':'RATCHET'):'CREW')+'   '+Math.ceil(enemy.hp)+' HP'+(enemy.boss&&enemy.hp<=enemy.maxHp/2?'  FURY':''));
+    if(enemy&&timing.left<=0)r.status.setText(foeLabel(enemy,enemy.boss?(rust?'AXEL CHAINS':'RATCHET'):'CREW')+'   '+Math.ceil(enemy.hp)+' HP'+(enemy.boss&&enemy.hp<=enemy.maxHp/2?'  FURY':''));
     if(a.winter){frostHud(w,r);return;}
     if(a.death){ossuaryHud(w,r);return;}
     if(rust?.ride){
@@ -176,7 +177,7 @@ if(c.inside){
     return;
   }
   if(w.glam){
-    const a=w.glam,foe=w.enemies[0],rage=foe?.boss&&foe.hp<=19;
+    const a=w.glam,foe=w.enemies.find(e=>e.hp>0)??w.enemies[0],rage=foe?.boss&&foe.hp<=19;
     const width=rage?36:26,real=a.locked,blast=a.left>w.elapsedMs;
     const tint=blast?0xff3c7f:real?0x8bfffa:a.guard?0xffcb58:0xff6ab0;
     r.text.setText('GLAM  '+(a.room+1)+'/3   '+venues[a.room]);
@@ -186,7 +187,7 @@ if(c.inside){
       g.fillStyle(0x180f24,.94);g.fillRoundedRect(331,16,195,53,6);
       g.fillStyle(0x56324c);g.fillRect(342,45,172,7);
       g.fillStyle(tint);g.fillRect(342,45,172*foe.hp/foe.maxHp,7);
-      r.status.setText(stars[a.room]+'  '+Math.ceil(foe.hp)+' HP'+(rage?'  RAGE':''));
+      r.status.setText(foeLabel(foe,stars[a.room])+'  '+Math.ceil(foe.hp)+' HP'+(rage?'  RAGE':''));
       for(let i=0;i<4;i++){g.fillStyle(i===Math.floor(a.phase/625)?tint:0x56324c);g.fillRect(342+i*44,27,39,11);}
       if(real||blast){
         g.fillStyle(tint,blast?.32:.16);g.fillRect(0,a.lane-width,960,width*2);
@@ -338,6 +339,7 @@ else{
 }
 r.show.update(w.club.inside?'CLUB'+w.club.round:r.encounter.stage);r.previousKeys=new Set(r.currentKeys);}
 export const RatHoleScene={key:'RatHoleScene',preload(this:any){
+for(const id of Object.keys(fighters))this.load.spritesheet('foe-'+id,asset('assets/foes/'+id+'.webp'),{frameWidth:192,frameHeight:160});
 this.load.spritesheet('frost',asset('assets/frost.webp'),{frameWidth:836,frameHeight:470});
 this.load.spritesheet('ossuary',asset('assets/ossuary.webp'),{frameWidth:836,frameHeight:470});
 this.load.spritesheet('rust',asset('assets/rust.webp'),{frameWidth:836,frameHeight:470});

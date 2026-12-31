@@ -19,7 +19,7 @@ export function presentationForActor(actor:Actor,cameraOffsetX:number,assetAvail
   const frame=framesForVisualState(visual.key).frames[0];
   const hasFrame=!!frame?.path;
   const useSprite=hasFrame && assetAvailable;
-  const authoredFacing=frame?.authoredFacing ?? 1;
+  const authoredFacing=actor.foe?1:frame?.authoredFacing ?? 1;
   return {
     id:actor.id,
     x:actor.position.x-cameraOffsetX,

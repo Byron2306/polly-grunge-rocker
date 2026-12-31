@@ -1,3 +1,4 @@
+import {contactBeat,displace,fighters} from './foes.js';
 import {arm,contact,evade,answers,resetChain} from './breakdown.js';
 import {walk,type Passage} from './passage.js';
 import {counter,type Glam} from './glam.js';
@@ -74,15 +75,21 @@ function resolvePlayerCombat(world:WorldState):void {
 }
 function resolveEnemyCombat(world:WorldState):void {
   for(const enemy of world.enemies){
-    if(enemy.state!=='ATTACK'||(enemy.archetypeTimerMs!==0&&enemy.kind!=='PUNK')||world.polly.state==='KO')continue;
+    if(enemy.state!=='ATTACK'||(!enemy.foe&&enemy.archetypeTimerMs!==0&&enemy.kind!=='PUNK')||world.polly.state==='KO')continue;
     const f=world.polly.performance;
     const reach=enemy.kind==='PROG'?88:enemy.kind==='PUNK'&&!world.punk?36:70;
-    const touches=(x:number,y:number)=>Math.abs(enemy.position.x-x)<reach&&Math.abs(enemy.position.y-y)<28;
+    const touches=(x:number,y:number)=>enemy.foe?contactBeat(enemy,x,y)!==undefined:Math.abs(enemy.position.x-x)<reach&&Math.abs(enemy.position.y-y)<28;
     if(f?.dodge&&touches(f.avoidX,f.avoidY))evade(world,enemy);
     if(touches(world.polly.position.x,world.polly.position.y)){
+      if(enemy.foe){
+        const beat=contactBeat(enemy,world.polly.position.x,world.polly.position.y)!;
+        if(enemy.foe.hit===beat)continue;
+        enemy.foe.hit=beat;
+      }
       if(world.polly.invulnerableMs>0){evade(world,enemy);continue;}
       resetChain(world.polly);
-      world.polly.hp=Math.max(0,world.polly.hp-(enemy.boss?1.3:0.7)); world.polly.state=world.polly.hp<=0?'KO':'HURT'; world.polly.hitstunMs=180; world.polly.invulnerableMs=520;
+      world.polly.hp=Math.max(0,world.polly.hp-(enemy.foe?fighters[enemy.foe.id].damage:enemy.boss?1.3:0.7)); world.polly.state=world.polly.hp<=0?'KO':'HURT'; world.polly.hitstunMs=180; world.polly.invulnerableMs=520;
+      if(enemy.foe)displace(enemy,world.polly);
       if(world.polly.state==='KO')world.polly.attack=null;
     }
   }
@@ -124,7 +131,7 @@ export function stepWorld(world:WorldState,intent:PlayerIntent,dtMs:number):void
   if(world.lineup.drums.id==='jax')cover(world);
   bandStep(world);
   stageStep(world);
-  for(const enemy of world.enemies) if((!world.glam||enemy!==world.enemies[0])&&enemy.id!==world.jax.target)updateEnemy(enemy,{polly:world.polly,tokens:world.tokens,seed01:.5},dtMs);
+  for(const enemy of world.enemies) if((!world.glam||enemy.foe||enemy!==world.enemies[0])&&enemy.id!==world.jax.target)updateEnemy(enemy,{pack:world.enemies,polly:world.polly,tokens:world.tokens,seed01:.5},dtMs);
   resolveEnemyCombat(world);
   separateBodies(world.polly.performance?.dodge?world.enemies:[world.polly,...world.enemies]);
   clampActorsToWalkBand([world.polly,...world.enemies]);

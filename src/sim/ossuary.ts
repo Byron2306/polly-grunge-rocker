@@ -1,3 +1,4 @@
+import {cast} from './foes.js';
 import {createEnemy} from './enemies.js';
 import {startPassage} from './passage.js';
 import {resetChain} from './breakdown.js';
@@ -73,6 +74,7 @@ export function deathStep(w:WorldState,input:PlayerIntent,dt:number){
       e.position={x:660+97*i,y:[420,360,470][i]};
       e.boss=e.vale=a.room===3&&i===0;
       e.hp=e.maxHp=e.boss?48:i?6:a.room?13:10;
+      if(!e.vale)cast(e,i===1?'surgeon':i?'butcher':a.room?'crusher':'butcher');
       w.enemies.push(e);
     });
     if(a.room===3)d.ward=2;

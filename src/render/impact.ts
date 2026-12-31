@@ -1,3 +1,4 @@
+import {fighters,zones} from '../sim/foes.js';
 import {animateMember,answerFX,warning} from './ensemble.js';
 import {guitar,singer} from '../sim/stage.js';
 import {CONTACT,WINDUP,type Shot} from '../sim/band.js';
@@ -9,6 +10,72 @@ type Burst={x:number;y:number;dir:number;born:number;power:number;color:number;k
 const ink={POLLY:0xff3867,GLAM:0xff47b0,PUNK:0xff6931,PROG:0x47f5dc};
 const rows=['POLLY','GLAM','PUNK','PROG'];
 const tau=Math.PI*2;
+function districtFX(a:Actor,w:WorldState,base:any,g:any,offset:number){
+  const f=a.foe!,id=f.id,c=fighters[id],color=c.color,d=a.facing;
+  const x=a.position.x-offset,y=a.position.y,t=a.archetypeTimerMs;
+  const warn=a.state==='THREATEN';
+  if(!warn&&a.state!=='ATTACK')return;
+  const u=Math.min(1,t/(warn?f.wind:c.active));
+  const areas=zones(a);
+  for(const z of areas){
+    const left=z.x-offset-z.w,top=z.y-z.h;
+    base.fillStyle(color,warn?.09+.09*u:.25);
+    base.fillRect(left,top,z.w*2,z.h*2);
+    base.lineStyle(2,color,.74);
+    base.strokeRect(left,top,z.w*2,z.h*2);
+    if(warn){
+      base.lineStyle(3,0xffdb96,.95);
+      base.lineBetween(left,top,left+z.w*2*u,top);
+    }
+  }
+  if(f.link){
+    const ally=w.enemies.find(e=>e.id===f.link&&e.hp>0);
+    if(ally){
+      g.lineStyle(2,color,.74);g.lineBetween(x,y-80,ally.position.x-offset,ally.position.y-80);
+    }
+  }
+  if(warn){
+    g.lineStyle(2,f.rage?0xff3737:color,1);g.strokeCircle(x,y-150,10);
+    g.fillStyle(color);g.fillCircle(x,y-150,8*u);
+    return;
+  }
+  if(id==='chain'||id==='butcher'){
+    const len=id==='chain'?166*Math.sin(u*tau):215*Math.sin(u*Math.PI);
+    for(let i=0;i<=21;i++){
+      g.lineStyle(2,i===21?color:0xebe3ce,.92);
+      g.strokeEllipse(x+d*len*i/21,y-68+14*Math.sin(i*.15),i===21?22:10,6+i%2*4);
+    }
+  }else if(id==='diva'||id==='shred'){
+    for(const z of areas){
+      g.lineStyle(4,color,.9);g.strokeEllipse(z.x-offset,y-64,21,40+u*60);
+      g.lineStyle(2,0xf2f9ff,.85);g.strokeEllipse(z.x-offset,y-64,12,27+u*55);
+    }
+  }else if(id==='witch'||id==='surgeon'||id==='cult'){
+    for(const z of areas){
+      const h=id==='surgeon'?90:98*Math.sin(Math.PI*u);
+      const X=z.x-offset;
+      g.fillStyle(color,.64);g.fillTriangle(X-z.w,z.y,X+z.w,z.y,X,z.y-h);
+      g.lineStyle(2,color,1);g.strokeEllipse(X,z.y,z.w*2,19);
+      flare(g,X,z.y-h,22,3,u*5,color,.93);
+    }
+  }else if(id==='spray'){
+    for(let i=0;i<25;i++){
+      const v=(i*.19+u)%1;
+      g.fillStyle(color,.62*(1-v));g.fillCircle(x+d*(53+120*v),y-80+Math.cos(i*24)*v*28,2+9*v);
+    }
+  }else if(id==='leopard'||id==='crusher'||id==='ratchet'&&f.cycle%2){
+    if(!areas.length)return;
+    const z=areas[0];
+    for(let i=0;i<3;i++){
+      const v=(u+i*.18)%1;
+      g.lineStyle(5-i,color,1-v);g.strokeEllipse(z.x-offset,z.y-4,z.w*2*v,z.h*v);
+    }
+  }else{
+    const low=id==='skater'||id==='crust';
+    sweep(g,x,y-(low?32:73),d,id==='saw'?89:69,low?32:51,-1.2+u,.65+u,color,.89);
+    for(let i=0;i<7;i++)flare(g,x+d*(48+18*Math.sin(i*7+u*12)),y-(low?24:69)+i*4,18,2,i+u*5,color,.94);
+  }
+}
 
 // A swept strip with a sharp tail. Two extra narrow contours leave a hot core.
 function sweep(g:any,x:number,y:number,d:number,r:number,ry:number,start:number,end:number,color:number,a:number){
@@ -159,7 +226,7 @@ export class ImpactLayer {
       const x=actor.position.x,y=actor.position.y;
       this.bursts.push({x,y:y-73,dir,power,color:ink[actor.kind],born:w.elapsedMs,ko,row});
       if(ko&&!player){
-        const sprite=this.scene.add.sprite(x,y,actor.ylva?'ylva':actor.vale?'vale':actor.axel?'axel':actor.vice?'vice':actor.boss?'bouncer':'react',actor.boss?7:row*4+3).setOrigin(.5,1).setDepth(y).setScale(actor.boss?1:.82).setFlipX(dir>0);
+        const sprite=this.scene.add.sprite(x,y,actor.foe?'foe-'+actor.foe.id:actor.ylva?'ylva':actor.vale?'vale':actor.axel?'axel':actor.vice?'vice':actor.boss?'bouncer':'react',actor.foe||actor.boss?7:row*4+3).setOrigin(.5,1).setDepth(y).setScale(actor.boss?1:.82).setFlipX(dir>0);
         this.corpses.set(actor.id,{sprite,born:w.elapsedMs,x});
       }
       if(power>1&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -359,6 +426,7 @@ export class ImpactLayer {
         }
       }
       if(a.kind==='POLLY')continue;
+      if(a.foe){districtFX(a,w,base,g,offset);continue;}
       const color=ink[a.kind],ms=a.archetypeTimerMs;
       if(a.state==='THREATEN'){
         const t=warning(a);
