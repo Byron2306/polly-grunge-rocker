@@ -1,3 +1,4 @@
+import {award,gigs as sides} from '../sim/bSides.js';
 import {remember} from '../sim/tapes.js';
 import {lineUp,study} from '../sim/mastery.js';
 import {gig,connect,type Learning} from '../sim/learning.js';
@@ -110,7 +111,7 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
     if(w.club.finished||w.passage||w.polly.hp<=0){
       if(w.polly.hp>0){
         for(const id of lineUp(w))if(current.roster.includes(id)){
-          data=study(data,id,w.punk?.capital?'Grunge':w.punk?.prog?'Prog':w.punk?.winter?'Black':w.punk?.death?'Death':w.punk?.rust?'Thrash':w.punk?'Punk':w.glam?'Glam':'Grunge',5);
+          data=study(data,id,w.punk?.secret!==undefined?sides[w.punk.secret].genre:w.punk?.capital?'Grunge':w.punk?.prog?'Prog':w.punk?.winter?'Black':w.punk?.death?'Death':w.punk?.rust?'Thrash':w.punk?'Punk':w.glam?'Glam':'Grunge',5);
         }
       }
       if((w.punk?.prog&&w.punk.room===1||(w.punk?.death||w.punk?.winter)&&w.punk.room===2)&&w.polly.hp>0)data=connect(data,pair.kit,pair.guitar,'jam');
@@ -184,7 +185,7 @@ export function installSaves(title:HTMLElement,w:WorldState,settings:()=>Setting
       if(w.punk){
         if(current&&!w.punk.practice&&w.polly.hp>0&&(w.club.finished||w.passage)){
           const n=w.punk.room+Number(w.club.finished||!w.passage?.crossed);
-          const next=w.punk.capital?stampCapital(current,n,w.punk.capital.choice):w.punk.prog?stampSeven(current,n):w.punk.winter?stampPines(current,n,w.punk.winter.choice):w.punk.death?stampMarrow(current,n):w.punk.rust?stampRust(current,n):stamp(current,n,w.punk.side);
+          const next=w.punk.secret!==undefined?award(current,w.punk.secret):w.punk.capital?stampCapital(current,n,w.punk.capital.choice):w.punk.prog?stampSeven(current,n):w.punk.winter?stampPines(current,n,w.punk.winter.choice):w.punk.death?stampMarrow(current,n):w.punk.rust?stampRust(current,n):stamp(current,n,w.punk.side);
           if(next!==current)write(next);
         }
         return;

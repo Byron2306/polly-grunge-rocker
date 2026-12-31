@@ -25,7 +25,23 @@ function districtFX(a:Actor,w:WorldState,base:any,g:any,offset:number){
     }
   }
   if(warn)return;
-  if(id==='flashbulb'){
+  if(id==='vesper'||id==='relay'){
+    for(const z of areas){
+      const X=z.x-offset;
+      g.lineStyle(3,color,.85);
+      if(id==='vesper'){
+        g.strokeEllipse(X,z.y,2*z.w,1.5*z.h);
+        g.strokeEllipse(X,z.y-34,2*z.w,1.5*z.h);
+      }else{
+        g.fillStyle(color,.18);g.fillRect(X-z.w,z.y-246,2*z.w,246);
+        for(let i=0;i<8;i++)g.lineBetween(X-z.w,z.y-i*31,X+z.w,z.y-i*31);
+      }
+    }
+  }else if(id==='suds'){
+    sweep(g,x,y-60,d,134,43,u*6,u*6+3,color,.9);
+  }else if(id==='stunt'){
+    g.lineStyle(3,color,.8);for(let j=0;j<6;j++)g.lineBetween(x-d*18,y-18-j*12,x-d*(55+60*u),y-18-j*12);
+  }else if(id==='flashbulb'){
     const z=areas[0],tx=z.x-offset;
     g.fillStyle(color,.22*(1-u));g.fillTriangle(x,y-93,tx-z.w,z.y,tx+z.w,z.y);
     g.lineStyle(2,color,1-u);g.strokeCircle(tx,z.y-63,17+u*25);

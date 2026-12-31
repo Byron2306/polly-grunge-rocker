@@ -1,14 +1,15 @@
 import type {Save} from './profile.js';
 
 export function road(){
-  return {noise:0,masters:0,seven:0,pines:0,encore:0,marrow:0,rust:0,punk:0,patch:false,benefit:false};
+  return {sides:0,noise:0,masters:0,seven:0,pines:0,encore:0,marrow:0,rust:0,punk:0,patch:false,benefit:false};
 }
 // Derive the ledger from high water marks, including pre-tour saves.
 export function ledger(s:Save){
   const {punk,patch,benefit}=s.road;
+  const bonus=[1,2,4,8].filter(bit=>s.road.sides&bit).length;
   const stops=Number(s.node===7)+s.glam+punk+s.road.rust+s.road.marrow+s.road.pines+s.road.seven+s.road.noise;
-  return {cash:stops*60+Number(benefit)*40-Number(patch)*100,
-    rep:stops*10+Number(benefit)*15};
+  return {cash:bonus*50+stops*60+Number(benefit)*40-Number(patch)*100,
+    rep:bonus*10+stops*10+Number(benefit)*15};
 }
 export function stampCapital(s:Save,n:number,choice:number){
   if(s.road.seven!==4||n!==s.road.noise+1||n>4||!Number.isInteger(n))return s;

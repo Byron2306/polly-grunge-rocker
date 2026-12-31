@@ -1,4 +1,5 @@
 import {learning,readLearning} from './learning.js';
+import {booked,collected} from "./bSides.js";
 import {road,ledger} from './road.js';
 import {workshop,lesson,rigs,type Musician} from './garage.js';
 import {loadout} from './roster.js';
@@ -66,7 +67,10 @@ export function parseSave(raw:string):Save{
       const {noise=0,masters=0}=v.road;
       if(!Number.isInteger(noise)||noise<0||noise>4||(noise&&seven!==4)||
         (noise>=2?![1,2].includes(masters):masters!==0))throw Error('Invalid Capital checkpoint');
-      ok.road={noise,masters,seven,pines,encore,marrow,rust,punk,patch,benefit};
+      const {sides=0}=v.road;
+      ok.road={sides,noise,masters,seven,pines,encore,marrow,rust,punk,patch,benefit};
+      if(!Number.isInteger(sides)||sides<0||sides>15||[0,1,2,3].some(i=>collected(ok,i)&&!booked(ok,i)))
+        throw Error('Invalid B-side keepsakes');
       if(ledger(ok).cash<0)throw Error("Overdrawn");
     }
     const a=v.workshop;

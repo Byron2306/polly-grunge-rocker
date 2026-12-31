@@ -1,3 +1,4 @@
+import {gigs as sides} from '../sim/bSides.js';
 import {beatLine} from '../sim/capital.js';
 import {lineMs} from '../sim/ossuary.js';
 import {lineTime} from '../sim/meridian.js';
@@ -28,6 +29,7 @@ export function readBanner(raw:string):Speech[]{
 }
 export function roomFor(w:WorldState){
   const a=w.punk;
+  if(a?.secret!==undefined)return sides[a.secret].room;
   return a?a.capital?7:a.prog?6:a.winter?5:a.death?4:a.rust?3:2:w.glam?1:w.club.inside?7:0;
 }
 export function exchange(w:WorldState):Speech[]{
@@ -96,7 +98,9 @@ export class StageAudio{
   private fetch(path:string){
     let result=this.files.get(path);
     if(!result){
-      result=fetch(asset('assets/speech/'+path),{signal:this.abort.signal}).then(r=>{
+      // Indexed cue offsets must match the deployed bank, including after an upgrade.
+      const url=asset('assets/speech/'+path);
+      result=fetch(url.endsWith('.bin')?url+'?r24b':url,{signal:this.abort.signal}).then(r=>{
         if(!r.ok)throw Error('Audio unavailable');
         return r.arrayBuffer();
       }).catch(e=>{this.files.delete(path);throw e;});
@@ -197,7 +201,7 @@ export class StageAudio{
         this.heard.add(raw);
         this.play(lines,enabled,false,undefined,a?.rust?.ride?3.25:0);
         if(enabled&&(c.delay||c.finished)){
-          const step=a?.capital?beatLine:a?.death?lineMs:a?.prog?lineTime:a?.winter?speechMs:a?.rust?2550:c.delay;
+          const step=a?.secret!==undefined?3950:a?.capital?beatLine:a?.death?lineMs:a?.prog?lineTime:a?.winter?speechMs:a?.rust?2550:c.delay;
           const remaining=c.delay?c.delay-(Math.ceil(c.delay/step)-1)*step:3250;
           this.cardEnd=t+Math.max(0,remaining-100);
           this.cardDeadline=performance.now()+Math.max(remaining,9000);

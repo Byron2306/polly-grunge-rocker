@@ -1,3 +1,4 @@
+import {gigs as sides,booked} from '../sim/bSides.js';
 import {StageAudio,readBanner} from '../music/voices.js';
 import {installStory} from './story.js';
 import {routeState} from '../sim/road.js';
@@ -200,6 +201,19 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     if(preview||blackIce||rust||song==='seven')w.owned=[...new Set([...w.owned,pair.kit,pair.guitar])];
     saves.navigation();
   }
+  function hiddenGig(i:number){
+    const s=saves.tour(),gig=sides[i];
+    if(!gig||i&&!booked(s,i))return;
+    const practice=!booked(s,i);
+    const band=practice?profile(7,s.settings,{riff:true,reply:true}):s;
+    const pair:Pair={kit:band.seats.drums,guitar:band.seats.rhythm};
+    fresh();duo=true;preview=undefined;startedMusic=s.settings.music;
+    w.lineup=loadout([pair.kit],pair.guitar);
+    deck.setVolume(s.settings.volume);deck.city(true,pair,gig.song);start(false);
+    beginPunk(w,band,i,practice,true);
+    w.punk!.secret=i;w.punk!.amp=false;w.club.delay=7900;
+    saves.navigation();
+  }
   function home(){
     room.close();fresh();duo=true;preview=undefined;deck.choose('band');
     btn('mode').textContent='◆ STORY  /  POLLY + JAX';
@@ -207,7 +221,8 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     primary();title.style.display='';document.body.classList.add('opening');
   }
   const atlas=installTour(saves,{
-    home,archive:story.archive,depart:story.depart,garage:()=>garage.open(),band:backstage,
+    hiddenGig,narrate:(who,text,done)=>audio.play([[who,text]],voices,false,done),
+    stopVoice:()=>audio.stop(),voiced:()=>voices,home,archive:story.archive,depart:story.depart,garage:()=>garage.open(),band:backstage,
     rat:()=>{if(saves.saved())btn('continue').click();else start();},
     glam:()=>city(),punk:side=>district('punk',side),rust:()=>district('rust'),marrow:()=>district('marrow'),pines:()=>district('pines'),seven:()=>district('seven'),noise:()=>district('noise')
   });
@@ -227,6 +242,10 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   document.querySelector<HTMLButtonElement>('#glamGig')!.onclick=()=>city();
   function exitCity(){
     const a=w.punk;
+    if(a?.secret!==undefined){
+      const i=a.secret,won=w.club.finished;
+      openMap();atlas.bSide(i,won,won);return;
+    }
     if(w.club.finished&&!w.glam?.practice&&!a?.practice&&!a?.side){
       const i=w.glam?1:a?.capital?7:a?.prog?6:a?.winter?5:a?.death?4:a?.rust?3:2;
       story.arrive(i,openMap);
@@ -320,6 +339,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     soundFrame:(hint:string)=>audio.frame(w,hint,voices),
     running:()=>active&&!room.visible()&&!garage.visible()&&!story.visible(),backstage:ratExit,exitCity,
     retry(){
+      if(w.punk?.secret!==undefined){hiddenGig(w.punk.secret);return true;}
       if(w.punk){startedMusic=deck.settings().music;district(w.punk.capital?'noise':w.punk.prog?'seven':w.punk.winter?'pines':w.punk.death?'marrow':w.punk.rust?'rust':'punk',w.punk.side,preview,w.club.finished&&!w.punk.side?0:w.punk.room);return true;}
       if(w.glam){startedMusic=deck.settings().music;city(w.club.finished?0:w.glam.room);return true;}
       const save=saves.memorySave();

@@ -4,13 +4,14 @@ import {asset} from '../platform/asset.js';
 import {RAT_HOLE_LAYERS} from '../render/ratHoleProductionBackdrop.js';
 
 const casts={
-  street:[],club:[],glam:['spray','leopard','diva'],tour:['crust','chain','skater','ratchet'],
+  hidden:['suds','stunt','vesper','relay'],street:[],club:[],glam:['spray','leopard','diva'],tour:['crust','chain','skater','ratchet'],
   rust:['shred','saw','biker'],ossuary:['butcher','surgeon','crusher'],frost:['berserker','witch','cult'],
   spire:['dial','prism','pendulum','maestro'],capital:['censor','flashbulb','splicer','voss']
 } satisfies Record<string,FoeId[]>;
 export type Venue=keyof typeof casts;
 export function venueFor(w:WorldState):Venue{
   const a=w.punk;
+  if(a?.secret!==undefined)return 'hidden';
   if(a)return a.capital?'capital':a.prog?'spire':a.winter?'frost':a.death?'ossuary':a.rust?'rust':'tour';
   return w.glam?'glam':w.club.inside?'club':'street';
 }

@@ -63,14 +63,22 @@ function resolvePlayerCombat(world:WorldState):void {
     : runtime.definition;
   let pickupConsumed=false;
   for(const enemy of world.enemies){
-    const prior=enemy.state;
+    const prior=enemy.state,clock=enemy.archetypeTimerMs;
     if(world.glam?.guard&&enemy===world.enemies[0]&&enemy.hp>0&&!runtime.hitVictimIds.has(enemy.id)){
       const dx=(enemy.position.x-world.polly.position.x)*world.polly.facing;
       if(dx>=-8&&dx<=attack.rangeX&&Math.abs(enemy.position.y-world.polly.position.y)<=attack.laneTolerance){counter(world);return;}
     }
     const exposed=(enemy.openUntil??0)>world.elapsedMs;
     const result=resolveAttackHit(world.polly,enemy,exposed?{...attack,damage:attack.damage+1}:attack);
-    if(result.hit)pressure(world,enemy,runtime,prior);
+    if(result.hit){
+      // A light hit still builds break pressure but cannot reset a committed charge.
+      if(enemy.foe?.id==='stunt'&&enemy.hp>0&&attack.id!=='HEAVY'&&!runtime.special&&
+          (prior==='THREATEN'||prior==='ATTACK')){
+        enemy.state=prior;enemy.archetypeTimerMs=clock;
+        enemy.hitstunMs=enemy.velocity.x=0;
+      }
+      pressure(world,enemy,runtime,prior);
+    }
     if(result.hit&&attack.id==='HEAVY'&&trigger(world,'polly'))world.polly.invulnerableMs=Math.max(world.polly.invulnerableMs,600);
     if(result.hit){checkContact(world,prior);contact(world,enemy);}
     if(result.hit && held && !pickupConsumed){ usePickup(held); pickupConsumed=true; if(held.broken) world.polly.heldPickupId=null; }

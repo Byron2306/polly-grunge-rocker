@@ -1,3 +1,4 @@
+import {gigs as sides} from '../../sim/bSides.js';
 import {sizeLabel,tintLabel} from '../../render/textStyle.js';
 import {cueFloor} from '../../render/ringside.js';
 import {VenueLoader,venueFor} from '../venues.js';
@@ -138,6 +139,18 @@ if(c.inside){
     r.text.setText(rust?'RUST '+(a.room+1)+'/5  '+yards[a.room]:a.side?'BENEFIT   /   ALL AGES':'PUNK  '+(a.room+1)+'/3   '+stops[a.room]);
     r.hpText.setText(clash||(w.flash&&w.flash.until>w.elapsedMs?w.flash.text:a.practice?'PRACTICE   /   B MAP':'J HIT   K SMASH   B MAP'));
     if(enemy&&timing.left<=0)r.status.setText(foeLabel(enemy,enemy.boss?(rust?'AXEL CHAINS':'RATCHET'):'CREW')+'   '+Math.ceil(enemy.hp)+' HP'+(enemy.boss&&enemy.hp<=enemy.maxHp/2?'  FURY':''));
+    if(a.secret!==undefined){
+      const gig=sides[a.secret];
+      r.text.setText(gig.name.toUpperCase()+(a.practice?' • DEMO':''));
+      const who=gig.speaker.toUpperCase()+' / ';
+      const hint=c.finished?who+gig.outro+'   / TAP':
+        p.hp<=0?'KO   •   TAP / R TO RETRY   •   B MAP':c.delay?(c.delay>3950?gig.intro:gig.call):
+        a.interrupt>w.elapsedMs?who+gig.turn:gig.tip;
+      const y=typeof window!=='undefined'&&Math.min(window.innerHeight,window.innerWidth*9/16)<480?195:143;
+      g.fillStyle(0x120e19,.92);g.fillRoundedRect(90,y,780,39,5);
+      tintLabel(sizeLabel(r.moveText.setOrigin(.5,0).setPosition(480,y+10),16),'#ffce55').setText(hint).setVisible(true);
+      return;
+    }
     if(a.capital){capitalHud(w,r);return;}
     if(a.prog){meridianHud(w,r);return;}
     if(a.winter){frostHud(w,r);return;}
@@ -302,6 +315,8 @@ intent.dodgePressed ||= r.taps.has('Space');
 intent.interactPressed ||= r.taps.has('KeyL');
 r.taps.clear();
 if(!r.show.running())return;
+if(intent.interactPressed&&r.world.punk?.secret!==undefined&&r.world.club.delay)
+  r.world.club.delay=dt;
 if(!intent.interactPressed&&r.show.holdCard(dt)){r.previousKeys=new Set(r.currentKeys);return;}
 r.world.songMs=r.rehearsal.clockMs();
 if(isMoveStage(r.encounter.stage)&&intent.moveX>0)intent.sprint=true;const before=r.world.club.stage.duelUntil;

@@ -5,6 +5,10 @@ function fighter(name:string,move:string,color:number,speed:number,reach:number,
   return {name,move,color,speed,reach,wind,active,rest,damage};
 }
 export const fighters={
+  suds:fighter('Big Suds','Spin cycle',0x50fff4,144,117,735,470,1150,.85),
+  stunt:fighter('Crash','Burnout',0xff9728,191,248,670,510,990,1.35),
+  vesper:fighter('Sister Vesper','Double toll',0x85edff,125,235,870,855,1290,1),
+  relay:fighter('Relay','Signal split',0xd5a1ff,151,302,770,810,880,1),
   censor:fighter('Censor','Shield train',0xf55847,131,205,630,540,900,1.2),
   flashbulb:fighter('Paparazzo','Exposure',0xffc437,162,274,735,260,810,.85),
   splicer:fighter('Splicer','Crosscut',0xc786ff,182,126,510,545,720,.85),
@@ -41,6 +45,7 @@ const clamp=(n:number,min:number,max:number)=>Math.min(max,Math.max(min,n));
 export function rush(a:Actor){
   const f=a.foe!;
   switch(f.id){
+    case 'stunt':return f.rage?310:243;
     case 'censor':return 203;
     case 'dial':return 94;
     case 'skater':return 304;
@@ -81,11 +86,11 @@ export function updateFoe(a:Actor,v:EnemyWorldView,dt:number){
     }
     set('APPROACH');
   }
-  f.rage=(id==='voss'||id==='maestro'||id==='ratchet'||id==='berserker')&&a.hp<=a.maxHp/2;
+  f.rage=(['suds','stunt','vesper','relay'].includes(id)||id==='voss'||id==='maestro'||id==='ratchet'||id==='berserker')&&a.hp<=a.maxHp/2;
   a.facing=dx<0?-1:1;
   const speed=c.speed*(f.rage?1.42:1)*(id==='saw'&&v.polly.attack?1.38:1);
-  const ranged=['flashbulb','prism','witch','surgeon','cult'].includes(id);
-  const flank=id==='splicer'||id==='dial'||id==='skater'||id==='crust';
+  const ranged=['relay','flashbulb','prism','witch','surgeon','cult'].includes(id);
+  const flank=id==='stunt'||id==='splicer'||id==='dial'||id==='skater'||id==='crust';
   const side=f.cycle%2?1:-1;
   const aim=ranged?0:dy+(flank&&dist>c.reach+65?side*48:0);
   const closeIn=(id==='spray'||id==='diva')&&f.cycle%2===1;
@@ -118,6 +123,17 @@ export function zones(a:Actor){
   const track=(reach:number,h:number)=>[line(-14,reach+(warn?rush(a):0),h)];
   const ring=(r:number,w:number,h:number)=>[-1,1].map(i=>box(x+i*r,y,w,h));
   switch(f.id){
+    case 'suds':
+      return f.rage||f.cycle%2?[box(x,y,146,39)]:[line(-5,135,25)];
+    case 'stunt':return track(53,f.rage?32:23);
+    case 'vesper':{
+      if(warn)return [box(x,y,268,38)];
+      const wave=u*(f.rage?2:1);
+      return ring(26+211*(wave%1),30,38).map(z=>({...z,beat:Math.floor(wave)}));
+    }
+    case 'relay':
+      return [0,-1,1].filter(i=>warn||(!i?u<.45:u>.54)).map(i=>
+        box(f.x+i*103,f.y,i?42:34,f.rage?70:43,Number(!!i)));
     case 'censor':return track(52,31);
     case 'flashbulb':return [box(f.x,f.y,69,32)];
     case 'splicer':return [0,1].filter(i=>warn||i===Number(u>.5)).map(i=>box(x+d*65,y+(i?19:-19),82,28,i));

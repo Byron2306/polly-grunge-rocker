@@ -1,3 +1,4 @@
+import {sideStep} from './bSides.js';
 import {meridian,scenes,lineTime} from './meridian.js';
 import {capital,script,beatLine} from './capital.js';
 import {cast} from './foes.js';
@@ -32,6 +33,7 @@ export function beginPunk(w:WorldState,s:Save,room:number,practice=false,side=fa
   preparePunk(w);
 }
 export interface Punk {
+  secret?:number;
   capital?:ReturnType<typeof capital>;prog?:ReturnType<typeof meridian>;winter?:ReturnType<typeof frost>;death?:ReturnType<typeof ossuary>;rust?:Rust;
   room:number;practice:boolean;side:boolean;amp:boolean;clock:number;lane:number;
   blast:number;interrupt:number;ally:boolean;patch:boolean;
@@ -63,6 +65,7 @@ export function preparePunk(w:WorldState){
 export function punkStep(w:WorldState,dt:number){
   const a=w.punk!,p=w.polly,c=w.club;
   if(a.rust?.ride||c.finished||p.hp<=0||w.passage)return;
+  if(a.secret!==undefined)return sideStep(w,a.secret,dt);
   if(c.delay){
     c.delay=Math.max(0,c.delay-dt);
     if(c.delay)return;

@@ -1,3 +1,4 @@
+import {booked,collected,gigs} from '../sim/bSides.js';
 import {venues as capitalVenues} from '../sim/capital.js';
 import {halls} from '../sim/meridian.js';
 import {places} from '../sim/frost.js';
@@ -9,14 +10,15 @@ import {stops} from '../sim/punk.js';
 import type {installSaves} from './saves.js';
 
 export function installTour(saves:ReturnType<typeof installSaves>,actions:{
-  archive:()=>void;depart:(i:number,start:()=>void)=>void;home:()=>void;garage:()=>void;band:()=>void;rat:()=>void;glam:()=>void;rust:()=>void;marrow:()=>void;pines:()=>void;seven:()=>void;noise:()=>void;punk:(side:boolean)=>void;
+  narrate:(who:string,text:string,done:()=>void)=>void;stopVoice:()=>void;voiced:()=>boolean;
+  hiddenGig:(i:number)=>void;archive:()=>void;depart:(i:number,start:()=>void)=>void;home:()=>void;garage:()=>void;band:()=>void;rat:()=>void;glam:()=>void;rust:()=>void;marrow:()=>void;pines:()=>void;seven:()=>void;noise:()=>void;punk:(side:boolean)=>void;
 }){
   const el=document.createElement('section');
   el.hidden=true;el.id='atlas';
   el.innerHTML=`<style>
   #atlas{position:fixed;inset:0;display:grid;place-items:center;background:#0c0b13;z-index:96;color:#fff5db}
   #atlas[hidden],#atlas [hidden]{display:none}
-  #route{container-type:inline-size;width:min(100vw,177.77vh);aspect-ratio:16/9;background:#110c19}
+  #route{container-type:inline-size;position:relative;width:min(100vw,177.77vh);aspect-ratio:16/9;background:#110c19}
   #route main{height:100%;position:relative;font:bold 1.45cqw monospace}
   #route header,#route footer{position:absolute;left:0;right:0;display:flex;align-items:center;padding:0 2cqw;height:12%;gap:1.4cqw;background:#130e1e}
   #route footer{bottom:0;border-top:.18cqw solid #70344d}
@@ -40,14 +42,32 @@ export function installTour(saves:ReturnType<typeof installSaves>,actions:{
   #route p{margin:.35cqw 0 auto;font:600 1.55cqw/1.28 sans-serif}
   #route aside button{width:100%;margin-top:.7cqw}
   #route footer span{margin-left:auto;font-size:1.3cqw;color:#89ffd5}
+  #route #flipside{color:#ffcd55}
+  #sleeve{position:absolute;inset:0;background:#100b19;display:grid;grid-template-columns:36% 64%;z-index:2}
+  #sleeve nav{display:flex;flex-direction:column;padding:2.5cqw;gap:1.25cqw;background:repeating-linear-gradient(125deg,#1b1224 0 1cqw,#21132a 1cqw 2cqw)}
+  #sleeve nav button{text-align:left;min-height:6.2cqw}
+  #sleeve nav button[aria-pressed=true],#sleeve #playSide{background:#ffcf57;color:#190b19}
+  #sleeve article{position:relative;display:flex;flex-direction:column;gap:.6cqw;padding:2cqw;border-left:.5cqw solid #fa407e}
+  #sleeve .cover{display:flex;align-items:end;margin:-2cqw -2cqw .45cqw;height:26cqw;background-size:200% 200%;border-bottom:.22cqw solid #fa407e}
+  #sleeve h2{font-size:3.5cqw;line-height:1;text-transform:uppercase}
+  #sleeve p{font-size:1.7cqw}
+  #sleeve #toMap{margin-top:auto;min-height:4cqw}
+  #sleeve .row{display:flex;gap:1cqw}
+  #sleeve #playSide{flex:1}
   </style><div id="route"><main>
   <section id="streets" aria-label="Tour stops">
   <svg viewBox="0 0 1000 700" preserveAspectRatio="none"><path d="M125 602H875L962 518V403L900 350H96L40 306L125 259H875" stroke="#12091f" stroke-width="13" fill="none"/><path d="M125 602H875L962 518V403L900 350H96L40 306L125 259H875" stroke="#ffcb47" stroke-width="6" fill="none" stroke-dasharray="15 11"/></svg>
   <div id="van"><svg viewBox="0 0 84 48"><path fill="#ffbc32" stroke="#180d1a" stroke-width="3" d="M3 38V7H59L76 21L80 38Z"/><path fill="#24142c" d="M51 11H58L70 22H51ZM7 11H27V22H7ZM31 11H47V22H31Z"/><path d="M5 29H78" stroke="#e92752" stroke-width="5"/><g fill="#ffe3af" stroke="#1b101e" stroke-width="5"><circle cx="18" cy="38" r="7"/><circle cx="65" cy="38" r="7"/></g></svg></div>
-  </section><header><b>WORLD TOUR</b><span></span><button id="tapes">TOUR TAPES</button><button id="leaveMap">TITLE ×</button></header>
+  </section><header><b>WORLD TOUR</b><span></span><button id="flipside">B-SIDES</button><button id="tapes">TOUR TAPES</button><button id="leaveMap">TITLE ×</button></header>
   <aside><figure></figure><small></small><h2></h2><p></p><button id="drive"></button><button id="benefit"></button></aside>
   <footer><button id="pit">GARAGE</button><button id="crew">BAND</button><button id="patch"></button><span></span></footer>
-  </main></div>`;
+  </main><section id="sleeve" hidden>
+    <nav><small>POLLY   /   SECRET GIGS</small><h2>THE B-SIDES</h2>
+    <button></button><button></button><button></button><button></button>
+    <small id="inventory"></small><button id="toMap">← WORLD TOUR</button></nav>
+    <article aria-live="polite"><div class="cover"><strong style="background:#100b19ed;padding:1cqw;color:#ffcf57"></strong></div><small></small><h2></h2><p></p>
+    <div class="row"><button id="listenSide">▶ LISTEN</button><button id="readSide"></button><button id="playSide"></button></div></article>
+  </section></div>`;
   document.body.append(el);
   const get=(q:string)=>el.querySelector<HTMLElement>(q)!;
   const btn=(id:string)=>get('#'+id) as HTMLButtonElement;
@@ -95,7 +115,49 @@ export function installTour(saves:ReturnType<typeof installSaves>,actions:{
     btn('patch').textContent=r.patch?'✓ PIT ARMOR':'PIT ARMOR  $100';
     get('footer span').textContent=r.benefit?'JAX · +1 HP ON RUSH CUT':'PIT ARMOR · HALF RUSH DAMAGE';
   }
-  function close(){el.hidden=true;}
+  const sleeve=get('#sleeve');
+  const tabs=Array.from(sleeve.querySelectorAll<HTMLButtonElement>('nav button:not(#toMap)'));
+  const listen=btn('listenSide');
+  function silence(){
+    actions.stopVoice();listen.textContent='▶ LISTEN';listen.setAttribute('aria-pressed','false');
+  }
+  function bSide(i:number,ending=false,autoplay=false){
+    silence();
+    const s=saves.tour(),g=gigs[i],found=collected(s,i),demo=!i&&!booked(s,0);
+    const locked=!demo&&!booked(s,i);
+    sleeve.hidden=false;get('main').hidden=true;
+    tabs.forEach((tab,j)=>{
+      tab.textContent=(collected(s,j)?'✓ ':'0'+(j+1)+'  ')+(j&&!booked(s,j)?'???':gigs[j].name.toUpperCase());
+      tab.setAttribute('aria-pressed',String(i===j));tab.onclick=()=>bSide(j,collected(s,j));
+    });
+    tabs[i].focus({preventScroll:true});
+    const art=get('article .cover');
+    art.style.backgroundImage='url("'+asset(locked?'assets/districts.webp':'assets/hidden.webp')+'")';
+    art.style.backgroundPosition=(i%2?'right':'left')+(i>1?' bottom':' top');
+    art.style.filter=locked?'grayscale(1) brightness(.42)':'';
+    get('article strong').textContent=locked?'???':ending?g.speaker.toUpperCase()+' / '+g.outro:g.intro;
+    get('#inventory').textContent=gigs.filter((_,j)=>collected(s,j)).length+' / 4 KEEPSAKES';
+    get('article small').textContent=locked?'HIDDEN TRACK':demo?'DEMO   /   CLEAR RAT HOLE TO SAVE':found?'✓ '+g.item.toUpperCase()+'   /   '+g.genre.toUpperCase():g.genre.toUpperCase()+'   /   FIRST CLEAR   +$50   +10 REP';
+    get('article h2').textContent=locked?'Signal lost':g.name;
+    get('article p').textContent=locked?g.clue:ending?g.ending:g.story;
+    listen.hidden=locked||!actions.voiced();
+    listen.onclick=()=>{
+      if(listen.getAttribute('aria-pressed')==='true'){silence();return;}
+      listen.textContent='■ STOP';listen.setAttribute('aria-pressed','true');
+      actions.narrate(g.speaker,ending?g.ending:g.story,silence);
+    };
+    if(autoplay&&!listen.hidden)listen.click();
+    btn('readSide').hidden=!found;
+    btn('readSide').textContent=ending?'INTRO':'ENDING';
+    btn('readSide').onclick=()=>bSide(i,!ending);
+    btn('playSide').hidden=locked;
+    btn('playSide').textContent=demo?'PLAY DEMO ▶':found?'REPLAY ▶':'PLAY GIG ▶';
+    btn('playSide').onclick=()=>{close();actions.hiddenGig(i);};
+  }
+  function leave(){silence();sleeve.hidden=true;get('main').hidden=false;}
+  btn('flipside').onclick=()=>bSide(0);
+  btn('toMap').onclick=()=>{leave();btn('flipside').focus();};
+  function close(){leave();el.hidden=true;}
   btn('tapes').onclick=actions.archive;
   btn('drive').onclick=()=>actions.depart(selected,()=>{close();[actions.rat,actions.glam,()=>actions.punk(false),actions.rust,actions.marrow,actions.pines,actions.seven,actions.noise][selected]();});
   btn('benefit').onclick=()=>{close();actions.punk(true);};
@@ -103,6 +165,6 @@ export function installTour(saves:ReturnType<typeof installSaves>,actions:{
   btn('patch').onclick=()=>{saves.patch();draw(selected);};
   btn('crew').onclick=()=>{close();actions.band();};
   btn('leaveMap').onclick=()=>{close();actions.home();};
-  return {visible:()=>!el.hidden,dispose:()=>el.remove(),back:()=>btn('leaveMap').click(),
+  return {bSide,visible:()=>!el.hidden,dispose:()=>el.remove(),back:()=>btn(sleeve.hidden?'leaveMap':'toMap').click(),
     open(){const s=saves.tour();el.hidden=false;draw(routeState(s).selected);btn('drive').focus({preventScroll:true});}};
 }

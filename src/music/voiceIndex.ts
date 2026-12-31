@@ -17,110 +17,110 @@ export const banks:Record<string,Record<string,[number,number]>>={
  "blitz": {
   "One helmet. One stupidly expensive passenger.": [
    0,
-   23276
+   21164
   ],
   "Kit used to draw teeth on the back of my helmet. Said it made the lorries back off.": [
-   23276,
-   52076
+   21164,
+   51116
   ],
   "Kit drew the teeth. I did the little gap in the middle.": [
-   75352,
-   36908
+   72280,
+   36524
   ],
   "Kit signed the helmet. Said I’m allowed to ride with her again.": [
-   112260,
-   36908
+   108804,
+   37292
   ],
   "She said your hair’s a traffic hazard.": [
-   149168,
-   22316
+   146096,
+   23468
   ],
   "Fine. Keep your glitter away from it.": [
-   171484,
-   24620
+   169564,
+   22700
   ],
   "Who sewed sequins on my spare jacket?": [
-   196104,
-   22892
+   192264,
+   22316
   ],
   "And now it can be seen from fucking space.": [
-   218996,
-   28460
+   214580,
+   29036
   ],
   "She wants you on the next record. So do I.": [
-   247456,
-   31148
-  ],
-  "Only if you teach her to paint the teeth.": [
-   278604,
+   243616,
    31532
   ],
+  "Only if you teach her to paint the teeth.": [
+   275148,
+   26924
+  ],
   "Yeah. I bought a second one so Lux could have a go.": [
-   310136,
-   36716
+   302072,
+   35948
   ],
   "Keep up, Polly. Two quick, then two big!": [
-   346852,
+   338020,
    23660
   ],
   "Lux! Less glitter, more damage!": [
-   370512,
+   361680,
    20012
   ],
   "Full throttle!": [
-   390524,
+   381692,
    7916
   ],
   "Nice one, princess.": [
-   398440,
+   389608,
    11372
   ],
   "Which finger do I smile with?": [
-   409812,
+   400980,
    18092
   ],
   "You’re buying the petrol.": [
-   427904,
+   419072,
    13868
   ],
   "I rode with her in the ambulance. You played the encore.": [
-   441772,
+   432940,
    30764
   ],
   "Kit says the stage recorder’s still at the mill.": [
-   472536,
+   463704,
    25964
   ],
   "Lean into it!": [
-   498500,
+   489668,
    11372
   ],
   "That’s atmosphere.": [
-   509872,
+   501040,
    10028
   ],
   "I never called her after the hospital. What do I say?": [
-   519900,
+   511068,
    30956
   ],
   "Since when do you know how to shut up?": [
-   550856,
+   542024,
    25964
   ],
   "Kit, I let you face them alone. I’m sorry.": [
-   576820,
+   567988,
    26156
   ],
   "Can I sit in?": [
-   602976,
+   594144,
    14444
   ],
   "I heard her. Why didn’t I stop playing?": [
-   617420,
+   608588,
    23660
   ],
   "It’s a bike.": [
-   641080,
+   632248,
    11756
   ]
  },
@@ -132,6 +132,28 @@ export const banks:Record<string,Record<string,[number,number]>>={
   "Still there, little brother?": [
    23276,
    14828
+  ]
+ },
+ "crash": {
+  "Tell Lux I want my name in the credits.": [
+   0,
+   30956
+  ],
+  "No stunt double this time!": [
+   30956,
+   21740
+  ],
+  "Look at that. My name, bigger than the bloody car.": [
+   52696,
+   41132
+  ],
+  "A drive-in is showing Lux’s first video. Blitz recognises the rider going through the burning billboard. Crash took the fall, Lux took the credit and the projector is chained to a bike.": [
+   93828,
+   109676
+  ],
+  "Lux climbs the screen with a pot of paint. CRASH gets top billing. Blitz stays for both showings. The film leader carries a frequency scratched in by hand.": [
+   203504,
+   97964
   ]
  },
  "dex": {
@@ -177,10 +199,10 @@ export const banks:Record<string,Record<string,[number,number]>>={
   ],
   "Vault’s open. Look at the dates on these reels.": [
    233528,
-   26156
+   25388
   ],
   "The last courier’s gone. Every reel goes home tonight.": [
-   259684,
+   258916,
    25964
   ]
  },
@@ -527,47 +549,47 @@ export const banks:Record<string,Record<string,[number,number]>>={
   ],
   "That fringe was a crime.": [
    840344,
-   15980
+   15212
   ],
   "All the kids from Unit 13 are watching.": [
-   856324,
-   23084
+   855556,
+   22700
   ],
   "Polly? The crowd’s counting us in.": [
-   879408,
+   878256,
    18092
   ],
   "Unit 13. All ages. No cover charge.": [
-   897500,
-   20972
+   896348,
+   20012
   ],
   "The Leopard Bruiser counters your swing. Wait for the gold to fade.": [
-   918472,
+   916360,
    32108
   ],
   "We built an all-ages room. Ratchet put a price on the door.": [
-   950580,
-   33068
+   948468,
+   32684
   ],
   "I took his gig money. These kids had to listen from the fence.": [
-   983648,
-   34988
+   981152,
+   34796
   ],
   "Then I’ll tear it up.": [
-   1018636,
-   16940
+   1015948,
+   14828
   ],
   "This one’s for the kids outside. Every cent buys them a kit.": [
-   1035576,
-   33452
+   1030776,
+   32684
   ],
   "That kit’s theirs.": [
-   1069028,
-   11564
+   1063460,
+   13676
   ],
   "Doors open. Nobody pays tonight!": [
-   1080592,
-   16748
+   1077136,
+   16364
   ]
  },
  "kit": {
@@ -671,19 +693,19 @@ export const banks:Record<string,Record<string,[number,number]>>={
   ],
   "Those cameras go straight to his studio. Smile, Blitz.": [
    538436,
-   25388
+   25580
   ],
   "I’m riding with Blitz.": [
-   563824,
+   564016,
    13868
   ],
   "Boys, the welcoming committee brought tyre irons.": [
-   577692,
+   577884,
    21164
   ],
   "My insurance specifically excludes you.": [
-   598856,
-   16940
+   599048,
+   16748
   ],
   "I AM PHYSICALLY INSIDE YOUR JACKET.": [
    615796,
@@ -695,26 +717,26 @@ export const banks:Record<string,Record<string,[number,number]>>={
   ],
   "THAT’S MESOTHELIOMA.": [
    648716,
-   9836
+   13868
   ],
   "Start with “I’m sorry.” Then shut up and listen.": [
-   658552,
+   662584,
    25388
   ],
   "I’ve read about it.": [
-   683940,
+   687972,
    13484
   ],
   "Cute reunion. Why’s Damien Voss sent us separate contracts?": [
-   697424,
-   26540
+   701456,
+   25388
   ],
   "Shotgun!": [
-   723964,
+   726844,
    9068
   ],
   "I stand by it.": [
-   733032,
+   735912,
    13676
   ]
  },
@@ -1014,6 +1036,28 @@ export const banks:Record<string,Record<string,[number,number]>>={
    15788
   ]
  },
+ "relay": {
+  "Your seven seconds of dead air start now.": [
+   0,
+   31340
+  ],
+  "Switching frequencies.": [
+   31340,
+   24044
+  ],
+  "You’re live, Finn. Take your time.": [
+   55384,
+   20012
+  ],
+  "Iris threads the spool, tunes to the numbers on the film and fits the clapper into a broken switch. Three roofs away, Relay starts jamming the signal. Finn has seven seconds to fill.": [
+   75396,
+   112748
+  ],
+  "Finn opens his mouth. Nothing. Then the kids at Unit 13 count him in through the return feed. The station goes live with seven glorious seconds of Finn laughing.": [
+   188144,
+   100076
+  ]
+ },
  "rook": {
   "Four knocks. Every bloody time the engine turns over.": [
    0,
@@ -1021,210 +1065,210 @@ export const banks:Record<string,Record<string,[number,number]>>={
   ],
   "Cal knocked like that when he got home. I’d knock back so he knew I was awake.": [
    28268,
-   49196
+   46700
   ],
   "Bit quick. Here, give me your hand. One, two…": [
-   77464,
-   28460
+   74968,
+   28076
   ],
   "Good. Wake me up if I fall asleep. I want to hear it.": [
-   105924,
-   39980
-  ],
-  "He’s tapping the rim with his ring.": [
-   145904,
+   103044,
    21932
   ],
+  "He’s tapping the rim with his ring.": [
+   124976,
+   21548
+  ],
   "I kept trying to remember the way he played. I’d forgotten how he laughed.": [
-   167836,
-   40364
+   146524,
+   41132
   ],
   "I thought that was just how you filed people.": [
-   208200,
+   187656,
    28844
   ],
   "Want me to drive?": [
-   237044,
+   216500,
    14444
   ],
   "Sable keeps glaring at me through Cal’s empty bar. I think it helps.": [
-   251488,
+   230944,
    40364
   ],
   "There’s a mug on my floor tom. Black tea. No sugar.": [
-   291852,
+   271308,
    34412
   ],
   "That’s a very elaborate way to mute my drums.": [
-   326264,
+   305720,
    28460
   ],
   "There’s Polly’s knock. Same tempo and everything.": [
-   354724,
-   23468
+   334180,
+   23276
   ],
   "Will you let me hear the harmony this time?": [
-   378192,
+   357456,
    28652
   ],
   "That’s what I heard on the ferry while you sat with me.": [
-   406844,
-   36716
+   386108,
+   36140
   ],
   "I brought the worst coffee in town.": [
-   443560,
+   422248,
    23276
   ],
   "Sable and I left a bar for Cal. We can do it without looking at each other now.": [
-   466836,
-   52268
+   445524,
+   51308
   ],
   "She remembered. I only told her once.": [
-   519104,
-   21932
+   496832,
+   23084
   ],
   "Two kicks, Polly! Make ’em count!": [
-   541036,
+   519916,
    18092
   ],
   "Sable! Leave me a beat!": [
-   559128,
-   16172
+   538008,
+   17324
   ],
   "This one’s for Cal!": [
-   575300,
-   13484
+   555332,
+   12524
   ],
   "I’ve got your back.": [
-   588784,
-   12140
+   567856,
+   14444
   ],
   "Cal’s first take. Before the funeral. Before the splice.": [
-   600924,
+   582300,
    26156
   ],
   "Keep the bit about tea for us.": [
-   627080,
+   608456,
    21164
   ],
   "Hear that space before the snare? That’s Cal letting me catch up.": [
-   648244,
+   629620,
    32300
   ],
   "Good. I know my brother’s part.": [
-   680544,
+   661920,
    18668
   ],
   "Roll it. Leave my brother’s name on it.": [
-   699212,
+   680588,
    23084
   ],
   "You got paid for that?": [
-   722296,
+   703672,
    15980
   ],
   "She kept your rhythm in the lock.": [
-   738276,
+   719652,
    21356
   ],
   "Family therapy in eleven-eight. Here we go.": [
-   759632,
+   741008,
    20780
   ],
   "Keep going. Try that note again.": [
-   780412,
+   761788,
    18860
   ],
   "You said the train stopped here.": [
-   799272,
+   780648,
    18284
   ],
   "Incredible. Even your public transport is dead.": [
-   817556,
+   798932,
    21164
   ],
   "And if the ice cracks?": [
-   838720,
+   820096,
    16556
   ],
   "See, this is why nobody asks you to write a love song.": [
-   855276,
+   836652,
    33260
   ],
   "Your guitar’s here. There’s a pawn ticket in the case.": [
-   888536,
+   869912,
    28076
   ],
   "I liked the flute.": [
-   916612,
+   897988,
    13868
   ],
   "Want me to count you in?": [
-   930480,
+   911856,
    19052
   ],
   "That one’s flat.": [
-   949532,
+   930908,
    10796
   ],
   "I can see a light!": [
-   960328,
+   941704,
    16364
   ],
   "That was almost graceful.": [
-   976692,
+   958068,
    13868
   ],
   "Look at you, dancing to black metal.": [
-   990560,
+   971936,
    20780
   ],
   "Hear that kick? My brother Cal used to knock like that.": [
-   1011340,
+   992716,
    29612
   ],
   "Six years. Vale’s selling tickets to his comeback.": [
-   1040952,
+   1022328,
    23276
   ],
   "Your name’s on the master. You sold Vale our demo.": [
-   1064228,
+   1045604,
    27500
   ],
   "You told me you hated that guitar.": [
-   1091728,
+   1073104,
    20972
   ],
   "I filled it with a blast. I couldn’t stand the quiet.": [
-   1112700,
+   1094076,
    30380
   ],
   "He used to knock four times on the wall between our beds.": [
-   1143080,
+   1124456,
    32684
   ],
   "One bar, corpse paint. Then I’m burying you in kicks.": [
-   1175764,
+   1157140,
    28844
   ],
   "Yeah.": [
-   1204608,
+   1185984,
    9644
   ],
   "You’re early on the last note.": [
-   1214252,
+   1195628,
    18476
   ],
   "There. Too fast for you?": [
-   1232728,
+   1214104,
    16364
   ],
   "Don’t get used to it.": [
-   1249092,
+   1230468,
    16556
   ],
   "That was beautiful.": [
-   1265648,
+   1247024,
    11180
   ]
  },
@@ -1315,137 +1359,181 @@ export const banks:Record<string,Record<string,[number,number]>>={
   ],
   "I can hear him asking if we want tea.": [
    575004,
-   25388
+   24620
   ],
   "No backing track.": [
-   600392,
-   10988
+   599624,
+   13292
   ],
   "I’ll take these back to Ylva.": [
-   611380,
-   18284
+   612916,
+   16556
   ],
   "It did. In 1987.": [
-   629664,
-   13484
+   629472,
+   14444
   ],
   "That guitar on the station poster. I carved those pines.": [
-   643148,
-   28460
+   643916,
+   28268
   ],
   "Ylva. My sister. She’s got the rest of the tapes.": [
-   671608,
-   27884
+   672184,
+   28652
   ],
   "We strung bells across the lake to find home in a whiteout.": [
-   699492,
-   33644
+   700836,
+   33068
   ],
   "Try to drown in D minor.": [
-   733136,
-   18476
+   733904,
+   18092
   ],
   "She kept every demo. Even the awful one with the flute.": [
-   751612,
-   30764
+   751996,
+   30188
   ],
   "We take that to our graves.": [
-   782376,
-   18284
+   782184,
+   18092
   ],
   "We can air our original take, or cut the feed and play it live.": [
-   800660,
-   36908
+   800276,
+   37100
   ],
   "You signed my name. Did you ever think to ask me?": [
-   837568,
-   29420
+   837376,
+   29612
   ],
   "I know. I let it ring.": [
    866988,
-   18476
+   18092
   ],
   "Just stay beside me.": [
-   885464,
-   12908
+   885080,
+   12716
   ],
   "They heard us before Voss got to us. Both of us.": [
-   898372,
-   30188
+   897796,
+   30380
   ],
   "It was always yours. Get up here.": [
-   928560,
-   21164
+   928176,
+   20012
   ],
   "First bell. Hear it carry?": [
-   949724,
-   15980
+   948188,
+   16364
   ],
   "So’s the lake.": [
-   965704,
-   10220
+   964552,
+   14252
   ],
   "Stay in my light.": [
-   975924,
-   12908
+   978804,
+   13484
   ],
   "Then quit glaring at me and kick the bloody gate in.": [
-   988832,
-   29420
+   992288,
+   30572
   ],
   "I sold him my guitar to pay for the funeral.": [
-   1018252,
-   27500
+   1022860,
+   27884
   ],
   "I lied. Find the reel with the blue leader.": [
-   1045752,
-   25388
+   1050744,
+   25004
   ],
   "And I buried it under a tremolo. We’re both idiots.": [
-   1071140,
-   26732
+   1075748,
+   27500
   ],
   "I thought you said death metal didn’t need atmosphere.": [
-   1097872,
-   24812
+   1103248,
+   25196
   ],
   "So am I.": [
-   1122684,
-   9836
+   1128444,
+   17708
   ],
   "You’re slow.": [
-   1132520,
-   8876
+   1146152,
+   13868
   ],
   "I had time to tune.": [
-   1141396,
-   14828
+   1160020,
+   15596
   ],
   "You left me space.": [
-   1156224,
-   13100
+   1175616,
+   13868
   ],
   "Tell anyone and I’ll deny it.": [
-   1169324,
-   18284
+   1189484,
+   18092
   ],
   "Let them hear us before we knew what a contract was.": [
-   1187608,
-   29228
+   1207576,
+   30380
   ],
   "Kill the tape. I want her to hear what I play now.": [
-   1216836,
-   33068
+   1237956,
+   31148
   ],
   "I leave for six years and they put a cover charge on the woods.": [
-   1249904,
-   36524
+   1269104,
+   36908
+  ]
+ },
+ "suds": {
+  "You owe me six years of quarters.": [
+   0,
+   31532
+  ],
+  "Mind the spin cycle!": [
+   31532,
+   22892
+  ],
+  "Your half. I kept it till you could afford a clutch.": [
+   54424,
+   42476
+  ],
+  "Jax found a laundry token sewn into Polly’s only tour shirt. Behind dryer six, Big Suds still runs the midnight gigs that paid for their first van. Tonight she wants her cut.": [
+   96900,
+   111404
+  ],
+  "Suds splits the coin box. “Your half. I kept it till you could afford a clutch.” The van starts on the first try. Inside the box is a spool marked AIR.": [
+   208304,
+   108716
   ]
  },
  "vale": {
   "Monolith owns every sound Cal made in this room.": [
    0,
    27500
+  ]
+ },
+ "vesper": {
+  "One more knock and the roof comes down.": [
+   0,
+   31724
+  ],
+  "Listen. It tolls twice.": [
+   31724,
+   23468
+  ],
+  "That was his handwriting. I never looked inside.": [
+   55192,
+   41900
+  ],
+  "The lake has drained into the nave. Rook hears Cal tapping on the door. Sable hears a loose bell clapper. Sister Vesper has spent six winters keeping that bell quiet.": [
+   97092,
+   120812
+  ],
+  "Sable was right about the clapper. Rook was right about Cal. Inside the bronze is his handwriting. “For the kids outside. Give them a station.”": [
+   217904,
+   103148
   ]
  },
  "vice": {
@@ -1457,46 +1545,46 @@ export const banks:Record<string,Record<string,[number,number]>>={
  "vix": {
   "There’s a man at the stage door measuring our hair.": [
    0,
-   31916
+   32684
   ],
   "Somebody get a photo before we wash this off.": [
-   31916,
-   29228
+   32684,
+   30956
   ],
   "You too? How much?": [
-   61144,
+   63640,
    15596
   ],
   "Oi. House lights up. Let her see who’s singing back.": [
-   76740,
+   79236,
    30764
   ],
   "Hey, don’t peel that tape off the floor.": [
-   107504,
+   110000,
    25772
   ],
   "Third night in a row. It’s choreography now.": [
-   133276,
+   135772,
    26540
   ],
   "You’ve got eyeliner halfway down your neck.": [
-   159816,
+   162312,
    22316
   ],
   "Finn, take the heels off. You’re denting the van.": [
-   182132,
+   184628,
    28652
   ],
   "I’ll hold the lane. You hit him twice!": [
-   210784,
+   213280,
    23084
   ],
   "I’ll take the left!": [
-   233868,
+   236364,
    10604
   ],
   "Rip it, Polly!": [
-   244472,
+   246968,
    10796
   ]
  },
@@ -1507,30 +1595,30 @@ export const banks:Record<string,Record<string,[number,number]>>={
   ],
   "First rule of this business. Whoever owns the mic owns the room.": [
    26924,
-   31148
+   30764
   ],
   "I gave you a stage.": [
-   58072,
+   57688,
    14828
   ],
   "Kill the feed.": [
-   72900,
+   72516,
    10028
   ],
   "You can’t play here again.": [
-   82928,
+   82544,
    13676
   ],
   "Security. Take her off my stage.": [
-   96604,
+   96220,
    18860
   ],
   "Cut the guitars!": [
-   115464,
+   115080,
    10220
   ],
   "You wanted a live audience, Polly? Come to the capital.": [
-   125684,
+   125300,
    27500
   ]
  },

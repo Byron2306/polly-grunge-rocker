@@ -10,7 +10,7 @@ import {existsSync} from 'node:fs';
 
 test('all district enemies are assigned to one loadable pack',()=>{
   const keys=new Set<string>();
-  for(const venue of ['street','club','glam','tour','rust','ossuary','frost','spire','capital'] as Venue[]){
+  for(const venue of ['hidden','street','club','glam','tour','rust','ossuary','frost','spire','capital'] as Venue[]){
     const files=venueFiles(venue);
     assert.ok(files.length<=9);
     for(const {key,path} of files){
