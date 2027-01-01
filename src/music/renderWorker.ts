@@ -13,6 +13,6 @@ self.onmessage=({data}:MessageEvent<RenderJob>)=>{
     return a?.length>=length?a.subarray(0,length).fill(0):new Float32Array(length);
   });
   const out={duration:length/32000,numberOfChannels:channels,getChannelData:(i:number)=>pcm[i]};
-  for(const [id,events,offset] of entries)renderTrack(out,samples,events,id,song,offset);
+  for(const [id,events,offset] of entries)renderTrack(out,samples,events,id,song,length===80000?0:offset,offset);
   self.postMessage(pcm,{transfer:pcm.map(a=>a.buffer)});
 };

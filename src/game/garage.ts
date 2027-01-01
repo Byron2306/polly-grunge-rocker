@@ -50,6 +50,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
   #bay aside{border-top-color:#ff426e}
   #bay article:before{content:'';position:absolute;bottom:0;left:26%;width:26%;height:8%;border:.24cqw solid #ffd070;border-radius:50%;box-shadow:0 0 2cqw #ff3469,inset 0 0 2cqw #ff3469;background:#1909109c}
   #bay strong{font:italic 1000 2.4cqw sans-serif;text-shadow:.15cqw .15cqw #ad1b49}
+  #bay strong.trained:after{content:'';display:inline-block;margin-left:.65em;width:.62em;height:.3em;border:solid #80ffdd;border-width:0 0 .14em .14em;transform:translateY(-.23em) rotate(-45deg)}
   #bay p,#bay #cue{line-height:1.24}
   #bay #cue{color:#99ffdf}
   #bay footer button{padding:.4cqw;line-height:1.28}
@@ -87,7 +88,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
     el('nav').innerHTML='<h3>BAND / '+s.roster.length+'</h3>';
     for(const x of s.roster as Musician[]){
       const b=document.createElement('button');
-      b.innerHTML='<span>'+(trained(x)?'✓ ':'')+(on(x)?'●':'○')+'</span>'+x.toUpperCase();
+      b.innerHTML='<span>'+(trained(x)?'+ ':'')+(on(x)?'●':'○')+'</span>'+x.toUpperCase();
       b.setAttribute('aria-pressed',String(x===id));b.dataset.player=x;
       b.onclick=()=>{stop();id=x;draw();};el('nav').append(b);
     }
@@ -110,7 +111,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
     });
     highlight();cancelAnimationFrame(frameId);demo();
     el('aside h3').textContent=id.toUpperCase()+' / '+role.toUpperCase()+(on(id)?' • LIVE':' • BENCH');
-    el('strong').textContent=title+(trained(id)?' ✓':'');
+    el('strong').textContent=title;el('strong').classList.toggle('trained',trained(id));
     el('p').textContent=effect;
     el('#notes').innerHTML=[...pattern].map(k=>'<b>'+k+'</b>').join('');
     el('#cue').textContent=note||'Count 4 beats. Press J or K when pink, or tap the pads.';

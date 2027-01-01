@@ -1,5 +1,6 @@
 declare const Phaser: {
   AUTO:number;
+  CANVAS:number;
   Scale:{ FIT:number; CENTER_BOTH:number; };
   Game:new(config:GameConfig)=>unknown;
 };

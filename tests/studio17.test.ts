@@ -58,3 +58,12 @@ test('full hybrid bounces include the recorded bed even when only guest parts ha
   const tracks=studioTracks(['rook','sable','breaks','rivals','bass']);
   assert.deepEqual([...tracks].sort(),['bass','breaks','drums','guitars','lead','rivals','rook','sable']);
 });
+
+test('isolated combat clips preserve the full bank variation seed and stereo samples',()=>{
+  const source=stub(363680);source.getChannelData(0).fill(.25);
+  const bank=splitBank(source), packed=stub(160000,2),single=stub(80000,2);
+  const notes:Parameters<typeof renderTrack>[2]=[[0,3,'k',98],[77000,3,'s',119]];
+  renderTrack(packed,bank,notes,'breaks1','glam',80000);
+  renderTrack(single,bank,notes,'breaks1','glam',0,80000);
+  for(let i=0;i<2;i++)assert.deepEqual(single.getChannelData(i),packed.getChannelData(i).subarray(80000));
+});

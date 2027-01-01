@@ -43,12 +43,12 @@ function string(out:Float32Array,pos:number,y:Float32Array,level:number,rate:num
   }
 }
 const ratio=(note:number)=>2**(note/12);
-export function renderTrack(buffer:Pick<AudioBuffer,"duration"|"numberOfChannels"|"getChannelData">,bank:Samples,notes:Note[],id:string,song:Song,base=0){
+export function renderTrack(buffer:Pick<AudioBuffer,"duration"|"numberOfChannels"|"getChannelData">,bank:Samples,notes:Note[],id:string,song:Song,base=0,seedOffset=base){
   const left=buffer.getChannelData(0),right=buffer.numberOfChannels>1?buffer.getChannelData(1):left;
   const short=buffer.duration<79;
   const root=song==='glam'||song==='chainsaw'?0:-2;
   const scale=song==='chainsaw'&&!short?.38:1;
-  let seed=113+id.length*31+base,feet=0,sticks=0,pick=0;
+  let seed=113+id.length*31+seedOffset,feet=0,sticks=0,pick=0;
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const end=base+(short?80000:80*hz);
   const a=left.subarray(base,end),b=right.subarray(base,end);
@@ -198,11 +198,14 @@ export type Work={song:Song;bank:Samples;channels:number;length:number;entries:[
 export type RenderJob=Omit<Work,'bank'>&{bank?:Samples;scratch:Float32Array<ArrayBuffer>[]};
 function run(worker:Worker,data:RenderJob,signal:AbortSignal){
   return new Promise<Float32Array<ArrayBuffer>[]>((resolve,reject)=>{
-    const abort=()=>reject(Error('Cancelled'));
+    const abort=()=>{worker.terminate();reject(Error('Cancelled'));};
+    if(signal.aborted){abort();return;}
     signal.addEventListener('abort',abort,{once:true});
     worker.onmessage=e=>{signal.removeEventListener('abort',abort);resolve(e.data);};
     worker.onerror=e=>{signal.removeEventListener('abort',abort);e.preventDefault();reject(Error('Audio worker unavailable'));};
-    worker.postMessage(data,data.scratch.map(a=>a.buffer));
+    worker.onmessageerror=()=>{signal.removeEventListener('abort',abort);reject(Error('Invalid audio worker reply'));};
+    try{worker.postMessage(data,data.scratch.map(a=>a.buffer));}
+    catch(error){signal.removeEventListener('abort',abort);reject(error);}
   });
 }
 export function studioTracks(keys:Iterable<string>){
@@ -218,10 +221,13 @@ export async function studioParts(decoder:BaseAudioContext,song:Song,signal:Abor
   ]);
   const buffers=new Map<string,AudioBuffer>();
   const jobs=new Map<string,Work>();
+  // A fight only uses a few solo slots. Render each requested slot in its
+  // own 2.5s buffer, retaining the original bank offset as the variation seed.
+  // Studio and offline export still use the complete contiguous banks.
   for(const [id,events] of Object.entries(chart)){
     const match=/^(breaks|rivals)(\d+)$/.exec(id);
-    const name=match?match[1]:id;
-    const length=(match?name==='breaks'?19:14:32)*80000;
+    const name=match&&!needed?match[1]:id;
+    const length=(match?needed?1:name==='breaks'?19:14:32)*80000;
     const channels=['bass','rook','drums','blitz'].includes(name)?1:2;
     if(!jobs.has(name))jobs.set(name,{bank,song,length,channels,entries:[]});
     jobs.get(name)!.entries.push([id,events,match?Number(match[2])*80000:0]);
@@ -243,6 +249,7 @@ export async function studioParts(decoder:BaseAudioContext,song:Song,signal:Abor
           const response=await fetchPart('sonoris/tour/'+song+'/'+name+'.ogg');
           const stem=await decoder.decodeAudioData(await response.arrayBuffer());
           if(Math.abs(stem.duration-80)>.035)throw Error('Unaligned '+name);
+          if(signal.aborted)throw Error('Superseded');
           buffers.set(name,stem);
           continue;
         }
@@ -250,23 +257,24 @@ export async function studioParts(decoder:BaseAudioContext,song:Song,signal:Abor
         if(!fallback){
           try{
             const first=!worker;
-            worker??=new Worker('dist/music/renderWorker.js?r27',{type:'module'});
+            worker??=new Worker('dist/music/renderWorker.js?r28',{type:'module'});
             pcm=await run(worker,{...job,bank:first?bank:undefined,scratch},signal);
             scratch=pcm;
           }catch{if(signal.aborted)throw Error('Superseded');worker?.terminate();worker=undefined;fallback=true;}
         }
+        if(signal.aborted)throw Error('Superseded');
         const buf=decoder.createBuffer(job.channels,job.length,hz);
         if(pcm)pcm.forEach((a,i)=>buf.copyToChannel(a,i));
         else{
           for(const [id,events,offset] of job.entries){
             await new Promise(r=>setTimeout(r,0));
             if(signal.aborted)throw Error('Superseded');
-            renderTrack(buf,bank,events,id,song,offset);
+            renderTrack(buf,bank,events,id,song,job.length===80000?0:offset,offset);
           }
         }
         buffers.set(name,buf);
       }
-    }finally{worker?.terminate();}
+    }finally{worker?.terminate();scratch=[];}
   }
   // Full Studio sessions also need the parts absent from hybrid charts.
   await prepare(needed??studioTracks(jobs.keys()));

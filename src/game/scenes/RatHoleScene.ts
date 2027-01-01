@@ -42,7 +42,9 @@ import {rideArt,banner as rustBanner} from '../../render/rust.js';
 import {PassageArt} from '../../render/passage.js';
 import {startPassage} from '../../sim/passage.js';
 import {glamStep,venues,stars,lines} from '../../sim/glam.js';
-interface SceneRuntime { press?:{at:number;ms:number;heavy:boolean}; loader:VenueLoader; panorama?:any; bikes?:any[]; health:any; frostChoice?:boolean; chain:any; meter:any; passageArt:PassageArt; bandText:any; venue:any; show:ReturnType<typeof installShow>; taps:Set<string>; status:any; guide:any; fx:ImpactLayer; rehearsal:ReturnType<typeof installRehearsal>; world:ReturnType<typeof createWorld>; encounter:ReturnType<typeof createRatHoleEncounter>; clock:FixedStepClock; currentKeys:Set<string>; previousKeys:Set<string>; touchController:TouchController; disposeTouch:()=>void; graphics:any; text:any; hpText:any; moveText:any; presenter:ActorPresenter; debugMode:DebugGeometryMode; layers:any[]; }
+import {watchGraphics} from '../../platform/graphicsRecovery.js';
+import {HudLabel} from '../../render/textStyle.js';
+interface SceneRuntime { lost?:boolean; hudLabels?:HudLabel[]; press?:{at:number;ms:number;heavy:boolean}; loader:VenueLoader; panorama?:any; bikes?:any[]; health:any; frostChoice?:boolean; chain:any; meter:any; passageArt:PassageArt; bandText:any; venue:any; show:ReturnType<typeof installShow>; taps:Set<string>; status:any; guide:any; fx:ImpactLayer; rehearsal:ReturnType<typeof installRehearsal>; world:ReturnType<typeof createWorld>; encounter:ReturnType<typeof createRatHoleEncounter>; clock:FixedStepClock; currentKeys:Set<string>; previousKeys:Set<string>; touchController:TouchController; disposeTouch:()=>void; graphics:any; text:any; hpText:any; moveText:any; presenter:ActorPresenter; debugMode:DebugGeometryMode; layers:any[]; }
 function runtime(scene:any):SceneRuntime { return scene.__pollyRuntime as SceneRuntime; }
 function isMoveStage(stage:string):boolean { return stage==='MOVE1'||stage==='MOVE2'; }
 function render(scene:any):void {const r=runtime(scene),g=r.graphics,w=r.world,c=w.club,offset=c.inside?0:cameraOffsetX(w.polly.position.x);g.clear();r.passageArt.draw(w.passage);r.venue.setVisible(c.inside);const depth=w.punk?.rust?.ride?9700:-400;if(r.venue.depth!==depth)r.venue.setDepth(depth);
@@ -75,7 +77,7 @@ if(c.inside&&!rust?.ride){
   const pan=reduced()?0:Math.max(-1,Math.min(1,(w.polly.position.x-480)/420));
   r.venue.setDisplaySize(984,stage.height).setPosition(-12-12*pan,540-stage.height);
 }
-for(let i=0;i<r.layers.length;i++){const def=RAT_HOLE_LAYERS[i];r.layers[i].setVisible(!c.inside);r.layers[i].setPosition?.(ratHoleLayerScreenX(def,offset),0);}const music=r.rehearsal.performance(w.elapsedMs);const actors=[w.polly,...w.enemies].sort((a,b)=>a.position.y-b.position.y);r.presenter.removeMissing(actors.map(a=>a.id));const fallbackIds=new Set<string>();for(const actor of actors)if(r.presenter.syncActor(actor,offset,music,c.finished,stage.wet&&!rust?.ride,stage.hue).fallback)fallbackIds.add(actor.id);for(const b of blockDescriptors(w).filter(b=>fallbackIds.has(b.id)).sort((a,b)=>a.depth-b.depth)){const sx=b.x-offset,sy=b.y;g.fillStyle(0x000000,.35);g.fillEllipse(sx-20,sy-8,40,12);g.fillStyle(b.color,1);g.fillRect(sx-b.width/2,sy-b.height,b.width,b.height);g.fillStyle(0x111111,1);g.fillRect(sx-24,sy-b.height-12,48,6);g.fillStyle(0x7bd36d,1);g.fillRect(sx-24,sy-b.height-12,48*(Math.max(0,b.hp)/b.maxHp),6);}r.fx.draw(w,offset,music);if(r.debugMode==='GEOMETRY')for(const d of debugGeometryDescriptors(w)){const color=d.kind==='BODY'?0x55ccff:d.kind==='HURT'?0x66ff88:0xffee55;g.lineStyle(d.kind==='ATTACK'?3:2,color,.95);g.strokeRect(d.x-offset,d.y,d.width,d.height);}g.fillStyle(0x100a19,.93);g.fillRect(12,12,288,62);
+for(let i=0;i<r.layers.length;i++){const def=RAT_HOLE_LAYERS[i];const sx=ratHoleLayerScreenX(def,offset);r.layers[i].setVisible(!c.inside&&sx<960&&sx+def.width>0);r.layers[i].setPosition?.(sx,0);}const music=r.rehearsal.performance(w.elapsedMs);const actors=[w.polly,...w.enemies].sort((a,b)=>a.position.y-b.position.y);r.presenter.removeMissing(actors.map(a=>a.id));const fallbackIds=new Set<string>();for(const actor of actors)if(r.presenter.syncActor(actor,offset,music,c.finished,stage.wet&&!rust?.ride,stage.hue).fallback)fallbackIds.add(actor.id);for(const b of blockDescriptors(w).filter(b=>fallbackIds.has(b.id)).sort((a,b)=>a.depth-b.depth)){const sx=b.x-offset,sy=b.y;g.fillStyle(0x000000,.35);g.fillEllipse(sx-20,sy-8,40,12);g.fillStyle(b.color,1);g.fillRect(sx-b.width/2,sy-b.height,b.width,b.height);g.fillStyle(0x111111,1);g.fillRect(sx-24,sy-b.height-12,48,6);g.fillStyle(0x7bd36d,1);g.fillRect(sx-24,sy-b.height-12,48*(Math.max(0,b.hp)/b.maxHp),6);}r.fx.draw(w,offset,music);if(r.debugMode==='GEOMETRY')for(const d of debugGeometryDescriptors(w)){const color=d.kind==='BODY'?0x55ccff:d.kind==='HURT'?0x66ff88:0xffee55;g.lineStyle(d.kind==='ATTACK'?3:2,color,.95);g.strokeRect(d.x-offset,d.y,d.width,d.height);}g.fillStyle(0x100a19,.93);g.fillRect(12,12,288,62);
 r.guide.setVisible(!w.passage);
 const f=w.polly.performance;
 const hud=!(w.punk?.prog&&w.punk.room===1)&&!((w.punk?.death||w.punk?.winter)&&w.punk.room===2)&&!!f&&!w.gig&&!w.passage&&!c.finished&&w.polly.hp>0;
@@ -433,8 +435,16 @@ const chain=this.add.text(321,17,'',{fontFamily:'monospace',fontSize:'14px',font
 const meter=this.add.text(321,45,'',{fontFamily:'monospace',fontSize:'12px',fontStyle:'bold',color:'#8bffe0'}).setDepth(10000);
 const health=this.add.text(286,38,'',{fontFamily:'monospace',fontSize:'12px',fontStyle:'bold',color:'#ff96b4'}).setOrigin(1,0).setDepth(10000);
 this.__pollyRuntime={loader,health,chain,meter,passageArt:new PassageArt(this),bandText,venue:this.add.image(0,0,"club").setOrigin(0,0).setDepth(-400).setVisible(false),show,taps,status,guide,rehearsal,fx:new ImpactLayer(this),world,encounter,clock:new FixedStepClock(),currentKeys,previousKeys:new Set<string>(),touchController,disposeTouch,presenter,debugMode:'AESTHETIC',layers:[],graphics:this.add.graphics().setDepth(9900),text:this.add.text(26,19,'',{fontFamily:'monospace',fontSize:'15px',fontStyle:'bold',color:'#ffdb89'}).setScrollFactor(0).setDepth(10000),hpText:this.add.text(26,54,'',{fontFamily:'monospace',fontSize:'11px',color:'#e5d7dc'}).setScrollFactor(0).setDepth(10000),moveText:this.add.text(720,88,'',{fontFamily:'monospace',fontSize:'34px',fontStyle:'bold',color:'#ffe276',stroke:'#111111',strokeThickness:5}).setScrollFactor(0).setDepth(10000)} as SceneRuntime;const keys=new AbortController();
+const state=runtime(this);
+state.hudLabels=(['text','hpText','bandText','health','chain','meter','status','moveText','guide'] as const)
+  .map(key=>state[key]=new HudLabel(state[key]));
 const reset=()=>{currentKeys.clear();taps.clear();runtime(this).previousKeys.clear();touchController.resetMove();touchController.setSprint(false);touchController.consumeIntent();};
+watchGraphics(this.game.canvas,keys.signal,on=>{
+  state.lost=on;reset();state.clock.remainderMs=0;
+  if(on&&show.running())rehearsal.loading(true);
+});
 window.addEventListener('keydown',(ev:KeyboardEvent)=>{
+  if(state.lost)return;
   if(!show.running()||ev.ctrlKey||ev.altKey||ev.metaKey)return;
   if(ev.code.startsWith('Arrow') && !(ev.target instanceof HTMLInputElement || ev.target instanceof HTMLSelectElement))ev.preventDefault();
   if(ev.code==='Space'&&!(ev.target instanceof HTMLInputElement||ev.target instanceof HTMLSelectElement))ev.preventDefault();
@@ -451,7 +461,7 @@ this.input.on('pointerdown',()=>{if(!show.running()||world.gig)return;if((world.
 this.scene.setVisible(false);
 },update(this:any,_time:number,delta:number){
   const r=runtime(this);
-  if(r.show.screening())return;
+  if(r.lost||r.show.screening())return;
   const running=r.show.running();
   const id=running?venueFor(r.world):undefined;
   const ready=r.loader.ready(id);
@@ -465,6 +475,7 @@ this.scene.setVisible(false);
   r.rehearsal.frame(r.world.jax.enabled,r.world.club.bass,r.world);r.clock.advance(delta,dt=>combatStep(this,dt));
   if(r.show.running()&&venueFor(r.world)===id){
     render(this);
+    for(const label of r.hudLabels??[])label.flush();
     r.show.soundFrame(r.moveText.visible?r.moveText.text:'');
   }
 }};

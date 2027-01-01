@@ -198,6 +198,10 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
   slider.oninput=()=>seek(Number(slider.value));
   get('#transport').onclick=()=>{intended=!intended;live.unlock();sync();};
   let nextPaint=0;
+  function paint(selector:string,value:string){
+    const node=get(selector);
+    if(node.textContent!==value)node.textContent=value;
+  }
   function draw(){
     if(el.hidden)return;
     if(state==='live')live.tick();
@@ -206,16 +210,16 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
     nextPaint=performance.now()+40;
     room.frame();updateRecorder();
     const t=state==='live'?live.time:state==='stereo'?fallback.currentTime:0,left=live.left;
-    get('#spot').textContent=live.spotlight;
+    paint('#spot',live.spotlight);
     const levels=meters.map((_,i)=>live.peak(i));
     meters.forEach((m,i)=>m.style.transform='scaleX('+levels[i]+')');
     const pulse=state==='live'?live.performance():{beat:t*setlist[song].bpm/60,hits:{},featured:[]};
     stage.draw(pulse,state==='live'?live.current:pair,levels,solo,state!=='loading');
     slider.value=String(t);
-    get('time').textContent=Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0');
-    get('output').textContent=state==='loading'?'Loading live parts…':state==='stereo'?'Original stereo mix • live parts unavailable':
-      nameOf(live.current)+(left>0?'  →  '+nameOf(pair)+' in '+left.toFixed(1)+'s':'  •  BAR '+(song==='noise'?noiseMeter(t):song==='seven'?measure(t*1000):(1+Math.floor(t/barTime(song)))+' / '+bars(song)));
-    get('#transport').textContent=intended?'PAUSE':'PLAY';
+    paint('time',Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0'));
+    paint('output',state==='loading'?'Loading live parts…':state==='stereo'?'Original stereo mix • live parts unavailable':
+      nameOf(live.current)+(left>0?'  →  '+nameOf(pair)+' in '+left.toFixed(1)+'s':'  •  BAR '+(song==='noise'?noiseMeter(t):song==='seven'?measure(t*1000):(1+Math.floor(t/barTime(song)))+' / '+bars(song))));
+    paint('#transport',intended?'PAUSE':'PLAY');
   }
   function close(){if(el.hidden)return;tapes.close();recorder.stop();room.end();live.useLessons(true);isolate(-1);serial++;el.hidden=true;cancelAnimationFrame(frame);live.release();fallback.pause();fallback.removeAttribute("src");fallback.load();returnToBay?.();returnToBay=undefined;}
   get('#leaveLive').onclick=close;
@@ -224,7 +228,9 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
   async function load(id:Song,at=0){
     recorder.stop();room.song(id);
     const key=++serial;
-    live.pause();fallback.pause();isolate(-1);song=id;state='loading';slider.disabled=true;
+    live.pause();fallback.pause();
+    if(fallback.hasAttribute('src')){fallback.removeAttribute('src');fallback.load();}
+    isolate(-1);song=id;state='loading';slider.disabled=true;
     get('output').textContent='Loading live parts…';
     get('h3').textContent=setlist[id].bpm+' BPM  /  '+(id==='noise'?68:id==='seven'?72:bars(id))+' BARS';
     get('#extreme').textContent=id==='seven'?'ROOK + IRIS':'ROOK + SABLE';

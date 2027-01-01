@@ -97,13 +97,15 @@ export class StageAudio{
   }
   private fetch(path:string){
     let result=this.files.get(path);
+    if(result){this.files.delete(path);this.files.set(path,result);}
     if(!result){
       // Indexed cue offsets must match the deployed bank, including after an upgrade.
       const url=asset('assets/speech/'+path);
       result=fetch(url.endsWith('.bin')?url+'?r24b':url,{signal:this.abort.signal}).then(r=>{
         if(!r.ok)throw Error('Audio unavailable');
         return r.arrayBuffer();
-      }).catch(e=>{this.files.delete(path);throw e;});
+      }).catch(e=>{if(this.files.get(path)===result)this.files.delete(path);throw e;});
+      if(this.files.size>=6)this.files.delete(this.files.keys().next().value!);
       this.files.set(path,result);
     }
     return result;

@@ -44,7 +44,24 @@ export function combatParts(song:Song,pair:Pair,skills:Learning){
   return ids;
 }
 
+export function fightTracks(song:Song,pair:Pair,skills:Learning){
+  const keys=combatParts(song,pair,skills);
+  keys.delete('breaks');keys.delete('rivals');
+  for(const action of ['kit','guitar','lead','bass','duet'] as const)
+    for(const c of signature(pair,action))keys.add(c.bank+c.slot);
+  // The Capital calls in every musician, including those off stage.
+  if(song==='noise')for(const p of pairs)for(const action of ['kit','guitar'] as const){
+    const c=signature(p,action)[0];keys.add(c.bank+c.slot);
+  }
+  return keys;
+}
+
 export class Live {
+  private attachClip(src:AudioBufferSourceNode,clip:{bank:string;slot:number}){
+    const single=this.buffers.get(clip.bank+clip.slot);
+    src.buffer=single??this.buffers.get(clip.bank)!;
+    return single?0:clip.slot*span;
+  }
   jam?:Setup;
   onPhrase?:(name:string,bar:number)=>void;
   room=true;
@@ -137,21 +154,43 @@ export class Live {
   private swap=0;
   private compact=false;
   // A late response must never attach to another song or take over a new mix.
-  private extend(ids:Iterable<string>){
+  private extend(ids:Iterable<string>,swap?:number){
     const prepare=this.prepare,ticket=this.ticket;
     const task=this.extending.then(async()=>{
-      if(ticket!==this.ticket||!prepare)return false;
+      if(ticket!==this.ticket||!prepare||(swap!==undefined&&swap!==this.swap))return false;
       await prepare(ids);
       return ticket===this.ticket;
     });
     this.extending=task.then(()=>{},()=>{});
     return task;
   }
+  private trimAt=Infinity;
+  private trimSwap=0;
+  private trimLineup(){
+    this.trimAt=Infinity;
+    if(this.trimSwap!==this.swap||this.pending||!this.compact||!this.prepare)return;
+    const keep=fightTracks(this.song,this.current,this.skills);
+    this.buses=this.buses.filter(({id,src,gain})=>{
+      if(this.amount(id,this.current))return true;
+      src.stop();src.disconnect();gain.disconnect();
+      this.accents.get(id)?.disconnect();this.accents.delete(id);
+      this.layers=this.layers.filter(layer=>{
+        if(layer.id!==id)return true;
+        layer.source.stop();layer.source.disconnect();layer.gain.disconnect();
+        return false;
+      });
+      return false;
+    });
+    for(const id of this.buffers.keys()){
+      // Keep Capital guest stems for subsequent full-band calls.
+      if(!keep.has(id)&&(this.song!=='noise'||/^(breaks|rivals)/.test(id)))this.buffers.delete(id);
+    }
+  }
   async changePair(pair:Pair){
     const swap=++this.swap;
-    const needed=combatParts(this.song,pair,this.skills);
+    const needed=this.compact&&this.prepare?fightTracks(this.song,pair,this.skills):combatParts(this.song,pair,this.skills);
     if([...needed].some(id=>!this.buffers.has(id))){
-      if(!await this.extend(needed)||swap!==this.swap)return false;
+      if(!await this.extend(needed,swap)||swap!==this.swap)return false;
     }
     if(this.running){
       const at=this.ctx!.currentTime+.04;
@@ -161,13 +200,26 @@ export class Live {
       }
     }
     this.queue(pair);
+    // Wait for both the scheduled downbeat and its crossfade. Superseded
+    // changes must not evict a part that the next lineup is still loading.
+    if(this.compact&&this.prepare){
+      this.trimAt=(this.pending?.at??this.ctx!.currentTime)+.1;
+      this.trimSwap=swap;
+    }
     return true;
   }
   release(){
     this.score={};this.ticket++;this.swap++;this.controller?.abort();this.prepare=undefined;
-    this.pause();this.rooms.clear();this.buffers.clear();this.studio=false;
+    this.pause();this.rooms.clear();this.buffers.clear();this.studio=false;this.extending=Promise.resolve();
   }
   private controller?:AbortController;
+  private remember(list:AudioBufferSourceNode[],src:AudioBufferSourceNode){
+    list.push(src);
+    src.addEventListener('ended',()=>{
+      const at=list.indexOf(src);
+      if(at>=0)list.splice(at,1);
+    },{once:true});
+  }
   private breaks:AudioBufferSourceNode[]=[];
   private score:Score={};
   private calls:(Feature&{name:string})[]=[];
@@ -207,7 +259,7 @@ export class Live {
     }
     src.buffer=buffer;src.connect(this.strips[3].meter);
     src.onended=()=>src.disconnect();src.start(at);
-    this.bells.push(src);
+    this.remember(this.bells,src);
   }
   private bells:AudioBufferSourceNode[]=[];
   // Cut into the current arrangement at the next eighth without moving the song clock.
@@ -239,12 +291,12 @@ export class Live {
       const pair=drum?{kit:id,guitar:'vix'}:{kit:'jax',guitar:id};
       const clip=signature(pair,drum?'kit':'guitar')[0];
       const src=ctx.createBufferSource(),gain=ctx.createGain();
-      src.buffer=this.buffers.get(clip.bank)!;
+      const offset=this.attachClip(src,clip);
       gain.gain.value=.79;gain.gain.setTargetAtTime(0,at+duration-.075,.015);
       src.connect(gain);gain.connect(this.strips[clip.strip].meter);
-      src.start(at,clip.slot*span,duration);
+      src.start(at,offset,duration);
       src.onended=()=>{gain.disconnect();src.disconnect();};
-      this.bells.push(src);this.report(id.toUpperCase()+' • ON AIR',at);
+      this.remember(this.bells,src);this.report(id.toUpperCase()+' • ON AIR',at);
       return;
     }
     this.clearBreaks();
@@ -257,7 +309,7 @@ export class Live {
       src.connect(gain);gain.connect(this.strips[channel(id)].meter);
       src.start(at,wrap(at-this.origin),duration);
       src.onended=()=>{gain.disconnect();src.disconnect();};
-      this.bells.push(src);
+      this.remember(this.bells,src);
     }
   }
   // Play Cal's four knocks from bar 40, then let the selected pair answer.
@@ -279,7 +331,7 @@ export class Live {
     src.connect(this.strips[0].meter);
     src.start(at,39*bar,bar);
     src.onended=()=>src.disconnect();
-    this.breaks.push(src);
+    this.remember(this.breaks,src);
   }
   cue(c:Cue,when?:number,log=true){
     if(!this.running)return;
@@ -308,7 +360,7 @@ export class Live {
       });
       for(const clip of clips){
         const src=ctx.createBufferSource(),gain=ctx.createGain();
-        src.buffer=this.buffers.get(clip.bank)!;
+        const offset=this.attachClip(src,clip);
         gain.gain.value=(this.song==='chainsaw'?.35:1)*(clip.strip===1||clip.strip===3?.82:.95);
         src.connect(gain);gain.connect(this.strips[clip.strip].meter);
         src.onended=()=>{src.disconnect();gain.disconnect();};
@@ -316,8 +368,8 @@ export class Live {
           gain.gain.setValueAtTime(gain.gain.value,at+length-.015);
           gain.gain.linearRampToValueAtTime(0,at+length);
         }
-        src.start(at,clip.slot*span,length);
-        this.breaks.push(src);
+        src.start(at,offset,length);
+        this.remember(this.breaks,src);
       }
     });
   }
@@ -347,13 +399,13 @@ export class Live {
         if(start>now+.01){
           const src=ctx.createBufferSource();
           const clip=signature(p,'kit')[0],gain=ctx.createGain();
-          src.buffer=this.buffers.get(clip.bank)!;
+          const offset=this.attachClip(src,clip);
           gain.gain.setValueAtTime(this.song==='chainsaw'?.3:.82,start);
           gain.gain.linearRampToValueAtTime(0,when);
           src.connect(gain);gain.connect(this.strips[0].meter);
           this.calls.push({at:start,end:when,name:p.kit.toUpperCase(),voices:[{id:p.kit,key:clip.bank+clip.slot}]});
-          src.start(start,clip.slot*span,when-start);
-          src.onended=()=>src.disconnect();this.breaks.push(src);
+          src.start(start,offset,when-start);
+          src.onended=()=>src.disconnect();this.remember(this.breaks,src);
         }
       }
       return;
@@ -390,6 +442,7 @@ export class Live {
     if(!this.running)return;
     this.refresh();
     const now=this.ctx!.currentTime;
+    if(now>=this.trimAt)this.trimLineup();
     if(!world&&this.jam?.jam&&this.auto){this.improvise(this.jam,now);return;}
     if(this.auto&&world)this.react(world);
     if(world&&(world.club.finished||world.polly.hp<=0||world.passage))return;
@@ -442,8 +495,8 @@ export class Live {
   async ready(song:Song='glam',pair?:Pair){
     if(!this.ctx||this.ctx.state==='closed')throw Error('No Web Audio');
     this.compact=!!pair;
-    const needed=pair?combatParts(song,pair,this.skills):undefined;
-    if(this.song===song&&(needed?[...needed].every(id=>this.buffers.has(id)):this.buffers.size===parts.length+2))return;
+    const needed=pair?fightTracks(song,pair,this.skills):undefined;
+    if(this.song===song&&(needed?[...needed].every(id=>this.buffers.has(id)):this.buffers.has('breaks')&&this.buffers.has('rivals')&&parts.every(id=>this.buffers.has(id))))return;
     this.release();
     const ticket=this.ticket;
     const controller=this.controller=new AbortController();
@@ -506,7 +559,7 @@ export class Live {
     const start=ctx.currentTime+.03;
     this.position=wrap(offset);this.origin=start-this.position;this.current=pair;
     this.nextAuto=this.origin+5+10*Math.ceil((this.position-4.98)/10);
-    const active=this.compact&&this.prepare?combatParts(this.song,pair,this.skills):undefined;
+    const active=this.compact&&this.prepare;
     for(const id of parts){
       if(!this.buffers.has(id)||active&&!this.amount(id,pair))continue;
       this.connectPart(id,pair,start,this.position);

@@ -27,7 +27,8 @@ export function reflection(s:any,y:number,wet:boolean,light:number){
     mirrors.set(s,m);
     s.once('destroy',()=>{if(m.scene)m.destroy();});
   }
-  m.setVisible(true).setTexture(s.texture.key,s.frame.name).setTint(light)
+  if(m.texture.key!==s.texture.key||m.frame.name!==s.frame.name)m.setTexture(s.texture.key,s.frame.name);
+  m.setVisible(true).setTint(light)
     .setPosition(s.x,y+(y-s.y)*.32).setScale(s.scaleX,-s.scaleY*.32)
     .setFlipX(s.flipX).setAngle(-s.angle*.32).setAlpha(.23*s.alpha);
 }

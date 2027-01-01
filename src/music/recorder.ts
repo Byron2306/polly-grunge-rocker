@@ -57,7 +57,9 @@ export class Recorder {
   private append(samples:Int16Array){
     const count=Math.min(samples.length/2,Math.min(180*this.rate,8640000)-this.frames);
     if(count>0){
-      this.chunks.push(samples.slice(0,count*2).buffer);
+      // Worklet messages already own their transferred blocks.
+      this.chunks.push(samples.buffer instanceof ArrayBuffer&&samples.byteOffset===0&&samples.buffer.byteLength===count*4?
+        samples.buffer:samples.slice(0,count*2).buffer);
       this.frames+=count;
     }
     if(this.frames>=Math.min(180*this.rate,8640000))this.stop();

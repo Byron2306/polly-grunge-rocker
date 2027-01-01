@@ -1,3 +1,4 @@
+import {tintLabel} from './textStyle.js';
 import {plant,reflection} from './contact.js';
 import {LivingWorld,layout} from './livingWorld.js';
 import {stroke,type Pulse} from './living.js';
@@ -195,7 +196,7 @@ export class ImpactLayer {
     const blitz=!bass&&w.lineup.drums.id==='blitz';
     const rook=!bass&&w.lineup.drums.id==='rook';
     const age=w.elapsedMs-s.start, color=bass?0xffbd37:blitz?0xbfff28:rook?0xff533e:0x44ffde;
-    if(!bass)label.setColor(blitz?'#bcff38':rook?'#ff9672':'#70ffe8');
+    if(!bass)tintLabel(label,blitz?'#bcff38':rook?'#ff9672':'#70ffe8');
     const x=s.x-offset,y=s.y,tx=s.tx-offset,ty=s.ty;
     if(age<CONTACT){
       const sprite=bass?this.bassist:this.jax;
@@ -352,7 +353,8 @@ export class ImpactLayer {
       sprite.setFlipX(i===1);
       animateMember(w,i?'finn':id,sprite,music,reaction,offset);
       const move=id==='lux'?'STAR':id==='iris'?(s.weakUntil>t?'K NOW':'7 + 7 + 2'):id==='sable'?'TREMOLO':'RIFF';
-      name.setBackgroundColor('#100d19').setText(i?(hot?'CALL!  K NOW':'FINN / VOX'):guest?guest.toUpperCase():id.toUpperCase()+' / '+move);
+      if(name.style.backgroundColor!=='#100d19')name.setBackgroundColor('#100d19');
+      name.setText(i?(hot?'CALL!  K NOW':'FINN / VOX'):guest?guest.toUpperCase():id.toUpperCase()+' / '+move);
       base.fillStyle(i?0xffb963:0xcb6bff,hot?.28:.09);
       base.fillTriangle(sprite.x,128,sprite.x-67,sprite.y,sprite.x+67,sprite.y);
     });
@@ -559,7 +561,7 @@ export class ImpactLayer {
         const text=this.numbers[count++];
         const label=b.ko?(b.boss?'HEADLINER KO':'KO'):b.hit==='counter'?'RIPOSTE':b.hit==='breakdown'?'SMASH':'';
         const value=Number(b.damage.toFixed(2));
-        text.setText(label+(label?' ':'')+'−'+value).setColor(!b.row?'#ff8e8e':b.ko||slam?'#ffdc6b':'#93ffed')
+        tintLabel(text.setText(label+(label?' ':'')+'−'+value),!b.row?'#ff8e8e':b.ko||slam?'#ffdc6b':'#93ffed')
           .setPosition(Math.max(65,Math.min(895,x+b.dir*(28+p*21))),y-19-43*p)
           .setScale(1+Math.max(0,.28-p)).setAlpha(Math.min(1,4*(1-p))).setVisible(true);
       }

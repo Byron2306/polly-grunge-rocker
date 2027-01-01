@@ -171,8 +171,7 @@ export function installRehearsal(ctx?:AudioContext){
       report(err.name==='NotAllowedError'?'Tap ▶ to allow audio':'Audio failed · try MP3');
     });
   }
-  let urls:string[]=[];
-  function release(){urls.forEach(url=>URL.revokeObjectURL(url));urls=[];}
+  function release(){audio.onloadedmetadata=null;audio.replaceChildren();audio.load();}
   function performanceMix(song:Song,pair:Pair=requested){
     select.value=song;requested=pair;options(song==='backline'?'jax':'host');
     picker.disabled=true;void load(0,!stereo&&!slow);
@@ -212,19 +211,15 @@ export function installRehearsal(ctx?:AudioContext){
       const source=document.createElement('source');
       source.type=ext==='ogg'?'audio/ogg; codecs="vorbis"':'audio/mpeg';
       if(!audio.canPlayType(source.type)) continue;
-      try{
-        const res=await fetch(asset('assets/music/'+file+'.'+ext),{signal});
-        if(!res.ok)continue;
-        const blob=await res.blob();
-        if(rev!==revision||disposed)return;
-        source.src=URL.createObjectURL(blob);
-        urls.push(source.src);
-        sources.push(source);
-      }catch{if(signal.aborted)return;continue;}
+      // Let the browser stream its preferred codec and try the alternate
+      // only on failure. Standalone builds already supply blob URLs.
+      source.src=asset('assets/music/'+file+'.'+ext);
+      sources.push(source);
     }
     if(rev!==revision||disposed)return;
     button.disabled=false;
     if(!sources.length){
+      live.release();cleanExit();
       wanted=false;
       report('Missing audio · retry');
       return;
@@ -250,7 +245,7 @@ export function installRehearsal(ctx?:AudioContext){
         if(rev!==revision||disposed)return;
         if(!live.unlocked&&wanted&&!blocked())throw Error('Web Audio blocked');
         const position=audio.currentTime;
-        audio.pause();audio.onloadedmetadata=null;audio.replaceChildren();audio.load();release();
+        audio.pause();release();
         usingParts=true;live.volume(audio.volume);live.seek(position);
         picker.replaceChildren();
         for(const pair of pairs)picker.add(new Option(nameOf(pair),pair.kit+'-'+pair.guitar));
@@ -263,7 +258,7 @@ export function installRehearsal(ctx?:AudioContext){
         sync();
       }catch{
         if(rev!==revision||disposed)return;
-        live.pause();usingParts=false;tag.textContent='STEREO';
+        live.release();cleanExit();usingParts=false;tag.textContent='STEREO';
         picker.replaceChildren(new Option('Original mix','host'),new Option('Retry live','live'));picker.disabled=false;
         sync();
       }
@@ -274,7 +269,7 @@ export function installRehearsal(ctx?:AudioContext){
   function toggle(){
     if(blocked()||button.disabled)return;
     if(!prepared){wanted=true;live.unlock();performanceMix('rent');return;}
-    if(!usingParts&&(!urls.length||audio.networkState===3||audio.error)){wanted=true;load();}
+    if(!usingParts&&(!audio.childElementCount||audio.networkState===3||audio.error)){wanted=true;load();}
     else {wanted=!wanted;sync();}
     button.blur();
   }
@@ -345,7 +340,7 @@ export function installRehearsal(ctx?:AudioContext){
       else {
         loader?.abort();live.release();fusion.clear();
         prepared=false;waiting=false;map=undefined;wanted=false;
-        audio.pause();audio.onloadedmetadata=null;audio.replaceChildren();audio.load();release();select.value='rent';
+        audio.pause();release();select.value='rent';
       }
     },
     lineup(d:string,g:string){
@@ -410,7 +405,8 @@ export function installRehearsal(ctx?:AudioContext){
       if(!usingParts&&!button.disabled&&audio.error){wanted=false;report('Audio failed · try MP3');}
       const label=wanted?'II M':'▶ M';
       if(button.textContent!==label)button.textContent=label;
-      if(usingParts){
+      const compact=panel.classList.contains('compact');
+      if(usingParts&&!compact){
         trade.disabled=!live.running;
         const left=live.left;
         const name=left>0?'→ '+left.toFixed(1)+'s':live.spotlight||chemistry(live.current).name.toUpperCase();
@@ -418,8 +414,7 @@ export function installRehearsal(ctx?:AudioContext){
       }
       const duration=usingParts?80:Number.isFinite(audio.duration)?audio.duration:80;
       const stamp=clock(songTime())+' / '+clock(duration);
-      if(time.textContent!==stamp)time.textContent=stamp;
-      seek.value=String(songTime());
+      if(!compact){if(time.textContent!==stamp)time.textContent=stamp;seek.value=String(songTime());}
       const mode=usingParts?(live.studio?'LIVE':'STEMS'):slow?'80%':tag.textContent==='LOADING'?'LOADING':'STEREO';
       const title=fold.querySelector('small')!,caption='SONORIS · '+mode;
       if(title.textContent!==caption)title.textContent=caption;
@@ -431,7 +426,7 @@ export function installRehearsal(ctx?:AudioContext){
       panel.classList.toggle('playing',wanted&&!blocked()&&!button.disabled);
       strip.style.setProperty('--played',String(Math.min(1,songTime()/(duration||80))));
 
-      if(quiet())return;
+      if(compact||quiet())return;
       if(!map){report('Audio only');return;}
       const p=positionAt(map,songTime()*1000%map.durationMs);
       const cue=performance.now()<expires?feedback:p.sectionId;
@@ -446,7 +441,7 @@ export function installRehearsal(ctx?:AudioContext){
       document.removeEventListener('visibilitychange',visibility);
       window.removeEventListener('resize',visibility);window.removeEventListener('pageshow',visibility);
       loader?.abort();
-      audio.pause();audio.replaceChildren();audio.load();release();panel.remove();
+      audio.pause();release();panel.remove();
     }
   };
 }
