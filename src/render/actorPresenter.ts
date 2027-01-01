@@ -1,3 +1,4 @@
+import {plant,perspective,reflection,reduced} from './contact.js';
 import type {Pulse} from './living.js';
 import {pose} from './motion.js';
 import type { Actor } from '../sim/types.js';
@@ -50,7 +51,7 @@ export class ActorPresenter {
 
   constructor(private readonly scene:any){}
 
-  syncActor(actor:Actor,cameraOffsetX:number,music?:Pulse,win=false):ActorPresentation {
+  syncActor(actor:Actor,cameraOffsetX:number,music?:Pulse,win=false,wet=false,hue=0xffffff):ActorPresentation {
     const visual=visualStateForActor(actor);
     const anim=framesForVisualState(visual.key);
     const desired=anim.frames.length
@@ -61,7 +62,7 @@ export class ActorPresenter {
 
     if(!desired || !available){
       const old=this.sprites.get(actor.id);
-      old?.setVisible?.(false);
+      old?.setVisible?.(false);if(old)reflection(old,0,false,0);
       return presentation;
     }
 
@@ -99,11 +100,21 @@ export class ActorPresenter {
     const key=usePose?action.sheet:useRival?'rivals':desired.assetKey;
     if(sprite.texture?.key!==key) sprite.setTexture?.(key);
     sprite.setFrame?.(usePose?action.frame:useRival?frame:desired.frameIndex);
-    sprite.setScale?.(actor.boss?1:usePose?.82:1);
-    if(usePose)sprite.setPosition(presentation.x+action.x,presentation.y+action.y-fly*13);
+    const scale=(actor.boss?1:usePose?.82:1)*perspective(presentation.y);
+    // Weight shifts compress the stance. Only authored leaps and impacts leave the lane.
+    const lift=usePose?action.y:0;
+    const air=actor.state==='KNOCKBACK'||actor.state==='ATTACK'&&(
+      !!actor.foe||atk?.special==='breakdown'||atk?.definition.id==='L3');
+    const idle=!reduced()&&!atk&&actor.hp>0&&actor.state==='IDLE';
+    const breath=idle?Math.sin(now/(actor.hp<actor.maxHp*.32?135:302)+presentation.x*.014)*.012:0;
+    const weight=air?0:Math.max(-.055,Math.min(.055,-lift/155));
+    sprite.setScale?.(scale*(1-breath*.35),scale*(1+weight+breath));
+    if(usePose)sprite.x=presentation.x+action.x;
+    plant(sprite,presentation.y+(air?Math.min(0,lift):0)-fly*13);
     if(actor.kind!=='POLLY'&&actor.state==='KO')sprite.setVisible(false);
     if((actor.state==='HURT'||actor.state==='KNOCKBACK')&&age<62)sprite.setTint?.(0xff877e);
     else sprite.clearTint?.();
+    reflection(sprite,presentation.y,wet,hue);
     return presentation;
   }
 

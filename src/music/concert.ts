@@ -1,3 +1,4 @@
+import {correction} from '../render/contact.js';
 import {asset} from '../platform/asset.js';
 import {positionFrame,stroke,drawing,cheerFrame,type Pulse} from '../render/living.js';
 import type {Pair} from './live.js';
@@ -11,8 +12,10 @@ export function concert(host:HTMLElement){
   #console.watch #concert{display:block}
   #console.watch main>article:not(#calls),#console.watch #chem,#console.watch main>p{display:none}
   #concert:before{content:"";position:absolute;inset:0;background:linear-gradient(#0b082488,#180d2c44 72%,#130820ea)}
+  #concert:after{content:"";position:absolute;inset:auto 0 0;height:3.5cqw;background:#150e1d;border-top:.15cqw solid #a74b80;z-index:-1}
+  #concert div:after{content:"";position:absolute;bottom:2.9cqw;left:14%;width:72%;height:1.1cqw;background:#06030ed9;border-radius:50%;z-index:-1}
   #concert div{position:absolute;width:20%;height:100%;bottom:0;text-align:center}
-  #concert i{position:absolute;bottom:3.5cqw;left:-10%;width:120%;aspect-ratio:1.2;background-size:800% 2000%;image-rendering:pixelated;filter:drop-shadow(0 .5cqw .2cqw #100616)}
+  #concert i{position:absolute;transform-origin:bottom center;bottom:3.5cqw;left:-10%;width:120%;aspect-ratio:1.2;background-size:800% 2000%;image-rendering:pixelated;filter:drop-shadow(0 .5cqw .2cqw #100616)}
   #concert div:before{content:"";position:absolute;inset:0 -10% 3cqw;background:linear-gradient(#fff5ae09,#ffc07448);
     clip-path:polygon(36% 0,64% 0,100% 100%,0 100%);opacity:var(--power)}
   #concert div[data-solo=true]:before{background:linear-gradient(#93ffea11,#4affd4ab)}
@@ -64,7 +67,8 @@ export function concert(host:HTMLElement){
         sprite.dataset.frame=String(frame);
         sprite.style.opacity=silent?'.44':'1';
         const bounce=Math.abs(Math.sin(Math.PI*p.beat));
-        sprite.style.bottom=3.5+(reduced.matches?0:bounce*(solo?.72:.17))+'cqw';
+        sprite.style.bottom=3.5-correction('living',frame,1,1,0,false)*.125+'cqw';
+        sprite.style.transform=reduced.matches?'':`scaleY(${1-bounce*(solo?.038:.014)})`;
         if(strip===0){
           const kit=box.querySelector('img')!;
           kit.style.opacity=silent?'.45':'1';

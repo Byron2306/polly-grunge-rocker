@@ -1,3 +1,4 @@
+import {plant,perspective,reduced} from './contact.js';
 import type {WorldState} from '../sim/world.js';
 import {WINDUP,CONTACT} from '../sim/band.js';
 import {windup} from '../sim/enemies.js';
@@ -68,14 +69,19 @@ export function animateMember(w:WorldState,id:string,sprite:any,music:Pulse,reac
     }
   }
   const floor=steps!==undefined||id==='dex'||id===w.lineup.drums.id;
-  sprite.setTexture(score.sheet,score.frame).setScale(floor ? .73 : .78);
+  const calm=reduced(),base=sprite.y;
+  const scale=floor?.73*perspective(base):.78;
+  const accent=solo?.028:.013;
+  const recoil=calm?0:Math.cos(beat*Math.PI*2+cast.indexOf(id)*.42)*accent;
+  const stride=steps===undefined?0:Math.abs(Math.sin(steps*Math.PI/20))*.026;
+  sprite.setTexture(score.sheet,score.frame).setScale(scale*(1-recoil*.45),scale*(1+recoil-stride-score.y*.001));
   if(score.active){
     const answer=w.polly.performance?.parts.find(part=>part.id===id);
     if(answer)sprite.setFlipX(answer.x<sprite.x+offset);
   }
   const dir=sprite.flipX?-1:1;
-  sprite.setAngle(dir*score.angle);
-  sprite.x+=Math.round(dir*score.x);sprite.y+=Math.round(score.y);
+  sprite.setAngle(dir*(calm?0:score.angle+recoil*58));
+  sprite.x+=Math.round(dir*score.x);plant(sprite,base+(id==='lux'&&score.active&&!calm?score.y:0));
 }
 export function answerFX(w:WorldState,g:any,offset:number,stage:any[],drums:any,bass:any){
   const f=w.polly.performance;

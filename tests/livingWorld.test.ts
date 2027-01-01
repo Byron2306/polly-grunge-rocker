@@ -18,6 +18,8 @@ test('every static tour set has a deck with support down to the floor',()=>{
     const l=layout(w);
     assert.ok(l.deck<l.floor&&l.deck<360&&l.wing>150&&960-2*l.wing>150);
     assert.ok(l.air);
+    assert.ok(l.floor<=350&&l.floor-l.deck>=22);
+    assert.ok(Math.abs((540-l.height)+l.horizon*l.height/540-l.floor)<.01);
   }
   verify();enterClub(w);verify();
   for(let i=0;i<3;i++){beginGlam(w,save,i);verify()}

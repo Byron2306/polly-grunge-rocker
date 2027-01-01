@@ -1,3 +1,4 @@
+import {plant} from './contact.js';
 import {yards,story,ending,type Rust} from '../sim/rust.js';
 import type {WorldState} from '../sim/world.js';
 
@@ -44,12 +45,13 @@ export function rideArt(scene:any,h:any,r?:Rust){
   }
   let count=0;
   function bike(frame:number,x:number,y:number,size:number,z=0){
-    const b=sprites[count]??=scene.add.image(0,0,'riders').setOrigin(.5,.94);
+    const b=sprites[count]??=scene.add.image(0,0,'riders').setOrigin(.5,1);
     count++;
     g.fillStyle(0x090714,.7);g.fillEllipse(x,y,size*.94,14);
-    b.setFrame(frame).setVisible(true).setDisplaySize(size,size*.86)
-      .setPosition(x,y-z+2*Math.sin(x+t*.034)).setDepth(9910+y/10)
+    b.setFrame(frame).setVisible(true).setDisplaySize(size,size*(.86+.006*Math.sin(x+t*.034)))
+      .setPosition(x,y-z).setDepth(9910+y/10)
       .setAngle(z?-12:0).clearTint();
+    plant(b,y-z);
     return b;
   }
   bike(1,115+Math.sin(t*.003)*26,331,116);

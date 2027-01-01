@@ -1,3 +1,4 @@
+import {plant,reflection} from './contact.js';
 import {LivingWorld,layout} from './livingWorld.js';
 import {stroke,type Pulse} from './living.js';
 import {Ringside} from './ringside.js';
@@ -152,6 +153,7 @@ export function visibleBurst(now:number,born:number){
   return age>=0&&age<390;
 }
 export class ImpactLayer {
+  private quiet=matchMedia('(prefers-reduced-motion: reduce)');
   private cast?:WorldState['polly'];
   private lastTime=-1;
   private recoil=-Infinity;
@@ -241,7 +243,7 @@ export class ImpactLayer {
     this.jax=scene.add.sprite(0,0,'band',0).setOrigin(.5,1).setScale(.73).setDepth(60);
     this.stageBand=[326,634].map((x,i)=>({
       sprite:scene.add.sprite(x,277,'band',8+i*4).setOrigin(.5,1).setScale(.78).setFlipX(i===1).setDepth(18).setVisible(false),
-      name:scene.add.text(x,282,i?'FINN / VOX':'VIX / RIFF',{fontFamily:'monospace',fontSize:'12px',fontStyle:'bold',color:i?'#ffcd75':'#e7a6ff',stroke:'#1c0914',strokeThickness:4}).setOrigin(.5,0).setDepth(19).setVisible(false)
+      name:scene.add.text(x,282,i?'FINN / VOX':'VIX / RIFF',{fontFamily:'monospace',fontSize:'12px',fontStyle:'bold',color:i?'#ffcd75':'#e7a6ff',stroke:'#1c0914',strokeThickness:4}).setOrigin(.5,0).setDepth(350).setVisible(false)
     }));
     this.band=[310,735,1190,1530,1880,1990,2250,2350].map((x,i)=>{
       const sprite=scene.add.sprite(x,300,'band',0).setOrigin(.5,1).setScale(.59).setDepth(15).setTint(0xbda6bc);
@@ -313,12 +315,13 @@ export class ImpactLayer {
     this.ringside.draw(w,offset,base,g);
     for(const {sprite,x,index} of this.band){
       sprite.setVisible(!w.club.inside&&index!==0&&(x<1800?w.polly.position.x<1650:w.polly.position.x>=1650));
-      const feet=352+index%2*4;
+      const feet=360+index%2*4;
       sprite.setPosition(x-offset,feet);
       if(sprite.visible){
         base.fillStyle(0x080513,.7);base.fillEllipse(x-offset,feet,64,10);
       }
       sprite.setTexture('living',stroke(['jax','dex','vix','finn'][index],music));
+      plant(sprite,feet);
     }
     const s=w.club.stage,t=w.elapsedMs;
     this.stageBand.forEach(({sprite,name},i)=>{
@@ -435,6 +438,8 @@ export class ImpactLayer {
     this.drawAttack(w,offset,true);
     if(j.enabled)animateMember(w,w.lineup.drums.id,this.jax,music,reaction,offset,w.club.drummer.walking?w.club.drummer.steps:undefined);
     if(w.club.bass)animateMember(w,'dex',this.bassist,music,reaction,offset,w.club.bassist.walking?w.club.bassist.steps:undefined);
+    reflection(this.jax,w.club.drummer.y,stage.wet,stage.hue);
+    reflection(this.bassist,w.club.bassist.y,stage.wet,stage.hue);
     answerFX(w,g,offset,this.stageBand,this.jax,this.bassist);
     for(const [id,c] of this.corpses){
       const p=(w.elapsedMs-c.born)/850;
@@ -442,6 +447,8 @@ export class ImpactLayer {
       const fall=Math.min(1,p*2.7),dir=c.sprite.flipX?1:-1;
       if(c.sprite.texture?.key?.startsWith("foe-"))c.sprite.setFrame(fall<.19?12:fall<.92?13:7);
       c.sprite.setX(c.x-offset+dir*(1-(1-fall)**2)*43).setY(c.sprite.depth-28*Math.sin(fall*Math.PI)).setAngle(dir*(1-fall)*28).setAlpha(Math.min(1,2-2*p));
+      plant(c.sprite,c.sprite.depth-28*Math.sin(fall*Math.PI));
+      base.fillStyle(0x080414,.57*(1-p));base.fillEllipse(c.sprite.x,c.sprite.depth,104,14);
     }
     for(const item of w.pickups){
       if(item.broken)continue;
@@ -464,7 +471,24 @@ export class ImpactLayer {
     for(const a of [w.polly,...w.enemies]){
       if(a.state==='KO')continue;
       const x=a.position.x-offset,y=a.position.y,d=a.facing;
-      base.fillStyle(0x070512,.54);base.fillEllipse(x,y-3,65,12);
+      const down=a.state==='DOWN';
+      const span=down?108:a.boss?95:76;
+      const cast=(x-480)*.067;
+      base.fillStyle(0x070512,.28);base.fillEllipse(x+cast,y+4,span+Math.abs(cast),16);
+      base.fillStyle(0x070512,.72);base.fillEllipse(x,y,span,9);
+      const speed=Math.hypot(a.velocity.x,a.velocity.y);
+      if(speed>26&&!this.quiet.matches){
+        const phase=(t/310+x*.001)%1,trail=x-a.velocity.x*.09;
+        if(stage.wet){
+          base.lineStyle(1,0xa5eafa,.66*(1-phase));
+          base.strokeEllipse(trail,y+2,16+phase*54,4+phase*9);
+        }
+        for(let j=0;j<5;j++){
+          const u=(phase+j*.23)%1;
+          base.fillStyle(stage.wet?0x93dffa:stage.hue,.68*(1-u));
+          base.fillRect(trail+(j-2)*6-a.velocity.x*.08*u,y-36*u*(1-u),3,2);
+        }
+      }
       if(a.kind!=='POLLY'&&!a.boss&&a.hp<a.maxHp){
         g.fillStyle(0x140c1d,.88);g.fillRect(x-24,y-134,48,6);
         g.fillStyle(ink[a.kind],1);g.fillRect(x-23,y-133,46*a.hp/a.maxHp,4);

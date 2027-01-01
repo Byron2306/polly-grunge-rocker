@@ -1,3 +1,4 @@
+import {correction} from '../render/contact.js';
 import {asset} from '../platform/asset.js';
 import type {Actor} from '../sim/types.js';
 import type {WorldState} from '../sim/world.js';
@@ -162,7 +163,7 @@ export function cinema(deck:ReturnType<typeof installRehearsal>,audio:StageAudio
         const frame=end?cheerFrame(id,motion):stroke(id,reduced.matches?{beat:Math.floor(beat/2),hits:{},featured:[]}:pulse);
         g.fillStyle='#06030c';g.beginPath();g.ellipse(x,y,52,7,0,0,Math.PI*2);g.fill();
         if(ready(1)){
-          g.save();g.translate(x,y);if(x>500)g.scale(-1,1);
+          g.save();g.translate(x,y+correction('living',frame,size,size,0,false));if(x>500)g.scale(-1,1);
           g.drawImage(images[1],frame%8*192,Math.floor(frame/8)*160,192,160,-96*size,-160*size,192*size,160*size);g.restore();
         }
       }
