@@ -38,13 +38,13 @@ function hurt(w:WorldState,amount:number){
   const p=w.polly;
   if(p.invulnerableMs>0||p.hp<=0){if(w.enemies[0])evade(w,w.enemies[0]);return;}
   resetChain(p);
-  p.hp=Math.max(0,p.hp-amount);p.invulnerableMs=520;p.hitstunMs=180;
+  p.hp=Math.max(0,p.hp-amount);p.invulnerableMs=p.guided?820:520;p.hitstunMs=180;
   p.state=p.hp?'HURT':'KO';p.attack=null;
 }
 export function counter(w:WorldState){
   const a=w.glam!;
   a.guard=false;a.flash=w.elapsedMs+480;
-  hurt(w,1.6);
+  hurt(w,w.polly.guided?.85:1.6);
 }
 export function glamStep(w:WorldState,dt:number){
   const a=w.glam!,c=w.club,p=w.polly;
@@ -73,7 +73,7 @@ export function glamStep(w:WorldState,dt:number){
   }
   if(e.hp<=0||(e.openUntil??0)>w.elapsedMs){a.locked=a.guard=false;return;}
   const enraged=e.boss&&e.hp<=19;
-  a.guard=a.room===1&&phase>=940&&phase<1770&&a.flash<=w.elapsedMs;
+  a.guard=a.room===1&&phase>=(p.guided?1190:940)&&phase<1770&&a.flash<=w.elapsedMs;
   const dx=p.position.x-e.position.x,dy=p.position.y-e.position.y;
   if(!e.foe)e.facing=dx<0?-1:1;
   if(a.locked&&phase<1875){
@@ -81,7 +81,7 @@ export function glamStep(w:WorldState,dt:number){
     if(phase<330){
       a.hits++;a.left=w.elapsedMs+220;
       if(p.performance?.dodge&&Math.abs(p.performance.avoidY-a.lane)<(enraged?36:26))evade(w,e);
-      if(Math.abs(p.position.y-a.lane)<(enraged?36:26))hurt(w,[1.25,1.45,enraged?2.25:1.8][a.room]);
+      if(Math.abs(p.position.y-a.lane)<(enraged?36:26))hurt(w,[1.25,p.guided?1.1:1.45,enraged?2.25:1.8][a.room]);
       if(!e.foe)e.position.y=a.lane;
     }
   }

@@ -38,8 +38,11 @@ export function stageStep(w:WorldState){
     p.invulnerableMs=Math.max(p.invulnerableMs,750);
   }
   const interrupt=(e:Actor,damage:number)=>{
-    w.tokens.release(e.id);e.tokenOwned=false;
     e.hp=Math.max(0,Math.round((e.hp-damage)*100)/100);
+    // Passive strums and shouts still do damage. Only a deliberate hit,
+    // stagger or feed response should stop Voss once he starts his move.
+    if(p.guided&&e.foe?.id==='voss'&&e.hp&&(e.state==='THREATEN'||e.state==='ATTACK'))return;
+    w.tokens.release(e.id);e.tokenOwned=false;
     if(!e.hp)e.state='KO';
     else if(!e.boss||e.state!=='RECOVER'){
       e.state='HURT';e.archetypeTimerMs=0;

@@ -53,8 +53,10 @@ export function phraseBuffer(ctx:BaseAudioContext,song:Song,at:number,source:Aud
     if(part===0){
       const snare=mode==='blast'?i%2===1:i%6===3;
       if(bank){
-        playHit(out,pos,bank[snare?13+(i>>1)%2:10+i%3],.47+.046*level);
-        if(!snare)playHit(out,pos,bank[5],.28);
+        const velocity=i%8===0?1:i%4===0?.93:i%2?.77:.86;
+        const rate=1+.012*Math.sin(i*4.13);
+        playHit(out,pos,bank[snare?13+(i>>1)%2:10+i%3],(.47+.046*level)*velocity,rate);
+        if(!snare)playHit(out,pos,bank[5],.16*velocity,rate);
         continue;
       }
       for(let j=0;j<Math.min(4000,n-pos);j++){

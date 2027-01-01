@@ -1,11 +1,12 @@
 import {plant} from './contact.js';
-import {yards,story,ending,type Rust} from '../sim/rust.js';
+import {jumpCue,yards,story,ending,type Rust} from '../sim/rust.js';
 import type {WorldState} from '../sim/world.js';
 
 export function banner(w:WorldState){
   const a=w.punk!,r=a.rust!,lines=story[a.room];
   if(!w.polly.hp)return 'WIPED OUT   /   TAP OR R TO RETRY   •   B MAP';
   if(w.club.finished)return ending[Math.floor((w.elapsedMs-a.clock)/3500)%3]+'   •   ENTER / MAP';
+  if(r.ride&&w.polly.guided&&jumpCue(r))return document.body.classList.contains('touch-capable')?'DODGE   •   JUMP NOW':'SPACE   •   JUMP NOW';
   if(r.ride)return lines[Math.floor(r.time/3300)]??'J HIT BIKERS   •   DODGE BARRIERS   •   GREEN = REPAIR';
   if(w.club.delay)return lines[lines.length-Math.ceil(w.club.delay/2550)];
   if(a.lane)return a.room===4?'CHAIN SWEEP   /   STEP OFF RED OR HIT AXEL WITH K':'PIT SURGE   /   SIDESTEP OR LAND K';

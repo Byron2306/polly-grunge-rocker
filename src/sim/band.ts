@@ -54,7 +54,8 @@ export function bandStep(w:WorldState){
       gun.hits++;
       s.ko=victim.hp===0;
       if(s.ko)gun.kills++;
-      if(!s.ko&&(falling(victim)||braced(victim)))continue;
+      if(!s.ko&&(falling(victim)||braced(victim)||
+        w.polly.guided&&victim.foe?.id==='voss'&&['THREATEN','ATTACK'].includes(victim.state)))continue;
       w.tokens.release(victim.id);victim.tokenOwned=false;
       if(rook&&!s.ko&&victim.boss&&victim.state==='RECOVER')continue;
       if(victim.state==='ATTACK'||victim.state==='THREATEN'){gun.interrupts++;s.interrupted=true;}

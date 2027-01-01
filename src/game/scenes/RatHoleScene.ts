@@ -259,7 +259,7 @@ if(c.inside){
       p.hp<=0?'KO   •   TAP / R TO RETRY THIS ROOM   •   B EXIT':
       c.delay?lines[a.room]:!foe?.hp?'CLEAR THE CREW':blast?'DOWNBEAT!':
       a.flash>w.elapsedMs?'COUNTERED!':real?'DODGE  '+(a.lane<422?'↓':'↑')+'   LEAVE THE STRIPE':
-      a.guard?'GOLD GUARD  •  STOP ATTACKING':a.phase>=1250?'PINK IS A FAKE  •  WAIT FOR CYAN':'OPEN  •  STRIKE!';
+      p.guided&&a.room===1&&a.phase>=900&&a.phase<1190&&w.enemies[0]?.hp?'GUARD COMING   •   HOLD FIRE':a.guard?'GOLD GUARD  •  STOP ATTACKING':a.phase>=1250?'PINK IS A FAKE  •  WAIT FOR CYAN':'OPEN  •  STRIKE!';
     g.fillStyle(0x13091e,.91);g.fillRoundedRect(87,145,786,38,6);
     tintLabel(sizeLabel(r.moveText.setOrigin(.5,0).setPosition(480,153),c.delay?16:19),c.delay||c.finished?'#fff2be':real?'#8bfffa':'#ffda85').setText(hint).setVisible(true);
     return;
@@ -346,6 +346,8 @@ r.world.songMs=r.rehearsal.clockMs();
 r.world.playRate=r.world.songMs===undefined?1:r.rehearsal.rate();
 if(isMoveStage(r.encounter.stage)&&intent.moveX>0)intent.sprint=true;const before=r.world.club.stage.duelUntil;
 const last=r.world.polly.performance?.started??0;
+const player=r.world.polly;
+player.guided=r.show.pace()!=='classic'&&!r.world.gig;
 const ride=r.world.punk?.rust;
 if(ride?.ride&&!r.world.passage){
   r.world.elapsedMs+=dt;
@@ -356,8 +358,6 @@ if(ride?.ride&&!r.world.passage){
   else if(!boost&&ride.boost)r.rehearsal.accent('kit');
   r.show.update('RIDE');r.previousKeys=new Set(r.currentKeys);return;
 }
-const player=r.world.polly;
-player.guided=r.show.pace()!=='classic'&&!r.world.gig;
 const prior=player.attack;
 if(!player.guided||r.world.passage||!player.hp||r.world.elapsedMs<(r.press?.at??0))r.press=undefined;
 if(player.guided&&r.world.songMs!==undefined&&(intent.lightPressed||intent.heavyPressed)){

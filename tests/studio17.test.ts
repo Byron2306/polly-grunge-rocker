@@ -52,3 +52,9 @@ test('a failed render retains the last successful download and clears busy state
   await tape.bounce('two',async()=>{throw Error();});
   assert.ok(tape.ready&&tape.error);assert.ok(!tape.busy);tape.dispose();
 });
+
+import {studioTracks} from '../src/music/session.js';
+test('full hybrid bounces include the recorded bed even when only guest parts have notes',()=>{
+  const tracks=studioTracks(['rook','sable','breaks','rivals','bass']);
+  assert.deepEqual([...tracks].sort(),['bass','breaks','drums','guitars','lead','rivals','rook','sable']);
+});

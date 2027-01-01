@@ -299,7 +299,8 @@ export class Live {
       this.strips.forEach(({bed},index)=>{
         const v=bed.gain,featured=clips.some(clip=>clip.strip===index);
         const reply=c==='trade'&&clips.length===1&&index<2;
-        const amount=featured ? .08 : reply ? .28 : index===3 ? .36 : .76;
+        // Keep a rhythm foundation under the short, higher-register answers.
+        const amount=featured ? (index===1?.37:.14) : reply ? .58 : index===3 ? .43 : .82;
         v.setValueAtTime(1,at-.012);
         v.linearRampToValueAtTime(amount,at+.012);
         v.setValueAtTime(amount,at+length-.045);
@@ -308,7 +309,7 @@ export class Live {
       for(const clip of clips){
         const src=ctx.createBufferSource(),gain=ctx.createGain();
         src.buffer=this.buffers.get(clip.bank)!;
-        gain.gain.value=this.song==='chainsaw'?.35:1;
+        gain.gain.value=(this.song==='chainsaw'?.35:1)*(clip.strip===1||clip.strip===3?.82:.95);
         src.connect(gain);gain.connect(this.strips[clip.strip].meter);
         src.onended=()=>{src.disconnect();gain.disconnect();};
         if(length<span){
@@ -567,6 +568,7 @@ export class Live {
       if(id==='lead')return .82;
       if(id==='rook'&&p.kit==='rook')return .85;
     }
+    if(this.song==='marrow'&&id==='rook'&&p.kit==='rook')return .82;
     if(this.song==='marrow'&&id==='lead')return .73;
     if(this.song==='marrow'&&id==='guitars'&&p.guitar!=='vix')return .92;
     if(this.song==='marrow'&&id==='sable'&&p.guitar==='sable')return .53;

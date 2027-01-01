@@ -26,3 +26,13 @@ test('early input is accepted in assisted play only',()=>{
   assert.equal(readiness(p).canQueue,false);
   p.guided=true;assert.ok(readiness(p).canQueue);
 });
+
+import {jumpCue,rustState} from '../src/sim/rust.js';
+test('jump call responds to closing speed and ignores repairs, other lanes and active jumps',()=>{
+  const ride=rustState(3);ride.speed=46;
+  ride.traffic=[{x:ride.x+290,y:ride.y,kind:1},{x:ride.x+260,y:ride.y+72,kind:0}];
+  assert.equal(jumpCue(ride),false);
+  ride.traffic.push({x:ride.x+290,y:ride.y,kind:0});
+  assert.ok(jumpCue(ride));
+  ride.jump=200;assert.equal(jumpCue(ride),false);
+});

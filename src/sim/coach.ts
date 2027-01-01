@@ -23,7 +23,14 @@ export function instruction(w:WorldState,touch:boolean){
   if(!p.hp||w.club.finished||w.passage||w.club.delay)return '';
   if(w.glam?.locked&&Math.abs(w.glam.lane-p.position.y)<36)return 'MOVE UP/DOWN';
   if(w.punk?.death&&w.punk.lane)return w.punk.room===1?'STAY CYAN':'LEAVE RED';
-  if(w.glam?.guard)return 'WAIT • GUARD';
+  if(w.glam?.guard||w.glam?.room===1&&w.glam.phase>=900&&w.glam.phase<1190&&w.enemies[0]?.hp>0)return 'WAIT • GUARD';
+  const a=w.punk,m=a?.capital;
+  if(m&&a?.room===2&&m.shot<3)return m.hold?'HOLD FRAME':'FIND FRAME';
+  if(a?.prog&&a.room===2&&a.prog.signal<3)return 'FIND RELAY';
+  const phrase=Math.floor((m?.clock??0)/2500);
+  if(m&&a?.room===3&&m.clock%2500>=1680&&m.cut!==phrase)
+    return ((phrase%7)%2?heavy:light)+' REPLY';
+  if(a?.prog?.lock&&a.prog.clock%2500>=2060)return heavy+' REPLY';
   if(f?.counter)return light+' COUNTER';
   if(f?.dodge)return 'DODGING';
   if(p.hitstunMs>0)return 'STUNNED';

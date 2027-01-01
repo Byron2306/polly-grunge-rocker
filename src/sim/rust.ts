@@ -19,6 +19,11 @@ export function rustState(room:number){
     swing:0,score:0,next:35,count:0,traffic:[] as Traffic[],target:room===1?920:1220};
 }
 export type Rust=ReturnType<typeof rustState>;
+export function jumpCue(r:Rust){
+  return !r.jump&&r.traffic.some(o=>o.kind!==1&&Math.abs(o.y-r.y)<=34&&
+    o.x-r.x>=70&&o.x-r.x<83+r.speed*(o.kind===0?11:8)*.49&&
+    (o.kind===0||(!r.boost&&!r.swing)));
+}
 export function rideStep(w:WorldState,input:PlayerIntent,dt:number){
   const a=w.punk!,r=a.rust!,p=w.polly;
   if(!p.hp||w.passage)return;
@@ -47,7 +52,7 @@ export function rideStep(w:WorldState,input:PlayerIntent,dt:number){
     if(o.kind===1&&dx<70){p.hp=Math.min(p.maxHp,p.hp+2);r.ready=0;o.x=-250;}
     else if(o.kind>=2&&(r.swing>110||r.boost)){r.score++;o.x=-250;}
     else if(dx<83&&o.kind!==1&&r.jump<90&&t>=r.hit){
-      r.hit=t+1120;o.x=-250;r.boost=0;p.hp=Math.max(0,p.hp-2);
+      r.hit=t+1120;o.x=-250;r.boost=0;p.hp=Math.max(0,p.hp-(p.guided?(hard?1.5:1):2));
       if(!p.hp){p.state='KO';return;}
     }
   }
