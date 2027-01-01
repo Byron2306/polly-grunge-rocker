@@ -1,3 +1,4 @@
+import type {Prop} from './scenery.js';
 import {stageState} from './stage.js';
 import type {WorldState} from './world.js';
 import {bandState} from './band.js';
@@ -26,7 +27,7 @@ export function follow(f:ReturnType<typeof follower>,w:WorldState,slot:number,dt
   if(Math.abs(dx)>2)f.left=dx<0;
 }
 export function clubState(){
-  return {stage:stageState(),attacks:bandState(),encore:false,inside:false,round:0,delay:0,finished:false,bass:false,groove:0,healUntil:0,
+  return {scenery:{room:-1,props:[] as Prop[]},stage:stageState(),attacks:bandState(),encore:false,inside:false,round:0,delay:0,finished:false,bass:false,groove:0,healUntil:0,
     drummer:follower(60,360),bassist:follower(310,385),lastStrike:null as WorldState['polly']['attack']};
 }
 export function enterClub(w:WorldState){

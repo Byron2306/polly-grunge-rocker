@@ -1,3 +1,4 @@
+import {LivingWorld,layout} from './livingWorld.js';
 import {stroke,type Pulse} from './living.js';
 import {Ringside} from './ringside.js';
 import {fighters,zones} from '../sim/foes.js';
@@ -225,9 +226,11 @@ export class ImpactLayer {
       .setPosition(Math.max(55,Math.min(905,tx)),ty-88-t*32).setAlpha(Math.min(1,(1-t)*4));
   }
   private ringside:Ringside;
+  private environment:LivingWorld;
   private numbers:any[]=[];
   constructor(private scene:any){
     this.ringside=new Ringside(scene);
+    this.environment=new LivingWorld(scene);
     for(let i=0;i<6;i++)this.numbers.push(scene.add.text(0,0,'',{fontFamily:'monospace',fontSize:'16px',fontStyle:'bold',stroke:'#130920',strokeThickness:4}).setOrigin(.5).setDepth(8990).setVisible(false));
     this.labels=['#70ffe8','#ffd067'].map(color=>scene.add.text(0,0,'',{fontFamily:'monospace',fontSize:'17px',fontStyle:'bold',color,stroke:'#150c1c',strokeThickness:5}).setOrigin(.5).setDepth(9000));
     this.foley=new Foley(scene.sound?.context);
@@ -305,10 +308,16 @@ export class ImpactLayer {
     this.sync(w);
     const g=this.front,base=this.ground;
     g.clear();base.clear();
+    this.environment.draw(w,offset,music,()=>this.foley.play('slam'));
+    const stage=layout(w);
     this.ringside.draw(w,offset,base,g);
     for(const {sprite,x,index} of this.band){
       sprite.setVisible(!w.club.inside&&index!==0&&(x<1800?w.polly.position.x<1650:w.polly.position.x>=1650));
-      sprite.setPosition(x-offset,295+index%2*7);
+      const feet=352+index%2*4;
+      sprite.setPosition(x-offset,feet);
+      if(sprite.visible){
+        base.fillStyle(0x080513,.7);base.fillEllipse(x-offset,feet,64,10);
+      }
       sprite.setTexture('living',stroke(['jax','dex','vix','finn'][index],music));
     }
     const s=w.club.stage,t=w.elapsedMs;
@@ -318,18 +327,29 @@ export class ImpactLayer {
       const on=guest?!i:i?singer(w):guitar(w);
       sprite.setVisible(on);name.setVisible(on);
       if(!on)return;
-      const lift=w.glam?49:0;
-      sprite.x=name.x=guest?163:i?634:326;
-      sprite.y=277+lift;name.y=282+lift;
-      if(w.glam){
-        base.fillStyle(0x160c24,.94);base.fillRoundedRect(sprite.x-65,321,130,27,4);
-        base.fillStyle(i?0xffc365:0xff4d94,.86);base.fillRect(sprite.x-63,322,126,3);
+      const x=guest?163:i?960-stage.wing:stage.wing;
+      const y=stage.deck,foot=stage.floor+10;
+      sprite.x=x;sprite.y=y;name.x=x;name.y=y+4;
+      const trim=i?0xffc365:stage.hue;
+      // The front fascia extends all the way from the deck to the floor.
+      base.fillStyle(0x070511,.63);base.fillEllipse(x,foot,164,14);
+      base.fillStyle(0x100d19,.98);base.fillRect(x-71,y,142,foot-y);
+      for(let yy=y+21;yy<foot-3;yy+=4){
+        base.fillStyle(0x332a38,.85);base.fillRect(x-60,yy,120,1);
       }
+      base.fillStyle(0x64556a,.9);base.fillRect(x-71,foot-3,142,3);
+      base.fillStyle(0x43394a,1);base.fillRect(x-71,y-6,142,8);
+      base.fillStyle(trim,.78);base.fillRect(x-71,y+1,142,2);
+      for(const side of [-1,1]){
+        base.fillStyle(0x746473,.9);base.fillRect(x+side*65-2,y+4,4,foot-y-4);
+        base.fillStyle(trim,.52);base.fillRect(x+side*65-2,y+6,4,3);
+      }
+      base.fillStyle(0x07050c,.92);base.fillEllipse(x,y-1,86,8);
       const hot=i?s.answer>t:s.burst>t;
       sprite.setFlipX(i===1);
       animateMember(w,i?'finn':id,sprite,music,reaction,offset);
       const move=id==='lux'?'STAR':id==='iris'?(s.weakUntil>t?'K NOW':'7 + 7 + 2'):id==='sable'?'TREMOLO':'RIFF';
-      name.setText(i?(hot?'CALL!  K NOW':'FINN / VOX'):guest?guest.toUpperCase():id.toUpperCase()+' / '+move);
+      name.setBackgroundColor('#100d19').setText(i?(hot?'CALL!  K NOW':'FINN / VOX'):guest?guest.toUpperCase():id.toUpperCase()+' / '+move);
       base.fillStyle(i?0xffb963:0xcb6bff,hot?.28:.09);
       base.fillTriangle(sprite.x,128,sprite.x-67,sprite.y,sprite.x+67,sprite.y);
     });
@@ -338,7 +358,7 @@ export class ImpactLayer {
       const a=(s.burst-t)/500;
       if(w.lineup.rhythm==='lux'){
         const x=s.starX,y=s.starY-64;
-        g.lineStyle(5,0xff55bc,a);g.lineBetween(326,w.glam?260:205,x,y);
+        g.lineStyle(5,0xff55bc,a);g.lineBetween(this.stageBand[0].sprite.x,this.stageBand[0].sprite.y-70,x,y);
         for(let j=0;j<10;j++)flare(g,x,y,(j%2?38:82)*(1.4-a),5,j*tau/10+a, j%2?0xff5bc9:0xffde58,a);
         g.lineStyle(3,0xfff1c2,a);g.strokeCircle(x,y,75*(1-a)+12);
         if(s.bounceX&&a<.8){
@@ -348,7 +368,7 @@ export class ImpactLayer {
         }
       }else{
         g.lineStyle(3,w.lineup.rhythm==='iris'?0x4bfcff:w.lineup.rhythm==='sable'?0xff345d:0xee91ff,.8*a);
-        g.lineBetween(326,w.glam?267:218,w.polly.position.x,s.lane-24);
+        g.lineBetween(this.stageBand[0].sprite.x,this.stageBand[0].sprite.y-59,w.polly.position.x,s.lane-24);
         for(let j=-1;j<=1;j++)g.strokeEllipse(w.polly.position.x,s.lane-24,600*(1-a)+15,48+j*17);
       }
     }
@@ -374,7 +394,7 @@ export class ImpactLayer {
       if(this.lastShout!==s.shout){this.foley.play('slam');this.lastShout=s.shout;}
       const a=(t-s.shout)/600;
       g.lineStyle(4,0xffc365,1-a);
-      for(let j=0;j<3;j++)g.strokeCircle(634,w.glam?250:201,12+380*a+18*j);
+      for(let j=0;j<3;j++)g.strokeCircle(this.stageBand[1].sprite.x,this.stageBand[1].sprite.y-76,12+380*a+18*j);
     }
     if(s.bonus>t){
       g.lineStyle(3,0x81ffdb,.8);g.strokeEllipse(w.polly.position.x,w.polly.position.y-62,120,148);

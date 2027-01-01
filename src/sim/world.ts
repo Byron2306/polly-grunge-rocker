@@ -1,3 +1,4 @@
+import {sceneryStep} from './scenery.js';
 import {pressure,threatZones} from './headliners.js';
 import {braced,displace,fighters} from './foes.js';
 import {arm,contact,evade,answers,resetChain} from './breakdown.js';
@@ -152,6 +153,7 @@ export function stepWorld(world:WorldState,intent:PlayerIntent,dtMs:number):void
     }
     if((!world.glam||enemy.foe||enemy!==world.enemies[0])&&enemy.id!==world.jax.target)updateEnemy(enemy,{pack:world.enemies,polly:world.polly,tokens:world.tokens,seed01:.5},dtMs);
   }
+  sceneryStep(world);
   resolveEnemyCombat(world);
   separateBodies(world.polly.performance?.dodge?world.enemies:[world.polly,...world.enemies]);
   clampActorsToWalkBand([world.polly,...world.enemies]);
