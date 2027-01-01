@@ -34,7 +34,7 @@ function advanceAttack(actor:Actor,dtMs:number):void {
     const canChain=a.definition.id.startsWith('L') && actor.queuedLight && actor.comboIndex < 3;
     actor.attack=null; actor.state='IDLE';
     if(canChain) startLight(actor,(actor.comboIndex+1) as 1|2|3);
-    else actor.comboResetMs=COMBO_RESET_MS;
+    else actor.comboResetMs=actor.guided?560:COMBO_RESET_MS;
   }
 }
 export function updatePolly(actor:Actor,intent:PlayerIntent,dtMs:number):void {

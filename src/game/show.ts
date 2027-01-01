@@ -1,3 +1,4 @@
+import {modes,paceName,type Pace} from '../sim/coach.js';
 import {cinema} from './cinema.js';
 import {gigs as sides,booked} from '../sim/bSides.js';
 import {StageAudio,readBanner} from '../music/voices.js';
@@ -55,25 +56,36 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   title.setAttribute('aria-label','Polly Grunge Rocker');
   title.innerHTML=poster()+`
   <div id="guide" hidden>
-    <h2>THE RAT HOLE</h2>
-    <p>WASD / arrows / pad to move. Shift to run. <b>Space / Dodge</b> slips out of recovery. Dodge through a hit, then J or K to counter.</p>
-    <p><b>J J J</b> sweeps a wide lane. <b>J J K</b> lands a guitar smash. Connect both lights and finish with K while BAND is ready for a group attack. L grabs or drops a weapon.</p>
-    <p>Gold lets you queue a strike. Dodge the marked zones. Counters and finishers break bosses for +1 damage per hit. Tap the song or press P for Sonoris. M toggles music. J and K count down to the beat. Tap at NOW for brief protection and a musical reply with Sonoris Live.</p>
-    <p><b>Story</b> Win club fights to recruit Dex, Vix and Finn. Land two lights for a riff or a heavy on CALL for a shield. Tour Book exports progress. Solo and Encore are practice.</p>
-    <p><b>Soundcheck</b> picks your Encore drummer. Jax stuns a second rival. Rook fires two interrupts. Audio controls only change the music.</p>
+    <h2>GET YOUR FIRST HIT</h2>
+    <p><b>1 • LINE UP</b> Move up or down until your boots line up with theirs. Walk in close. Tap J (Light). You can hit off the beat.</p>
+    <p><b>2 • FOLLOW UP</b> Tap J again, then K (Heavy). Gold means you can queue the next hit. QUEUED means stop tapping.</p>
+    <p><b>3 • GET CLEAR</b> Step outside the marked area or press Space (Dodge) as the attack lands. J or K counters a successful dodge.</p>
+    <p><b>GUIDED</b> follows one slower pulse. Press in the green zone for bonus protection on contact. <b>PRACTICE 80%</b> slows stereo music and keeps assistance. <b>CLASSIC</b> restores strict impact timing and full enemy speed.</p>
+    <p>WASD / arrows / pad to move. Shift to run. L to grab or drop. P opens Sonoris, M toggles music.</p>
     <button id="back">BACK</button>
   </div></div>`;
   document.body.append(title);
   title.querySelector<HTMLElement>('#poster')!.style.backgroundImage='url("'+asset('assets/title.png')+'")';
   const btn=(id:string)=>title.querySelector<HTMLButtonElement>('#'+id)!;
   const extras=btn('tour');
-  const modeLabel=()=>btn('mixMode').textContent=deck.stereo()?'COMBAT • STEREO':'COMBAT • LIVE';
+  let pace:Pace='guided';
+  try{const saved=localStorage.getItem('polly.pace') as Pace;if(modes.includes(saved))pace=saved;}catch{}
+  const modeLabel=()=>{
+    deck.practice(pace==='practice');
+    btn('pace').textContent='PACE • '+paceName[pace];
+    btn('mixMode').disabled=pace==='practice';
+    btn('mixMode').textContent=pace==='practice'?'80% • STEREO':deck.stereo()?'COMBAT • STEREO':'COMBAT • LIVE';
+  };
+  btn('pace').onclick=()=>{
+    pace=modes[(modes.indexOf(pace)+1)%modes.length];modeLabel();
+    try{localStorage.setItem('polly.pace',pace);}catch{}
+  };
   btn('mixMode').onclick=()=>{deck.toggleStereo();modeLabel();};
   modeLabel();
   function more(open:boolean){
     extras.hidden=!open;
     btn('more23').setAttribute('aria-expanded',String(open));
-    btn('menu').inert=btn('help').inert=open;
+    btn('menu').inert=btn('pace').inert=btn('help').inert=open;
     if(open)btn('closeMore').focus();
     else btn('more23').focus();
   }
@@ -334,7 +346,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     if(e.code==='Escape'&&!guide.hidden)btn('back').click();
     if(!guide.hidden)return;
     if(e.code.startsWith('Arrow')){
-      const choices=Array.from(title.querySelectorAll<HTMLButtonElement>('#menu button,#help'));
+      const choices=Array.from(title.querySelectorAll<HTMLButtonElement>('#menu button,#pace,#help'));
       const i=choices.indexOf(document.activeElement as HTMLButtonElement);
       const step=e.code==='ArrowUp'||e.code==='ArrowLeft'?-1:1;
       choices[i<0?0:(i+step+choices.length)%choices.length].focus();
@@ -348,7 +360,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   }
   window.addEventListener('keydown',key,true);
   return {
-    entrance:()=>film.entrance(w),
+    pace:()=>pace,entrance:()=>film.entrance(w),
     holdCard:(dt:number)=>audio.hold(w,dt),
     soundFrame:(hint:string)=>audio.frame(w,hint,voices),
     screening:()=>film.visible(),running:()=>active&&!film.visible()&&!room.visible()&&!garage.visible()&&!story.visible(),backstage:ratExit,exitCity,

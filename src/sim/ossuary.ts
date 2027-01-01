@@ -1,3 +1,4 @@
+import {pulseWindow} from './coach.js';
 import {cast} from './foes.js';
 import {createEnemy} from './enemies.js';
 import {startPassage} from './passage.js';
@@ -51,7 +52,7 @@ function knock(w:WorldState,input:PlayerIntent,dt:number){
     d.errors++;tell(w,'MISSED   /   TRY THE LIT NOTE AGAIN');return;
   }
   const clock=w.songMs??d.cycle;
-  const onBeat=Math.abs(clock-Math.round(clock/312.5)*312.5)<85;
+  const onBeat=w.polly.guided?pulseWindow(clock).on:Math.abs(clock-Math.round(clock/312.5)*312.5)<85;
   if(onBeat)d.perfect++;
   d.fade=0;
   if(++d.index===4){
@@ -113,7 +114,7 @@ export function deathStep(w:WorldState,input:PlayerIntent,dt:number){
   const period=a.room===3&&boss.hp<=24?2500:5000;
   const phase=(w.songMs??d.cycle)%period;
   if(!d.mark&&time>d.reply&&phase>period-1100&&phase<period-900){
-    d.mark=time+period-phase;a.lane=p.position.y;
+    d.mark=time+(period-phase)/(w.playRate??1);a.lane=p.position.y;
   }
   if(d.mark&&time>=d.mark){
     const inLane=Math.abs(p.position.y-a.lane)<32;

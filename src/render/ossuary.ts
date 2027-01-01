@@ -24,10 +24,11 @@ export function ossuaryHud(w:WorldState,h:any){
     h.guide.setVisible(false);
 
     h.chain.setVisible(false);h.meter.setVisible(false);
-    h.status.setText('ON BEAT   '+d.perfect+' / 12');
+    h.status.setText('NO TIMER   /   BONUS '+d.perfect+' of 12');
     h.bandText.setText('J LIGHT   •   K HEAVY');
     if(d.round===3)return status(d.notice);
-    const row=patterns[d.round],pulse=((w.songMs??d.cycle)%312.5)/312.5;
+    const beat=p.guided?625:312.5;
+    const row=patterns[d.round],pulse=((w.songMs??d.cycle)%beat)/beat;
     status(d.fade>t?d.notice:['ROOK   /   PLAY THE FOUR LIT NOTES IN ORDER','SABLE   /   ANSWER THE KICKS','BLACK ICE   /   PLAY TOGETHER'][d.round]);
     g.fillStyle(0x070716,.95);g.fillRoundedRect(315,y+51,330,87,8);
     for(let j=0;j<4;j++){

@@ -1,3 +1,4 @@
+import {pulseWindow} from '../sim/coach.js';
 import {cueFor} from '../sim/learning.js';
 import {chemistry,type Song} from './chemistry.js';
 import {Live,nameOf,pairs,type Pair} from './live.js';
@@ -101,6 +102,7 @@ export function installRehearsal(ctx?:AudioContext){
   const preference='polly.combat.stereo';
   let stereo=!!(document as Document&{wasDiscarded?:boolean}).wasDiscarded||new URLSearchParams(location.search).get('lite')==='1';
   try{stereo ||= localStorage.getItem(preference)==='1';}catch{}
+  let slow=false;
   let waiting=false,paintAt=0;
   let loader:AbortController|undefined;
   let usingParts=false,requested=pairs[0];
@@ -173,10 +175,11 @@ export function installRehearsal(ctx?:AudioContext){
   function release(){urls.forEach(url=>URL.revokeObjectURL(url));urls=[];}
   function performanceMix(song:Song,pair:Pair=requested){
     select.value=song;requested=pair;options(song==='backline'?'jax':'host');
-    picker.disabled=true;void load(0,!stereo);
-    if(stereo){tag.textContent='STEREO';picker.disabled=select.disabled;}
+    picker.disabled=true;void load(0,!stereo&&!slow);
+    if(stereo||slow){tag.textContent=slow?'80% STEREO':'STEREO';picker.disabled=slow||select.disabled;}
   }
   async function load(offset=0,interactive=false){
+    interactive=interactive&&!slow;if(slow){picker.value="host";picker.disabled=true;}
     markLive(interactive);
     prepared=true;
     if(usingParts)live.pause();
@@ -188,7 +191,7 @@ export function installRehearsal(ctx?:AudioContext){
     fusion.clear();
     usingParts=false;tag.textContent=interactive?'LOADING':'AUDIO ONLY';
     const id=select.value;
-    const mode=interactive?'host':picker.value;
+    const mode=interactive||slow?'host':picker.value;
     const partsReady=interactive?Promise.resolve().then(async()=>{
       if(signal.aborted)return false;
       await live.ready(id as Song,requested);return true;
@@ -229,6 +232,9 @@ export function installRehearsal(ctx?:AudioContext){
     sources[sources.length-1].onerror=()=>{if(revision===rev){wanted=false;report('Decode failed · try MP3');}};
     audio.replaceChildren(...sources);
     audio.load();
+    audio.defaultPlaybackRate=slow?.8:1;
+    audio.preservesPitch=true;
+    audio.playbackRate=audio.defaultPlaybackRate;
     audio.onloadedmetadata=()=>{if(rev===revision&&offset>0)audio.currentTime=offset;};
     report('M or tap ▶');
     fetch(asset('data/pattern-maps/'+id+'.json'),{signal}).then(res=>res.text()).then(json=>{
@@ -310,6 +316,9 @@ export function installRehearsal(ctx?:AudioContext){
   window.addEventListener('pageshow',visibility);
   return {
     live,performanceMix,
+    practice(on:boolean){slow=on;},
+    source:()=>usingParts?(live.studio?'STUDIO':'STEMS'):slow?'80% STEREO':'STEREO',
+    rate:()=>usingParts?1:audio.playbackRate,
     stereo:()=>stereo,
     toggleStereo(){stereo=!stereo;try{localStorage.setItem(preference,stereo?'1':'0');}catch{}},
     loading(on:boolean){if(waiting!==on){waiting=on;visibility();}},
@@ -378,11 +387,14 @@ export function installRehearsal(ctx?:AudioContext){
       const pos=positionAt(map,songTime()*1000%map.durationMs);
       return pos.beatIndex+pos.beatPhase;
     },
-    step(attack:Actor['attack']){
+    step(attack:Actor['attack'],guided=false){
       if(!attack?.hitVictimIds.size||attack===lastAttack)return;
       lastAttack=attack;
       if(!map||quiet())return;
-      feedback=judgeImpact(map,songTime()*1000,attack.definition.id==='HEAVY');
+      if(guided){
+        if(attack.tapMs===undefined)return;
+        feedback=pulseWindow(attack.tapMs).on?'IN TIME':'HIT';
+      }else feedback=judgeImpact(map,songTime()*1000,attack.definition.id==='HEAVY');
       streak=feedback==='IN TIME'||feedback==='BAND LOCK'?streak+1:0;
       expires=performance.now()+650;
       if(usingParts&&live.auto&&streak>0&&streak%3===0&&!live.spotlight)live.cue('trade');
@@ -408,6 +420,9 @@ export function installRehearsal(ctx?:AudioContext){
       const stamp=clock(songTime())+' / '+clock(duration);
       if(time.textContent!==stamp)time.textContent=stamp;
       seek.value=String(songTime());
+      const mode=usingParts?(live.studio?'LIVE':'STEMS'):slow?'80%':tag.textContent==='LOADING'?'LOADING':'STEREO';
+      const title=fold.querySelector('small')!,caption='SONORIS · '+mode;
+      if(title.textContent!==caption)title.textContent=caption;
       const name=select.selectedOptions[0]?.text.split(' · ')[0]||'Sonoris';
       if(track.textContent!==name){track.textContent=name;track.title=name;}
       if(mini.disabled!==button.disabled)mini.disabled=button.disabled;
@@ -420,7 +435,7 @@ export function installRehearsal(ctx?:AudioContext){
       if(!map){report('Audio only');return;}
       const p=positionAt(map,songTime()*1000%map.durationMs);
       const cue=performance.now()<expires?feedback:p.sectionId;
-      report(p.tempoBpm+' · '+cue+' ×'+streak);
+      report(Math.round(p.tempoBpm*audio.playbackRate)+' · '+cue+' ×'+streak);
 
     },
     dispose(){

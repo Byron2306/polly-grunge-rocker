@@ -49,6 +49,7 @@ export function mountShowStyle(){
     #title #menu #liveRoom{color:#79ffdc;background:#09191ef2;border-color:#53cdbb}
     #title #menu button:nth-last-child(-n+2){font-size:1.64cqw;gap:.8cqw;padding:0 1.35cqw;height:4.45cqw}
     #title #menu button:hover,#title #menu button:focus-visible{transform:translateX(.6cqw);outline:.18cqw solid #fff6cb;filter:brightness(1.12)}
+    #title #pace{position:absolute;right:2.5%;bottom:12%;color:#75ffda;border-color:#75ffda;background:#10091bf5;padding:1cqw 1.55cqw;font-size:1.55cqw}
     #title #help{position:absolute;right:2.5%;bottom:4%;font-size:1.35cqw;background:#10091bf5;padding:.9cqw 1.55cqw;border-color:#ffbb64;color:#ffda78}
     #title #tour{position:absolute;inset:6% 20%;z-index:3;background:#100b1afc;border-top:.6cqw solid #fb3969;box-shadow:0 0 0 100vw #070414bc;padding:2.3cqw 3cqw;display:block}
     #title [hidden]{display:none!important}

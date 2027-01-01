@@ -99,7 +99,7 @@ export function winterStep(w:WorldState,input:PlayerIntent,dt:number){
   const period=a.room===3&&w.enemies[0].hp<=27?2500:5000;
   const phase=(w.songMs??f.elapsed)%period;
   if(!f.watch&&phase>=period-1290&&phase<period-950&&t>f.ready){
-    f.x=x;f.y=y;f.watch=t+period-phase;
+    f.x=x;f.y=y;f.watch=t+(period-phase)/(w.playRate??1);
   }
   if(f.watch&&t>=f.watch){
     const inside=Math.hypot((x-f.x)/89,(y-f.y)/44)<1;

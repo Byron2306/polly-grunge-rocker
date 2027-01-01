@@ -18,6 +18,7 @@ export interface AttackDefinition {
   hitstopMs: number;
 }
 export interface AttackRuntime {
+  tapMs?:number;
   finisher?:'J'|'K';
   armed?:boolean;
   special?:'counter'|'sweep'|'breakdown';
@@ -27,6 +28,7 @@ export interface AttackRuntime {
   hitVictimIds: Set<string>;
 }
 export interface Actor {
+  guided?:boolean;
   pressure?:number; openUntil?:number; chargeMs?:number;
   foe?:import('./foes.js').Foe;
   performance?:import('./breakdown.js').PerformanceState;

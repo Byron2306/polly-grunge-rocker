@@ -24,7 +24,7 @@ export function slip(p:Actor,input:PlayerIntent,dt:number){
     const norm=Math.hypot(input.moveX,input.moveY);
     f.dx=norm?input.moveX/norm:-p.facing;f.dy=norm?input.moveY/norm:0;
     f.avoidX=p.position.x;f.avoidY=p.position.y;
-    f.ready=REARM;f.dodge=SLIP;p.invulnerableMs=Math.max(p.invulnerableMs,SLIP+30);
+    f.ready=p.guided?700:REARM;f.dodge=SLIP;p.invulnerableMs=Math.max(p.invulnerableMs,p.guided?445:SLIP+30);
     p.attack=null;p.state='IDLE';p.queuedLight=false;p.buffered=undefined;
     p.velocity.x=p.velocity.y=0;
   }
@@ -73,7 +73,7 @@ export function contact(w:WorldState,e:Actor){
   f.started=w.elapsedMs;f.lock=4900;f.show=1100;
   // A sixteenth at 96 BPM or eighth at 192. Keep the cadence if muted.
   const step=156.25,first=step-((w.songMs??0)%step);
-  f.parts=ids.map((id,i)=>({id,at:first+(first<90?step:0)+i*step,target:e.id,x:e.position.x,y:e.position.y,landed:false}));
+  f.parts=ids.map((id,i)=>({id,at:(first+(first<90?step:0)+i*step)/(w.playRate??1),target:e.id,x:e.position.x,y:e.position.y,landed:false}));
   f.verdict=ids.length===4?'FULL BAND!':'BREAKDOWN!';
   p.invulnerableMs=Math.max(p.invulnerableMs,420);
 }

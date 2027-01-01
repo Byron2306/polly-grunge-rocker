@@ -1,3 +1,4 @@
+import {pressureScale} from './coach.js';
 import {sceneryStep} from './scenery.js';
 import {pressure,threatZones} from './headliners.js';
 import {braced,displace,fighters} from './foes.js';
@@ -20,7 +21,7 @@ import { WALKABLE_Y_MIN, WALKABLE_Y_MAX } from './constants.js';
 import {loadout} from './roster.js';
 import {bandStep} from './band.js';
 import {clubState,follow} from './club.js';
-export interface WorldState { musicSkills?:import('./learning.js').Learning; punk?:import("./punk.js").Punk; passage?:Passage; glam?:Glam; workshop:ReturnType<typeof workshop>; flash?:{text:string;until:number}; gig?:Gig; songMs?:number; lineup:ReturnType<typeof loadout>; owned:string[]; club:ReturnType<typeof clubState>; jax:ReturnType<typeof drummer>; polly:Actor; enemies:Actor[]; pickups:PickupState[]; tokens:AttackTokenPool; elapsedMs:number; sliceComplete:boolean; }
+export interface WorldState { playRate?:number; musicSkills?:import('./learning.js').Learning; punk?:import("./punk.js").Punk; passage?:Passage; glam?:Glam; workshop:ReturnType<typeof workshop>; flash?:{text:string;until:number}; gig?:Gig; songMs?:number; lineup:ReturnType<typeof loadout>; owned:string[]; club:ReturnType<typeof clubState>; jax:ReturnType<typeof drummer>; polly:Actor; enemies:Actor[]; pickups:PickupState[]; tokens:AttackTokenPool; elapsedMs:number; sliceComplete:boolean; }
 export function createWorld():WorldState { return {passage:undefined,workshop:workshop(),lineup:loadout(["jax"]),owned:["jax"],club:clubState(),jax:drummer(),polly:createPolly(),enemies:[],pickups:[],tokens:new AttackTokenPool(2),elapsedMs:0,sliceComplete:false}; }
 
 export function separateBodies(actors:Actor[]):void {
@@ -101,7 +102,7 @@ function resolveEnemyCombat(world:WorldState):void {
       }
       if(world.polly.invulnerableMs>0){evade(world,enemy);continue;}
       resetChain(world.polly);
-      world.polly.hp=Math.max(0,world.polly.hp-(enemy.foe?fighters[enemy.foe.id].damage:enemy.boss?1.3:0.7)); world.polly.state=world.polly.hp<=0?'KO':'HURT'; world.polly.hitstunMs=180; world.polly.invulnerableMs=520;
+      world.polly.hp=Math.max(0,world.polly.hp-(world.polly.guided?pressureScale(world):1)*(enemy.foe?fighters[enemy.foe.id].damage:enemy.boss?1.3:0.7)); world.polly.state=world.polly.hp<=0?'KO':'HURT'; world.polly.hitstunMs=world.polly.guided?115:180; world.polly.invulnerableMs=world.polly.guided?820:520;
       if(enemy.foe)displace(enemy,world.polly);
       if(world.polly.state==='KO')world.polly.attack=null;
     }
@@ -137,6 +138,13 @@ export function stepWorld(world:WorldState,intent:PlayerIntent,dtMs:number):void
       const target=world.enemies.find(e=>e.id===f.attacker&&e.hp>0);
       if(target)world.polly.facing=target.position.x>=world.polly.position.x?1:-1;
     }
+    if(world.polly.guided&&!a.armed&&world.enemies.length&&!world.gig){
+      const p=world.polly;
+      const target=world.enemies.filter(e=>e.hp>0&&Math.abs(e.position.x-p.position.x)<=a.definition.rangeX+10&&Math.abs(e.position.y-p.position.y)<=a.definition.laneTolerance+8)
+        .sort((l,r)=>Math.abs(l.position.x-p.position.x)-Math.abs(r.position.x-p.position.x))[0];
+      if(target&&!f?.counter)p.facing=target.position.x<p.position.x?-1:1;
+      a.definition={...a.definition,rangeX:a.definition.rangeX+10,laneTolerance:a.definition.laneTolerance+8};
+    }
     arm(world.polly);
   }
   resolvePlayerCombat(world);
@@ -151,7 +159,10 @@ export function stepWorld(world:WorldState,intent:PlayerIntent,dtMs:number):void
       enemy.hitstopMs=Math.max(0,enemy.hitstopMs-dtMs);enemy.hitstunMs=Math.max(0,enemy.hitstunMs-dtMs);
       continue;
     }
-    if((!world.glam||enemy.foe||enemy!==world.enemies[0])&&enemy.id!==world.jax.target)updateEnemy(enemy,{pack:world.enemies,polly:world.polly,tokens:world.tokens,seed01:.5},dtMs);
+    const ease=world.polly.guided&&!world.gig;
+    const pace=ease&&enemy.state==='THREATEN'?pressureScale(world):
+      ease&&(enemy.state==='APPROACH'||enemy.state==='ALIGN')?.86:1;
+    if((!world.glam||enemy.foe||enemy!==world.enemies[0])&&enemy.id!==world.jax.target)updateEnemy(enemy,{pack:world.enemies,polly:world.polly,tokens:world.tokens,seed01:.5},dtMs*pace);
   }
   sceneryStep(world);
   resolveEnemyCombat(world);

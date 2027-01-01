@@ -1,3 +1,4 @@
+import {instruction,pulseWindow} from '../../sim/coach.js';
 import {reduced} from "../../render/contact.js";
 import {layout} from '../../render/livingWorld.js';
 import {gigs as sides} from '../../sim/bSides.js';
@@ -41,7 +42,7 @@ import {rideArt,banner as rustBanner} from '../../render/rust.js';
 import {PassageArt} from '../../render/passage.js';
 import {startPassage} from '../../sim/passage.js';
 import {glamStep,venues,stars,lines} from '../../sim/glam.js';
-interface SceneRuntime { loader:VenueLoader; panorama?:any; bikes?:any[]; health:any; frostChoice?:boolean; chain:any; meter:any; passageArt:PassageArt; bandText:any; venue:any; show:ReturnType<typeof installShow>; taps:Set<string>; status:any; guide:any; fx:ImpactLayer; rehearsal:ReturnType<typeof installRehearsal>; world:ReturnType<typeof createWorld>; encounter:ReturnType<typeof createRatHoleEncounter>; clock:FixedStepClock; currentKeys:Set<string>; previousKeys:Set<string>; touchController:TouchController; disposeTouch:()=>void; graphics:any; text:any; hpText:any; moveText:any; presenter:ActorPresenter; debugMode:DebugGeometryMode; layers:any[]; }
+interface SceneRuntime { press?:{at:number;ms:number;heavy:boolean}; loader:VenueLoader; panorama?:any; bikes?:any[]; health:any; frostChoice?:boolean; chain:any; meter:any; passageArt:PassageArt; bandText:any; venue:any; show:ReturnType<typeof installShow>; taps:Set<string>; status:any; guide:any; fx:ImpactLayer; rehearsal:ReturnType<typeof installRehearsal>; world:ReturnType<typeof createWorld>; encounter:ReturnType<typeof createRatHoleEncounter>; clock:FixedStepClock; currentKeys:Set<string>; previousKeys:Set<string>; touchController:TouchController; disposeTouch:()=>void; graphics:any; text:any; hpText:any; moveText:any; presenter:ActorPresenter; debugMode:DebugGeometryMode; layers:any[]; }
 function runtime(scene:any):SceneRuntime { return scene.__pollyRuntime as SceneRuntime; }
 function isMoveStage(stage:string):boolean { return stage==='MOVE1'||stage==='MOVE2'; }
 function render(scene:any):void {const r=runtime(scene),g=r.graphics,w=r.world,c=w.club,offset=c.inside?0:cameraOffsetX(w.polly.position.x);g.clear();r.passageArt.draw(w.passage);r.venue.setVisible(c.inside);const depth=w.punk?.rust?.ride?9700:-400;if(r.venue.depth!==depth)r.venue.setDepth(depth);
@@ -80,16 +81,24 @@ const f=w.polly.performance;
 const hud=!(w.punk?.prog&&w.punk.room===1)&&!((w.punk?.death||w.punk?.winter)&&w.punk.room===2)&&!!f&&!w.gig&&!w.passage&&!c.finished&&w.polly.hp>0;
 r.chain.setVisible(hud);r.meter.setVisible(hud);
 if(hud&&f){
-  const tag=f.counter?'COUNTER   J / K':f.notice?f.verdict:'JJJ SWEEP  /  JJK SMASH';
+  const mobile=document.body.classList.contains('touch-capable');
+  const tag=w.polly.guided?(f.notice?f.verdict:mobile?'LIGHT LIGHT HEAVY':'J   →   J   →   K'):f.counter?'COUNTER   J / K':f.notice?f.verdict:'JJJ SWEEP  /  JJK SMASH';
   const badge=f.hits&&(f.notice||f.counter)?f.hits+'×  ':'';
   const cooldown=(ms:number)=>ms?(Math.ceil(ms/100)/10).toFixed(1)+'s':'READY';
-  const mobile=document.body.classList.contains('touch-capable');
   g.fillStyle(0x100a19,.92);g.fillRoundedRect(310,12,222,55,5);
   g.fillStyle(f.counter?0x77ffdc:0xffbd54);g.fillRect(310,12,3,55);
   tintLabel(r.chain.setText(badge+tag),f.counter?'#7bffe5':'#ffdb78');
-  r.meter.setText((mobile?'DODGE':'SPACE')+' '+cooldown(f.ready)+'  '+(w.jax.enabled?'BAND '+cooldown(f.lock):'SOLO'));
-  g.fillStyle(0x443447);g.fillRect(321,37,200,3);
-  g.fillStyle(0xff5582);g.fillRect(321,37,200*f.window/1320,3);
+  r.meter.setText(w.polly.guided?(f.ready?'DODGE RECHARGING':mobile?'DODGE READY':'SPACE TO DODGE'):(mobile?'DODGE':'SPACE')+' '+cooldown(f.ready)+'  '+(w.jax.enabled?'BAND '+cooldown(f.lock):'SOLO'));
+  const clock=w.polly.guided?r.rehearsal.clockMs():undefined;
+  if(clock!==undefined){
+    const pulse=pulseWindow(clock);
+    g.fillStyle(0x423246);g.fillRect(321,36,200,5);
+    g.fillStyle(pulse.on?0x6afada:0x398777);g.fillRect(376,36,90,5);
+    g.fillStyle(0xffdc76);g.fillRect(419+pulse.delta/625*200,33,5,11);
+  }else{
+    g.fillStyle(0x443447);g.fillRect(321,37,200,3);
+    g.fillStyle(0xff5582);g.fillRect(321,37,200*f.window/1320,3);
+  }
 }
 if(w.passage){
   r.health.setVisible(false);g.clear();r.moveText.setVisible(false);
@@ -132,14 +141,22 @@ if(j.enabled){
 g.fillStyle(0x100915,.93);g.fillRect(12,74,288,29);
 const color=timing.canQueue?0xffcd53:timing.left>0?0xff649d:0x77f6ce;
 r.status.setText((pending?'QUEUED '+pending:timing.canQueue?'QUEUE':timing.phase)+remaining+'  /  '+support);
-g.fillStyle(color);g.fillRect(12,74,5,25);g.fillRect(12,99,288*timing.progress,4);
+if(p.guided&&!w.gig&&!c.finished&&p.hp>0){
+  const ms=r.rehearsal.clockMs();
+  if(ms!==undefined){
+
+    r.status.setText('GREEN = BONUS   /   HIT ANYTIME');
+  }else r.status.setText('FREE TIME   /   HIT ANYTIME');
+}
+g.fillStyle(color);g.fillRect(12,74,5,25);if(!p.guided)g.fillRect(12,99,288*timing.progress,4);
 const x=Math.max(72,Math.min(888,p.position.x-offset)),y=Math.max(cueFloor(w)+10,p.position.y-155);
-if(w.gig){r.guide.setVisible(false);}else{
+const advice=p.guided?instruction(w,document.body.classList.contains('touch-capable')):'';
+if(w.gig||p.guided&&!advice){r.guide.setVisible(false);}else{
 g.fillStyle(0x120a18,.93);g.fillRoundedRect(x-67,y-22,134,27,4);
 g.fillStyle(0x4d3549);g.fillRect(x-63,y-2,126,4);
 g.fillStyle(color);g.fillRect(x-63,y-2,126*timing.progress,4);
-r.guide.setPosition(x,y-19).setText(pending?'QUEUED '+pending:timing.left>0?(timing.canQueue?'QUEUE':timing.phase)+remaining:f?.dodge?'DODGE':f?.counter?'COUNTER NOW':r.rehearsal.prompts(90)||timing.phase);
-tintLabel(r.guide,r.guide.text.includes('NOW')?'#74ffe2':timing.canQueue?'#ffce54':'#fff7d4');}
+r.guide.setPosition(x,y-19).setText(advice||(pending?'QUEUED '+pending:timing.left>0?(timing.canQueue?'QUEUE':timing.phase)+remaining:f?.dodge?'DODGE':f?.counter?'COUNTER NOW':r.rehearsal.prompts(90)||timing.phase));
+tintLabel(r.guide,advice.includes('DODGE')||advice==='DANGER'?'#ff8c77':r.guide.text.includes('NOW')?'#74ffe2':timing.canQueue?'#ffce54':'#fff7d4');}
 if(c.inside){
   if(w.punk){
     const a=w.punk,enemy=w.enemies.find(x=>x.hp>0);
@@ -326,6 +343,7 @@ if(intent.interactPressed&&r.world.punk?.secret!==undefined&&r.world.club.delay)
   r.world.club.delay=dt;
 if(!intent.interactPressed&&r.show.holdCard(dt)){r.previousKeys=new Set(r.currentKeys);return;}
 r.world.songMs=r.rehearsal.clockMs();
+r.world.playRate=r.world.songMs===undefined?1:r.rehearsal.rate();
 if(isMoveStage(r.encounter.stage)&&intent.moveX>0)intent.sprint=true;const before=r.world.club.stage.duelUntil;
 const last=r.world.polly.performance?.started??0;
 const ride=r.world.punk?.rust;
@@ -338,10 +356,22 @@ if(ride?.ride&&!r.world.passage){
   else if(!boost&&ride.boost)r.rehearsal.accent('kit');
   r.show.update('RIDE');r.previousKeys=new Set(r.currentKeys);return;
 }
+const player=r.world.polly;
+player.guided=r.show.pace()!=='classic'&&!r.world.gig;
+const prior=player.attack;
+if(!player.guided||r.world.passage||!player.hp||r.world.elapsedMs<(r.press?.at??0))r.press=undefined;
+if(player.guided&&r.world.songMs!==undefined&&(intent.lightPressed||intent.heavyPressed)){
+  r.press={at:r.world.elapsedMs,ms:r.world.songMs,heavy:!!intent.heavyPressed};
+}
 stepWorld(r.world,intent,dt);
+if(player.attack&&prior!==player.attack&&r.press&&r.world.elapsedMs-r.press.at<=720&&
+  r.press.heavy===(player.attack.definition.id==='HEAVY')){
+  player.attack.tapMs=r.press.ms;r.press=undefined;
+}
+if(!player.attack&&!player.buffered&&!player.queuedLight)r.press=undefined;
 if(r.world.club.stage.duelUntil>before)r.rehearsal.rivalry(r.world.lineup.drums.id,r.world.lineup.rhythm);
 r.fx.capture(r.world);const w=r.world;
-const timed=r.rehearsal.step(w.polly.attack),f=w.polly.performance;
+const timed=r.rehearsal.step(w.polly.attack,player.guided),f=w.polly.performance;
 groove(w,!!timed);
 if(timed&&f){
   f.verdict='♪ '+f.verdict;

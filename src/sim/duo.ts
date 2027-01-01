@@ -8,7 +8,7 @@ export function readiness(p:Actor){
   const left= Math.max(0,total-(a?.elapsedMs??0))+p.hitstopMs+p.hitstunMs;
   const phase=p.state==='KO'?'KO':p.hitstunMs>0?'STUN':p.hitstopMs>0?'IMPACT':
     a?.phase==='STARTUP'?'WIND UP':a?.phase==='ACTIVE'?'STRIKE':a?'RECOVER':'READY';
-  return {left,phase,canQueue:left>0&&left<=INPUT_BUFFER_MS,progress:total?Math.min(1,(a?.elapsedMs??0)/total):left?0:1};
+  return {left,phase,canQueue:left>0&&left<=(p.guided?310:INPUT_BUFFER_MS),progress:total?Math.min(1,(a?.elapsedMs??0)/total):left?0:1};
 }
 
 export const COVER_MS=1750, RECHARGE_MS=4400;

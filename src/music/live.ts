@@ -567,8 +567,9 @@ export class Live {
       if(id==='lead')return .82;
       if(id==='rook'&&p.kit==='rook')return .85;
     }
+    if(this.song==='marrow'&&id==='lead')return .73;
     if(this.song==='marrow'&&id==='guitars'&&p.guitar!=='vix')return .92;
-    if(this.song==='marrow'&&id==='sable'&&p.guitar==='sable')return .64;
+    if(this.song==='marrow'&&id==='sable'&&p.guitar==='sable')return .53;
     if(this.song==='rust'&&id==='guitars'&&p.guitar!=='vix')return p.guitar==='sable'?.46:.87;
     // Keep the buried hook from the two stereo masters under guest parts.
     if((this.song==='rent'||this.song==='chainsaw')&&id==='guitars'&&p.guitar!=='vix')return .31;

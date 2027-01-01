@@ -53,6 +53,10 @@ export function renderTrack(buffer:Pick<AudioBuffer,"duration"|"numberOfChannels
   const end=base+(short?80000:80*hz);
   const a=left.subarray(base,end),b=right.subarray(base,end);
   const kit=notes[0][1]===3;
+  // A 192 BPM sixteenth is 2500 samples. Give repeated downpicks different
+  // pick positions and let the previous string die under the next attack.
+  const dense=!short&&['marrow','rust','punk','noise','seven'].includes(song);
+  let lastKick=-Infinity,lastString=-Infinity,handHat=0;
   const black=id==='sable'||['breaks3','breaks8','breaks11','rivals4'].includes(id);
   const prog=id==='iris'||['breaks4','breaks9','breaks12','rivals6'].includes(id);
   const glam=id==='lux'||['rivals1','rivals8','rivals10','rivals12'].includes(id);
@@ -67,7 +71,9 @@ export function renderTrack(buffer:Pick<AudioBuffer,"duration"|"numberOfChannels
       const strength=chord[0]/100*power;
       const rate=.975+.05*random();
       if(d==='k'){
-        playHit(a,start,bank[10+feet++%3],strength*(feet%2?.68:.59),rate);
+        const paired=dense&&at-lastKick<4000;
+        lastKick=at;
+        playHit(a,start,bank[10+feet++%3],strength*(feet%2?.68:.59)*(paired?.81:1),rate);
         playHit(a,start,bank[5],strength*(id==='rook'?.12:.095),rate*1.04);
         if(at%80000===0&&(short||at%320000===0||id==='rook'&&at%160000===0))
           playHit(a,start,bank[9],.22,rate);
@@ -81,7 +87,8 @@ export function renderTrack(buffer:Pick<AudioBuffer,"duration"|"numberOfChannels
       }else if(d==='h'){
         const closed=at-lastHat<5600&&!accent;
         lastHat=at;
-        playHit(a,start,bank[6],strength*(closed?.335:.43),rate*(closed?1.085:1));
+        const off=dense&&handHat++%2===1&&!accent;
+        playHit(a,start,bank[6],strength*(closed?.335:.43)*(off?.54:dense?.83:1),rate*(closed?1.085:1)*(off?.97:1));
         if(at%20000===0)playHit(a,start,bank[9],strength*.052,rate*1.21);
       }else if(Number(d)>500)playHit(a,start,bank[9],strength*.135,rate);
       else playHit(a,start,bank[Number(d)>150?7:8],strength*.54,rate*Number(d)/(Number(d)>150?156:89));
@@ -94,17 +101,20 @@ export function renderTrack(buffer:Pick<AudioBuffer,"duration"|"numberOfChannels
       continue;
     }
     const palm=kind===2;
+    const fast=dense&&n<=5400;
+    const run=fast&&at-lastString<5400;
+    lastString=at;
     if(kind===4){
       const high=note>=15;
       const gap=at-lastBass,shift=note-lastPitch;
       const slide=gap<12000&&Math.abs(shift)>=3&&Math.abs(shift)<=7;
       lastBass=at;lastPitch=note;
       const finger=pick++%2;
-      const vol=power*(finger?.91:1.02);
+      const vol=power*(finger?.91:1.02)*(run&&!accent?.91:1);
       // Move into a new fret from the previous pitch. Repeated eighths
       // alternate fingers without an artificial scoop or lead vibrato.
       if(slide)string(a,start,bank[0].subarray(350,1420),.057*vol,1.36,900,0,true,false);
-      string(a,start,bank[high?4:3],vol,ratio(note-(high?24:0)),n,slide?ratio(-shift)-1:0,false,n>16500);
+      string(a,start,bank[high?4:3],vol,ratio(note-(high?24:0)),fast?n+380:n,slide?ratio(-shift)-1:0,false,n>16500);
       continue;
     }
     for(let side=0;side<2;side++){
@@ -116,9 +126,16 @@ export function renderTrack(buffer:Pick<AudioBuffer,"duration"|"numberOfChannels
         // Two independently picked power chord takes. Alternate the strokes
         // on the tremolo instead of retriggering the same pick transient.
         const up=(pick+side)%2;
-        const y=bank[side],art=up?y.subarray(side?3900:3700):y;
+        const y=bank[side];
+        const art=fast?y.subarray((up?1210:0)+(pick*317+side*79)%670):up?y.subarray(side?3900:3700):y;
         const pitch=id==='sable'&&song!=='glam'?note-7:note;
-        string(out,offset,art,amp*(palm?.88:.74),detune*ratio(pitch),n+220,0,palm,false);
+        const strength=amp*(palm?.88:.74)*(run&&!accent&&up?.81:1);
+        string(out,offset,art,strength,detune*ratio(pitch),n+(fast?530:220),fast?.011:0,palm,false);
+        if(fast){
+          // Low, damped resonance under the pick, played from the bass take.
+          string(out,offset+52,bank[3],strength*(palm?.24:.13),ratio(pitch+12),n+420,0,true,false);
+          string(out,offset,bank[1-side].subarray(40+pick%4*97),strength*(up?.13:.2),1.15,630,0,true,false);
+        }
         // Offset the octave by the pick's travel across the strings.
         if(fifth&&chord[2]-chord[0]===12){
           const delay=up?39:112;
@@ -127,7 +144,7 @@ export function renderTrack(buffer:Pick<AudioBuffer,"duration"|"numberOfChannels
         if(fifth&&(chord.length===2||chord[2]-chord[0]===12))continue;
       }
       const top=chord[chord.length-1]+root;
-      const shimmer=(id==='sable'||short)&&n<3000;
+      const shimmer=(id==='sable'||short||run)&&n<3000;
       const level=id==='sable'?(chord.length>1?.34:.24):id==='lead'?.57:.6;
       const slide=pick%7===3?-.11:pick%5===1?.052:0;
       // Blend the scratch of each pick with the sustained string. On runs
@@ -137,7 +154,7 @@ export function renderTrack(buffer:Pick<AudioBuffer,"duration"|"numberOfChannels
         string(out,offset,scratch,amp*(black?.38:.22),1.1+random()*.25,1200,0,true,false);
       }
       const voice=shimmer&&pick%4?bank[2].subarray(1800+pick%5*440):bank[2];
-      string(out,offset,voice,amp*level,detune*ratio(top-30),shimmer?n+530:n,shimmer?0:slide,false,true);
+      string(out,offset,voice,amp*level,detune*ratio(top-30),shimmer?n+530:n,shimmer?0:fast?slide*.22:slide,false,true);
       if((id==='lead'||id==='lux')&&pick%7===5)
         string(out,offset+370,bank[2],amp*.115,detune*ratio(top-18),n*.86,-.16,false,true);
     }
@@ -158,7 +175,7 @@ export function renderTrack(buffer:Pick<AudioBuffer,"duration"|"numberOfChannels
       const x=(kit?out[j]:bass?out[j]-.37*cone:.72*out[j]+.28*cone)*drive;
       const v=x/(1+Math.abs(x)*.7)+(bass?.31*cone:0);
       prev+=high*(v-prev);dc+=(bass?.003:kit?.005:.014)*(prev-dc);
-      const tail=!kit&&!bass&&j>=echo?out[j-echo]*(id==='lead'?.26:prog?.28:bright?.16:.095):0;
+      const tail=!kit&&!bass&&j>=echo?out[j-echo]*(id==='lead'?(dense?.115:.26):prog?.28:bright?.16:.095):0;
       out[j]=((prev-dc)*ceiling*scale+tail)*Math.min(1,(out.length-j)/580);
     }
   }
@@ -206,12 +223,22 @@ export async function studioParts(decoder:BaseAudioContext,song:Song,signal:Abor
         if(signal.aborted)throw Error('Superseded');
         if(buffers.has(name))continue;
         const job=jobs.get(name);
-        if(!job)throw Error('Missing chart: '+name);
+        if(!job){
+          // The first two hybrid scores keep the original rhythm section as
+          // rendered stems. Do not discard all the sampled guest tracks.
+          if((song!=='rent'&&song!=='chainsaw')||!['bass','guitars','lead','drums'].includes(name))
+            throw Error('Missing chart: '+name);
+          const response=await fetchPart('sonoris/tour/'+song+'/'+name+'.ogg');
+          const stem=await decoder.decodeAudioData(await response.arrayBuffer());
+          if(Math.abs(stem.duration-80)>.035)throw Error('Unaligned '+name);
+          buffers.set(name,stem);
+          continue;
+        }
         let pcm:Float32Array<ArrayBuffer>[]|undefined;
         if(!fallback){
           try{
             const first=!worker;
-            worker??=new Worker('dist/music/renderWorker.js?r25a',{type:'module'});
+            worker??=new Worker('dist/music/renderWorker.js?r26',{type:'module'});
             pcm=await run(worker,{...job,bank:first?bank:undefined,scratch},signal);
             scratch=pcm;
           }catch{if(signal.aborted)throw Error('Superseded');worker?.terminate();worker=undefined;fallback=true;}
