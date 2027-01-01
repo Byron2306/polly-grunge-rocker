@@ -204,13 +204,16 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
     const node=get(selector);
     if(node.textContent!==value)node.textContent=value;
   }
+  const jamPanel=get("#labE");
   function draw(){
     if(el.hidden)return;
     if(state==='live')live.tick();
     frame=requestAnimationFrame(draw);
     if(performance.now()<nextPaint)return;
     nextPaint=performance.now()+40;
-    room.frame();updateRecorder();
+    updateRecorder();
+    // Keep audio and recording live without repainting a covered mixer.
+    if(!jamPanel.hidden){room.frame();return;}
     const t=state==='live'?live.time:state==='stereo'?fallback.currentTime:0,left=live.left;
     paint('#spot',live.spotlight);
     const levels=meters.map((_,i)=>live.peak(i));
@@ -266,7 +269,8 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
       if(seated)pair=seated;
       get('#takeLive').hidden=!!fromBay;get('#leaveLive').textContent=fromBay?'GARAGE ↗':'BACK ↗';
       if(fromBay){song='backline';pair=fromBay;}
-      cancelAnimationFrame(frame);el.hidden=false;intended=true;state='loading';
+      cancelAnimationFrame(frame);el.hidden=false;
+      get('main').scrollTop=0;jamPanel.scrollTop=0;intended=true;state='loading';
       room.start(song,pair);if(fromBay)room.open();select(pair);draw();load(song);
     }
   };

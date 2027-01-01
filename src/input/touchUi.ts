@@ -1,81 +1,85 @@
 import { TouchController } from './touch.js';
 
+// Work in pad radii. Filter thumb jitter before the simulation normalises direction.
+export function stickVector(x:number, y:number, running:boolean) {
+  const length = Math.hypot(x,y);
+  if (length < .14) return {x:0,y:0,outer:false};
+  if (Math.abs(x)<Math.abs(y)*.13) x=0;
+  if (Math.abs(y)<Math.abs(x)*.13) y=0;
+  const scale = Math.min(1,(length-.14)/.86)/Math.hypot(x,y);
+  return {x:x*scale,y:y*scale,outer:length >= (running ? .72 : .92)};
+}
+
 export function installTouchControls(controller: TouchController, doc: Document = document): () => void {
   const pad = doc.getElementById('move-pad');
   const stick = doc.getElementById('move-stick');
-  const light = doc.getElementById('touch-light');
-  const heavy = doc.getElementById('touch-heavy');
-  const interact = doc.getElementById('touch-use');
   const sprint = doc.getElementById('touch-sprint');
-  if (!pad || !stick || !light || !heavy || !interact || !sprint) return () => {};
-
+  if (!pad || !stick || !sprint) return () => {};
   const abort = new AbortController();
   const options = { signal: abort.signal };
-  let movePointerId: number | null = null;
-
-  const updateMove = (event: PointerEvent): void => {
-    const rect = pad.getBoundingClientRect();
-    const radius = Math.max(1, Math.min(rect.width, rect.height) / 2);
-    const dx = event.clientX - (rect.left + rect.width / 2);
-    const dy = event.clientY - (rect.top + rect.height / 2);
-    const distance = Math.hypot(dx, dy);
-    const scale = distance > radius ? radius / distance : 1;
-    const nx = (dx * scale) / radius;
-    const ny = (dy * scale) / radius;
-    controller.setMove(nx, ny);
-    const visualRadius = radius * 0.46;
-    stick.style.transform = `translate(${nx * visualRadius}px, ${ny * visualRadius}px)`;
-  };
-
-  const releaseMove = (event: PointerEvent): void => {
-    if (movePointerId !== event.pointerId) return;
-    movePointerId = null;
+  let owner:number|null=null, cx=0, cy=0, radius=1, outer=false;
+  const runners=new Set<number>();
+  function syncRun(){
+    const active=outer||runners.size>0;
+    controller.setSprint(active);
+    sprint!.classList.toggle('held',active);
+  }
+  function center(){
+    owner=null;
+    outer=false;
     controller.resetMove();
-    stick.style.transform = 'translate(0px, 0px)';
+    stick!.style.transform='';
+    syncRun();
+  }
+  function reset(){
+    runners.clear();
+    center();
+    controller.consumeIntent();
+  }
+  function move(e:PointerEvent){
+    if(owner!==e.pointerId)return;
+    const v=stickVector((e.clientX-cx)/radius,(e.clientY-cy)/radius,outer);
+    controller.setMove(v.x,v.y);
+    const auto=v.outer && doc.body.classList.contains('edge-run');
+    if(auto!==outer){outer=auto;syncRun();}
+    stick!.style.transform='translate('+v.x*radius*.46+'px,'+v.y*radius*.46+'px)';
+  }
+  pad.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    if(owner!==null)return;
+    owner=e.pointerId;
+    const rect=pad.getBoundingClientRect();
+    cx=rect.left+rect.width/2;
+    cy=rect.top+rect.height/2;
+    radius=Math.max(1,Math.min(rect.width,rect.height)/2);
+    pad.setPointerCapture(e.pointerId);
+    move(e);
+  },options);
+  pad.addEventListener('pointermove',move,options);
+  sprint.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    sprint.setPointerCapture(e.pointerId);
+    runners.add(e.pointerId);
+    syncRun();
+  },options);
+  for(const type of ['pointerup','pointercancel','lostpointercapture'] as const){
+    pad.addEventListener(type,e=>{if(e.pointerId===owner)center();},options);
+    sprint.addEventListener(type,e=>{if(runners.delete(e.pointerId))syncRun();},options);
+  }
+  const actions={
+    dodge:()=>controller.pressDodge(), light:()=>controller.pressLight(),
+    heavy:()=>controller.pressHeavy(), use:()=>controller.pressInteract()
   };
-
-  pad.addEventListener('pointerdown', (event) => {
-    event.preventDefault();
-    movePointerId = event.pointerId;
-    pad.setPointerCapture?.(event.pointerId);
-    updateMove(event);
-  }, options);
-  pad.addEventListener('pointermove', (event) => {
-    if (movePointerId === event.pointerId) updateMove(event);
-  }, options);
-  pad.addEventListener('pointerup', releaseMove, options);
-  pad.addEventListener('pointercancel', releaseMove, options);
-  pad.addEventListener('lostpointercapture', releaseMove, options);
-
-  const bindEdge = (element: HTMLElement, action: () => void): void => {
-    element.addEventListener('pointerdown', (event) => {
-      event.preventDefault();
-      element.setPointerCapture?.(event.pointerId);
+  for(const [name,action] of Object.entries(actions)){
+    doc.getElementById('touch-'+name)?.addEventListener('pointerdown',e=>{
+      e.preventDefault();
       action();
-    }, options);
-  };
-  const dodge=doc.getElementById('touch-dodge');
-  if(dodge)bindEdge(dodge,()=>controller.pressDodge());
-  bindEdge(light, () => controller.pressLight());
-  bindEdge(heavy, () => controller.pressHeavy());
-  bindEdge(interact, () => controller.pressInteract());
-
-  const stopSprint = (event: PointerEvent): void => {
-    event.preventDefault();
-    controller.setSprint(false);
-  };
-  sprint.addEventListener('pointerdown', (event) => {
-    event.preventDefault();
-    sprint.setPointerCapture?.(event.pointerId);
-    controller.setSprint(true);
-  }, options);
-  sprint.addEventListener('pointerup', stopSprint, options);
-  sprint.addEventListener('pointercancel', stopSprint, options);
-  sprint.addEventListener('lostpointercapture', stopSprint, options);
-
-  return () => {
-    controller.resetMove();
-    controller.setSprint(false);
-    abort.abort();
-  };
+    },options);
+  }
+  for(const event of ['blur','pagehide','resize','orientationchange']){
+    doc.defaultView?.addEventListener(event,reset,options);
+  }
+  doc.addEventListener('visibilitychange',reset,options);
+  doc.addEventListener('webglcontextlost',reset,{...options,capture:true});
+  return ()=>{abort.abort();reset();};
 }

@@ -99,11 +99,12 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
     const demos=Array.from(panel.querySelectorAll<HTMLButtonElement>('#moves25 button'));
     el('#moves25').hidden=false;
     const highlight=()=>demos.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===mode)));
+    let lastFrame=-1;
     const demo=()=>{
       const age=performance.now()-started;
       const frame=mode===0?drawing(id,'step',Math.floor(age/138)%4):mode===1?reactionFrame(id,age%1200):
         mode===2?cheerFrame(id,age/500):performFrame(id,age/625);
-      positionFrame(actor,frame);
+      if(frame!==lastFrame){positionFrame(actor,frame);lastFrame=frame;}
       if(!reduced.matches)frameId=requestAnimationFrame(demo);
     };
     demos.forEach((btn,i)=>btn.onclick=()=>{

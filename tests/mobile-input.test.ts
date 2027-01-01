@@ -29,3 +29,18 @@ test('keyboard and touch intents merge into one player contract', () => {
   assert.equal(merged.heavyPressed, true);
   assert.equal(merged.interactPressed, true);
 });
+
+import { stickVector } from '../src/input/touchUi.js';
+
+test('thumb drift, lane assist, diagonal limits and sprint hysteresis',()=>{
+  assert.deepEqual(stickVector(.05,.07,true),{x:0,y:0,outer:false});
+  assert.equal(stickVector(.64,.06,false).y,0);
+  assert.equal(stickVector(.01,-.7,false).x,0);
+  const v=stickVector(4,-3,false);
+  assert.equal(v.x,.8);
+  assert.ok(Math.abs(v.y+.6)<1e-9);
+  assert.equal(v.outer,true);
+  assert.equal(stickVector(.8,0,false).outer,false);
+  assert.equal(stickVector(.8,0,true).outer,true);
+  assert.equal(stickVector(.7,0,true).outer,false);
+});

@@ -44,7 +44,7 @@ import {startPassage} from '../../sim/passage.js';
 import {glamStep,venues,stars,lines} from '../../sim/glam.js';
 import {watchGraphics} from '../../platform/graphicsRecovery.js';
 import {HudLabel} from '../../render/textStyle.js';
-interface SceneRuntime { lost?:boolean; hudLabels?:HudLabel[]; press?:{at:number;ms:number;heavy:boolean}; loader:VenueLoader; panorama?:any; bikes?:any[]; health:any; frostChoice?:boolean; chain:any; meter:any; passageArt:PassageArt; bandText:any; venue:any; show:ReturnType<typeof installShow>; taps:Set<string>; status:any; guide:any; fx:ImpactLayer; rehearsal:ReturnType<typeof installRehearsal>; world:ReturnType<typeof createWorld>; encounter:ReturnType<typeof createRatHoleEncounter>; clock:FixedStepClock; currentKeys:Set<string>; previousKeys:Set<string>; touchController:TouchController; disposeTouch:()=>void; graphics:any; text:any; hpText:any; moveText:any; presenter:ActorPresenter; debugMode:DebugGeometryMode; layers:any[]; }
+interface SceneRuntime { padUI?:HTMLElement|null; lost?:boolean; hudLabels?:HudLabel[]; press?:{at:number;ms:number;heavy:boolean}; loader:VenueLoader; panorama?:any; bikes?:any[]; health:any; frostChoice?:boolean; chain:any; meter:any; passageArt:PassageArt; bandText:any; venue:any; show:ReturnType<typeof installShow>; taps:Set<string>; status:any; guide:any; fx:ImpactLayer; rehearsal:ReturnType<typeof installRehearsal>; world:ReturnType<typeof createWorld>; encounter:ReturnType<typeof createRatHoleEncounter>; clock:FixedStepClock; currentKeys:Set<string>; previousKeys:Set<string>; touchController:TouchController; disposeTouch:()=>void; graphics:any; text:any; hpText:any; moveText:any; presenter:ActorPresenter; debugMode:DebugGeometryMode; layers:any[]; }
 function runtime(scene:any):SceneRuntime { return scene.__pollyRuntime as SceneRuntime; }
 function isMoveStage(stage:string):boolean { return stage==='MOVE1'||stage==='MOVE2'; }
 function render(scene:any):void {const r=runtime(scene),g=r.graphics,w=r.world,c=w.club,offset=c.inside?0:cameraOffsetX(w.polly.position.x);g.clear();r.passageArt.draw(w.passage);r.venue.setVisible(c.inside);const depth=w.punk?.rust?.ride?9700:-400;if(r.venue.depth!==depth)r.venue.setDepth(depth);
@@ -80,6 +80,14 @@ if(c.inside&&!rust?.ride){
 for(let i=0;i<r.layers.length;i++){const def=RAT_HOLE_LAYERS[i];const sx=ratHoleLayerScreenX(def,offset);r.layers[i].setVisible(!c.inside&&sx<960&&sx+def.width>0);r.layers[i].setPosition?.(sx,0);}const music=r.rehearsal.performance(w.elapsedMs);const actors=[w.polly,...w.enemies].sort((a,b)=>a.position.y-b.position.y);r.presenter.removeMissing(actors.map(a=>a.id));const fallbackIds=new Set<string>();for(const actor of actors)if(r.presenter.syncActor(actor,offset,music,c.finished,stage.wet&&!rust?.ride,stage.hue).fallback)fallbackIds.add(actor.id);for(const b of blockDescriptors(w).filter(b=>fallbackIds.has(b.id)).sort((a,b)=>a.depth-b.depth)){const sx=b.x-offset,sy=b.y;g.fillStyle(0x000000,.35);g.fillEllipse(sx-20,sy-8,40,12);g.fillStyle(b.color,1);g.fillRect(sx-b.width/2,sy-b.height,b.width,b.height);g.fillStyle(0x111111,1);g.fillRect(sx-24,sy-b.height-12,48,6);g.fillStyle(0x7bd36d,1);g.fillRect(sx-24,sy-b.height-12,48*(Math.max(0,b.hp)/b.maxHp),6);}r.fx.draw(w,offset,music);if(r.debugMode==='GEOMETRY')for(const d of debugGeometryDescriptors(w)){const color=d.kind==='BODY'?0x55ccff:d.kind==='HURT'?0x66ff88:0xffee55;g.lineStyle(d.kind==='ATTACK'?3:2,color,.95);g.strokeRect(d.x-offset,d.y,d.width,d.height);}g.fillStyle(0x100a19,.93);g.fillRect(12,12,288,62);
 r.guide.setVisible(!w.passage);
 const f=w.polly.performance;
+const timing=readiness(w.polly);
+if(r.padUI){
+  const state=r.padUI.dataset;
+  const attack=rust?.ride?'ready':w.polly.buffered||w.polly.queuedLight?'queued':timing.canQueue?'queue':timing.left?'wait':'ready';
+  const dodge=f?.ready&&!rust?.ride?'wait':'ready';
+  if(state.attack!==attack)state.attack=attack;
+  if(state.dodge!==dodge)state.dodge=dodge;
+}
 const hud=!(w.punk?.prog&&w.punk.room===1)&&!((w.punk?.death||w.punk?.winter)&&w.punk.room===2)&&!!f&&!w.gig&&!w.passage&&!c.finished&&w.polly.hp>0;
 r.chain.setVisible(hud);r.meter.setVisible(hud);
 if(hud&&f){
@@ -120,8 +128,8 @@ r.health.setText(Math.ceil(hp)+'/'+max).setVisible(true);
 const wave=r.encounter.stage==='E3'||w.sliceComplete?3:['E2','MOVE2'].includes(r.encounter.stage)?2:1;
 r.text.setText('RAT HOLE    /    WAVE '+wave+' of 3');
 r.hpText.setText(w.polly.hp<=0?'G GARAGE    R RETRY':w.flash&&w.flash.until>w.elapsedMs?w.flash.text:r.debugMode==='GEOMETRY'?w.polly.state+'   '+r.encounter.stage+'   COMBO '+w.polly.comboIndex:
-  w.polly.heldPickupId?'ARMED   /   L TO DROP':document.body.classList.contains('touch-capable')?'LIGHT ×3  /  LIGHT ×2 + HEAVY':'J HIT  K SMASH  L USE  G GARAGE');
-const p=w.polly, timing=readiness(p),j=w.jax;
+  w.polly.heldPickupId?(r.padUI?'ARMED   /   USE TO DROP':'ARMED   /   L TO DROP'):document.body.classList.contains('touch-capable')?'LIGHT ×3  /  LIGHT ×2 + HEAVY':'J HIT  K SMASH  L USE  G GARAGE');
+const p=w.polly,j=w.jax;
 const st=c.stage;
 const clash=st.duelUntil>w.elapsedMs?st.duelName.toUpperCase()+'  /  '+(w.lineup.drums.id==='blitz'?'PIT SHIELD':'LANE SHATTER'):
   st.finishBy>w.elapsedMs?'RIVALRY • LAND K  '+((st.finishBy-w.elapsedMs)/1000).toFixed(1)+'s':'';
@@ -434,7 +442,7 @@ const bandText=this.add.text(26,109,'',{fontFamily:'monospace',fontSize:'13px',f
 const chain=this.add.text(321,17,'',{fontFamily:'monospace',fontSize:'14px',fontStyle:'bold',color:'#ffda75'}).setDepth(10000);
 const meter=this.add.text(321,45,'',{fontFamily:'monospace',fontSize:'12px',fontStyle:'bold',color:'#8bffe0'}).setDepth(10000);
 const health=this.add.text(286,38,'',{fontFamily:'monospace',fontSize:'12px',fontStyle:'bold',color:'#ff96b4'}).setOrigin(1,0).setDepth(10000);
-this.__pollyRuntime={loader,health,chain,meter,passageArt:new PassageArt(this),bandText,venue:this.add.image(0,0,"club").setOrigin(0,0).setDepth(-400).setVisible(false),show,taps,status,guide,rehearsal,fx:new ImpactLayer(this),world,encounter,clock:new FixedStepClock(),currentKeys,previousKeys:new Set<string>(),touchController,disposeTouch,presenter,debugMode:'AESTHETIC',layers:[],graphics:this.add.graphics().setDepth(9900),text:this.add.text(26,19,'',{fontFamily:'monospace',fontSize:'15px',fontStyle:'bold',color:'#ffdb89'}).setScrollFactor(0).setDepth(10000),hpText:this.add.text(26,54,'',{fontFamily:'monospace',fontSize:'11px',color:'#e5d7dc'}).setScrollFactor(0).setDepth(10000),moveText:this.add.text(720,88,'',{fontFamily:'monospace',fontSize:'34px',fontStyle:'bold',color:'#ffe276',stroke:'#111111',strokeThickness:5}).setScrollFactor(0).setDepth(10000)} as SceneRuntime;const keys=new AbortController();
+this.__pollyRuntime={padUI:document.body.classList.contains("touch-capable")?document.getElementById("touch-controls"):null,loader,health,chain,meter,passageArt:new PassageArt(this),bandText,venue:this.add.image(0,0,"club").setOrigin(0,0).setDepth(-400).setVisible(false),show,taps,status,guide,rehearsal,fx:new ImpactLayer(this),world,encounter,clock:new FixedStepClock(),currentKeys,previousKeys:new Set<string>(),touchController,disposeTouch,presenter,debugMode:'AESTHETIC',layers:[],graphics:this.add.graphics().setDepth(9900),text:this.add.text(26,19,'',{fontFamily:'monospace',fontSize:'15px',fontStyle:'bold',color:'#ffdb89'}).setScrollFactor(0).setDepth(10000),hpText:this.add.text(26,54,'',{fontFamily:'monospace',fontSize:'11px',color:'#e5d7dc'}).setScrollFactor(0).setDepth(10000),moveText:this.add.text(720,88,'',{fontFamily:'monospace',fontSize:'34px',fontStyle:'bold',color:'#ffe276',stroke:'#111111',strokeThickness:5}).setScrollFactor(0).setDepth(10000)} as SceneRuntime;const keys=new AbortController();
 const state=runtime(this);
 state.hudLabels=(['text','hpText','bandText','health','chain','meter','status','moveText','guide'] as const)
   .map(key=>state[key]=new HudLabel(state[key]));

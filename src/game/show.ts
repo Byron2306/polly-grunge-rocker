@@ -1,3 +1,4 @@
+import {installPocket} from '../platform/pocket.js';
 import {modes,paceName,type Pace} from '../sim/coach.js';
 import {cinema} from './cinema.js';
 import {gigs as sides,booked} from '../sim/bSides.js';
@@ -65,6 +66,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     <button id="back">BACK</button>
   </div></div>`;
   document.body.append(title);
+  if(document.body.classList.contains("touch-capable"))installPocket(title);
   title.querySelector<HTMLElement>('#poster')!.style.backgroundImage='url("'+asset('assets/title.png')+'")';
   const btn=(id:string)=>title.querySelector<HTMLButtonElement>('#'+id)!;
   const extras=btn('tour');
@@ -318,6 +320,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     if(active)encore(w);
   });
   function key(e:KeyboardEvent){
+    if(title.querySelector("#pocket[open]"))return;
     if(film.visible()){e.stopImmediatePropagation();film.key(e);return;}
     if(story.visible()){
       e.stopImmediatePropagation();story.key(e);return;
