@@ -314,7 +314,7 @@ intent.heavyPressed ||= r.taps.has('KeyK');
 intent.dodgePressed ||= r.taps.has('Space');
 intent.interactPressed ||= r.taps.has('KeyL');
 r.taps.clear();
-if(!r.show.running())return;
+if(!r.show.running()||r.show.entrance())return;
 if(intent.interactPressed&&r.world.punk?.secret!==undefined&&r.world.club.delay)
   r.world.club.delay=dt;
 if(!intent.interactPressed&&r.show.holdCard(dt)){r.previousKeys=new Set(r.currentKeys);return;}
@@ -414,6 +414,7 @@ this.input.on('pointerdown',()=>{if(!show.running()||world.gig)return;if((world.
 this.scene.setVisible(false);
 },update(this:any,_time:number,delta:number){
   const r=runtime(this);
+  if(r.show.screening())return;
   const running=r.show.running();
   const id=running?venueFor(r.world):undefined;
   const ready=r.loader.ready(id);
@@ -425,7 +426,7 @@ this.scene.setVisible(false);
     r.layers=RAT_HOLE_LAYERS.map(layer=>this.add.image(layer.worldX,0,layer.assetKey).setOrigin(0,0).setDepth(layer.depth));
   }
   r.rehearsal.frame(r.world.jax.enabled,r.world.club.bass,r.world);r.clock.advance(delta,dt=>combatStep(this,dt));
-  if(venueFor(r.world)===id){
+  if(r.show.running()&&venueFor(r.world)===id){
     render(this);
     r.show.soundFrame(r.moveText.visible?r.moveText.text:'');
   }

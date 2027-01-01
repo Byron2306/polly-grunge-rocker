@@ -33,7 +33,7 @@ export function installStory(saves:ReturnType<typeof installSaves>,audio:StageAu
   #tape article{position:absolute;left:41%;right:3%;top:11.4cqw}
   #tape small{display:block;text-transform:uppercase;letter-spacing:.09em;font-size:1.42cqw;color:#a6ffe9}
   #tape h2{font:italic 1000 5.5cqw/1 sans-serif;letter-spacing:-.23cqw;text-transform:uppercase;color:var(--ink);margin:1.6cqw 0 1.1cqw;text-shadow:.28cqw .28cqw #180c22}
-  #tape p{margin:0;font:700 2.5cqw/1.24 system-ui,sans-serif;text-wrap:pretty;text-shadow:0 .16cqw #000}
+  #tape p{margin:0;font:700 2.5cqw/1.24 sans-serif;text-wrap:wrap;text-shadow:0 .16cqw #000}
   #tape .answers{position:absolute;left:41%;right:3%;bottom:10cqw;display:flex;gap:1cqw}
   #tape .answers button{flex:1;text-align:left;line-height:1.22;border-color:var(--ink);font-size:1.65cqw}
   #tape .index{position:absolute;inset:10cqw 3cqw 3cqw;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(8,minmax(0,1fr));gap:.65cqw 1.2cqw}
@@ -41,15 +41,42 @@ export function installStory(saves:ReturnType<typeof installSaves>,audio:StageAu
   #tape .index strong{color:#ffcd55;font:italic 1000 2.6cqw sans-serif}
   #tape .index small{font-size:1.25cqw;margin-bottom:.2cqw}
   #tape .index button:nth-child(even){border-left-color:#74ffdd}
-  #tape progress{width:12cqw;accent-color:var(--ink);height:1cqw}
+  #tape meter{width:12cqw;accent-color:var(--ink);height:1cqw}
+  #tape .panel{position:absolute;left:0;top:8cqw;width:63cqw;height:40.5cqw;overflow:hidden;clip-path:polygon(0 0,100% 0,82% 100%,0 100%);background:#1d1320}
+  #tape .still{position:absolute;inset:0;background-size:200% 400%;background-repeat:no-repeat}
+  #tape .panel:after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 42%,#10091977 76%,#100919 98%),linear-gradient(transparent 60%,#0a0615bf)}
+  #tape .panel i{position:absolute;width:.45cqw;height:.2cqw;background:#ffe996;border-radius:100%;animation:tapeDust 5s linear infinite;z-index:1}
+  @keyframes tapeDust{0%{transform:translate(0,3cqw);opacity:0}45%{opacity:.84}100%{transform:translate(5cqw,-10cqw);opacity:0}}
+  #tape .panel[data-stop="4"] i,#tape .panel[data-stop="5"] i{background:#a4ebff;animation-name:flurry;animation-duration:3s}
+  #tape .panel[data-stop="4"] i{height:2.4cqw;width:.09cqw;animation-duration:1.2s}
+  @keyframes flurry{from{transform:translate(6cqw,-30cqw) rotate(15deg);opacity:0}45%{opacity:.68}to{transform:translate(-6cqw,22cqw) rotate(15deg);opacity:0}}
+  #tape .panel:is([data-stop="1"],[data-stop="2"],[data-stop="6"],[data-stop="7"]):before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(112deg,transparent 36%,#ffc27733 47%,transparent 52%);animation:passing 5s linear infinite}
+  @keyframes passing{0%,50%{transform:translateX(-85%)}100%{transform:translateX(85%)}}
+  #tape .film .face{left:32cqw;top:21.8cqw;width:24cqw;transform:rotate(-5deg);border:.35cqw solid #120817}
+  #tape .film article{left:59cqw;right:2.7cqw;top:10.6cqw}
+  #tape .film h2{font-size:4.6cqw;margin:1cqw 0}
+  #tape .film p{font-size:2.13cqw;line-height:1.24}
+  #tape .film .answers{left:58cqw;right:2.2cqw;bottom:9cqw}
+  #tape .film .answers button{padding:.8cqw;font-size:1.55cqw}
+  #tape .film small{font-size:1.29cqw}
+  #tape .film .place{opacity:.2}
+  #tape .film .still{animation:tracking 9s ease-out both}
+  @keyframes tracking{from{transform:scale(1.01)}to{transform:scale(1.12)}}
+  @media(prefers-reduced-motion:reduce){#tape .film .still,#tape .panel i,#tape .panel:before{animation:none!important;opacity:0}}
   </style><main><div class="place"></div><header><b>BEHIND THE NOISE</b><span></span><button class="skip"></button></header>
-  <section><div class="face"></div><article aria-live="polite" aria-atomic="true"><small></small><h2></h2><p></p></article>
-  <div class="answers"></div><footer><button class="prev">◀ BACK</button><progress aria-label="Scene progress"></progress><output></output><button class="listen">↻ PLAY</button><button class="vox">VOX</button><button class="auto">AUTO</button><button class="next">NEXT ▶</button></footer></section><div class="index"></div></main>`;
+  <section><div class="panel" hidden><div class="still"></div></div><div class="face"></div><article aria-live="polite" aria-atomic="true"><small></small><h2></h2><p></p></article>
+  <div class="answers"></div><footer><button class="prev">◀ BACK</button><meter aria-label="Scene progress"></meter><output></output><button class="listen">↻ PLAY</button><button class="vox">VOX</button><button class="auto">AUTO</button><button class="next">NEXT ▶</button></footer></section><div class="index"></div></main>`;
   document.body.append(el);
   const get=(q:string)=>el.querySelector<HTMLElement>(q)!;
   const button=(q:string)=>el.querySelector<HTMLButtonElement>(q)!;
   const skip=button('.skip'),next=button('.next'),prev=button('.prev'),answers=get('.answers'),index=get('.index');
   const listen=button('.listen'),vox=button('.vox'),auto=button('.auto');
+  const panel=get('.panel'),still=get('.still');
+  for(let n=0;n<18;n++){
+    const dot=document.createElement('i');
+    Object.assign(dot.style,{left:(n*37%91)+'%',top:(20+n*31%80)+'%',animationDelay:-n*.41+'s'});
+    panel.append(dot);
+  }
   let advance=false,timer=0;
   function cancel(){
     clearTimeout(timer);audio.stop();listen.textContent='↻ PLAY';
@@ -68,7 +95,7 @@ export function installStory(saves:ReturnType<typeof installSaves>,audio:StageAu
   }
   el.oncancel=e=>{e.preventDefault();leave();};
   function archive(){
-    mount();browsing=true;leave=()=>el.close();skip.textContent='MAP ×';
+    mount();get('main').classList.remove('film');browsing=true;leave=()=>el.close();skip.textContent='MAP ×';
     get('section').hidden=true;index.hidden=false;index.replaceChildren();
     get('main').style.removeProperty('--ink');
     get('.place').style.backgroundImage='url("'+asset('assets/districts.webp')+'")';
@@ -88,11 +115,19 @@ export function installStory(saves:ReturnType<typeof installSaves>,audio:StageAu
   }
   function scene(i:number,title:string,location:string,lines:Line[],done:()=>void,choice?:ReturnType<typeof opening>,replay=false){
     mount();browsing=false;index.hidden=true;get('section').hidden=false;
+    get('main').classList.toggle('film',i<8);
+    panel.hidden=i>=8;
+    if(i<8){
+      const file=title===codas[i]?'codafilm':'roadfilm';
+      Object.assign(still.style,{backgroundImage:'url("'+asset('assets/'+file+'.webp')+'")',
+        backgroundPosition:(i%2*100)+'% '+(Math.floor(i/2)*100/3)+'%'});
+      panel.dataset.stop=file==='roadfilm'?String(i):'after';
+    }
     audio.ambience(i===7&&title===codas[7]?2:i);
     leave=()=>{cancel();audio.ambience(-1);if(!replay)el.close();done();};
     skip.textContent=replay?'TAPES ×':i===8?'CLOSE ×':'SKIP »';
     get('header span').textContent=(i===8?'GARAGE':stops[i].toUpperCase())+' / '+title.toUpperCase();
-    Object.assign(get('.place').style,{backgroundImage:'url("'+asset('assets/'+covers[i])+'")',backgroundSize:i>=2&&i<8?'200% 200%':'cover',backgroundPosition:'left top'});
+    Object.assign(get('.place').style,{backgroundImage:i<8?'none':'url("'+asset('assets/'+covers[i])+'")',backgroundSize:i>=2&&i<8?'200% 200%':'cover',backgroundPosition:'left top'});
     const saved=saves.tour().tapes[i];
     let page=0,answered=false;
     function read(){
@@ -120,7 +155,12 @@ export function installStory(saves:ReturnType<typeof installSaves>,audio:StageAu
       get('small').textContent=location;
       get('h2').textContent=who;get('p').textContent=line;
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-        face.animate([{opacity:.45,translate:'-2.4cqw 0'},{opacity:1,translate:'0 0'}],{duration:190});
+        face.getAnimations().forEach(animation=>animation.cancel());
+        face.animate([{opacity:.3,translate:'-4cqw 1cqw',scale:.92},{opacity:1,translate:'0 0',scale:1}],{duration:280,easing:'ease-out'});
+        if(i<8){
+          face.animate([{scale:1},{scale:1.055}],{duration:3600,delay:280,fill:'forwards',easing:'ease-out'});
+          still.style.transformOrigin=page%2?'62% 48%':'29% 46%';
+        }
         get('article').animate([{opacity:.3,translate:'1cqw 0'},{opacity:1,translate:'0 0'}],{duration:170});
       }
       const last=page===lines.length-1;
@@ -128,7 +168,7 @@ export function installStory(saves:ReturnType<typeof installSaves>,audio:StageAu
       next.hidden=!!choice&&last&&!answered;
       next.textContent=last?(replay?'TAPES ↗':choice?'PLAY ▶':'DONE ✓'):'NEXT ▶';
       get('output').textContent=next.hidden?(saved?'REPLAY • SAVED ✓':'CHOOSE'):(page+1)+' / '+lines.length;
-      const progress=el.querySelector('progress')!;progress.max=lines.length;progress.value=page+1;
+      const progress=el.querySelector('meter')!;progress.max=lines.length;progress.value=page+1;
       if(choice&&next.hidden){
         choice.answers.forEach((answer,k)=>{
           const b=document.createElement('button');
