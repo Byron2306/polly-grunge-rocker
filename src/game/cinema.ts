@@ -174,7 +174,7 @@ export function cinema(deck:ReturnType<typeof installRehearsal>,audio:StageAudio
         g.fillStyle=i%2?ink:'#ffc96e';g.fillRect((i*151+28*Math.sin(beat*.36+i))%960,(i*71+time*.072)%456,4,6);
       }
       g.fillStyle='#0c0616eb';g.fillRect(0,0,960,64);g.fillRect(0,442,960,98);
-      text(end?'UNIT 13   ★   ALL AGES   /   NO COVER CHARGE':'NOBODY OWNS THE NOISE',480,43,33,ink);
+      text(end?'UNIT 13   /   ALL AGES   /   NO COVER CHARGE':'NOBODY OWNS THE NOISE',480,43,33,ink);
       const n=cast.indexOf(feature),sheet=3+Math.floor(n/5);
       if(!wide&&n>=0&&ready(sheet)){
         const x=act%2?20:766;
@@ -183,7 +183,7 @@ export function cinema(deck:ReturnType<typeof installRehearsal>,audio:StageAudio
         g.fillStyle='#110818';g.fillRect(x,254,174,34);
         text(feature.toUpperCase(),x+87,279,23,ink);
       }
-      const lines=line<0?[choice===1?'THE MASTERS   /   ON AIR':'LIVE FROM THE ROOF']:script[line].split(/ {3,}(?=[A-Z]+ \/)/).filter(Boolean);
+      const lines=line<0?[choice===1?'THE MASTERS   /   ON AIR':'LIVE FROM THE ROOF']:script[line].replace('★','/').split(/ {3,}(?=[A-Z]+ \/)/).filter(Boolean);
       lines.forEach((msg,i)=>text(msg,480,lines.length===1?480:468+i*26,22,'#fff0d5'));
       bar.style.transform='scaleX('+Math.min(1,time/45000)+')';
       if(end&&line===script.length-1)button.textContent='AFTER SHOW ▶';
