@@ -209,7 +209,7 @@ export class Live {
     return true;
   }
   release(){
-    this.score={};this.ticket++;this.swap++;this.controller?.abort();this.prepare=undefined;
+    this.score={};this.ticket++;this.swap++;this.controller?.abort();this.controller=undefined;this.prepare=undefined;this.trimAt=Infinity;
     this.pause();this.rooms.clear();this.buffers.clear();this.studio=false;this.extending=Promise.resolve();
   }
   private controller?:AbortController;
@@ -405,7 +405,7 @@ export class Live {
           src.connect(gain);gain.connect(this.strips[0].meter);
           this.calls.push({at:start,end:when,name:p.kit.toUpperCase(),voices:[{id:p.kit,key:clip.bank+clip.slot}]});
           src.start(start,offset,when-start);
-          src.onended=()=>src.disconnect();this.remember(this.breaks,src);
+          src.onended=()=>{src.disconnect();gain.disconnect();};this.remember(this.breaks,src);
         }
       }
       return;
@@ -423,6 +423,10 @@ export class Live {
     gain.gain.setValueAtTime(amp,at);gain.gain.setValueAtTime(amp,at+span-.12);
     gain.gain.linearRampToValueAtTime(0,at+span);
     src.connect(gain);gain.connect(this.strips[index].meter);
+    src.onended=()=>{
+      src.disconnect();gain.disconnect();
+      if(this.response?.source===src)this.response=undefined;
+    };
     src.start(at);
     this.response={source:src,gain,at,voices:[{id}],end:at+span,name:custom?id.toUpperCase()+' '+mode.genre+' '+mode.level:names[mode]};
   }
@@ -522,7 +526,10 @@ export class Live {
         const path=original?'sonoris/glass-crown/'+id+'.flac':'sonoris/tour/'+song+'/'+id+'.ogg';
         const res=await fetch(asset(path),{signal:controller.signal});
         if(!res.ok)throw Error('Missing '+id);
-        const b=await decoder.decodeAudioData(await res.arrayBuffer());
+        const raw=await res.arrayBuffer();
+        controller.signal.throwIfAborted();
+        const b=await decoder.decodeAudioData(raw);
+        controller.signal.throwIfAborted();
         const seconds=id==='breaks'?19*span:id==='rivals'?14*span:duration;
         // Chromium exposes up to one extra Vorbis block. Loops and clips use exact score endpoints.
         if(b.duration<seconds-.001||b.duration>seconds+.034)throw Error('Unaligned '+id);

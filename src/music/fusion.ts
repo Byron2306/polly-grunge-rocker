@@ -15,6 +15,7 @@ export function installFusion(panel:HTMLElement,audio:HTMLAudioElement,ctx?:Audi
   for(const g of gains){g.gain.value=0;g.connect(ctx!.destination);}
   let live=true,drums=true,bass=true,duo=false,recruited=false,failed=false;
   let part:AudioBuffer|undefined,source:AudioBufferSourceNode|undefined;
+  let pending:AbortController|undefined;
   let origin=0,ticket=0,previous='';
   function stop(){
     if(source){source.stop();source.disconnect();source=undefined;}
@@ -63,21 +64,25 @@ export function installFusion(panel:HTMLElement,audio:HTMLAudioElement,ctx?:Audi
   events.forEach(name=>audio.addEventListener(name,stop));
   return {
     tick,
-    clear(){ticket++;stop();part=undefined;},
+    clear(){ticket++;pending?.abort();pending=undefined;stop();part=undefined;},
     async load(id:string){
+      pending?.abort();
       const n=++ticket;
       stop();part=undefined;failed=false;update();
       if(!ctx)return;
       try{
-        const response=await fetch(asset('assets/music/'+id+'-guests.mp3'));
+        const {signal}=pending=new AbortController();
+        const response=await fetch(asset('assets/music/'+id+'-guests.mp3'),{signal});
         if(!response.ok)throw Error();
-        const decoded=await ctx.decodeAudioData(await response.arrayBuffer());
+        const raw=await response.arrayBuffer();
+        if(n!==ticket)return;
+        const decoded=await ctx.decodeAudioData(raw);
         if(decoded.numberOfChannels!==2||Math.abs(decoded.duration-80)>.08)throw Error();
         if(n===ticket)part=decoded;
-      }catch{if(n===ticket)failed=true;}
+      }catch{if(n===ticket)failed=true;}finally{if(n===ticket)pending=undefined;}
     },
     dispose(){
-      ticket++;stop();part=undefined;
+      ticket++;pending?.abort();pending=undefined;stop();part=undefined;
       events.forEach(name=>audio.removeEventListener(name,stop));
       gains.forEach(g=>g.disconnect());
     }

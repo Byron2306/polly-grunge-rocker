@@ -217,8 +217,9 @@ export async function studioParts(decoder:BaseAudioContext,song:Song,signal:Abor
   };
   const [chart,bank]:[Chart,Samples]=await Promise.all([
     fetchPart('sonoris/'+song+'.json').then(r=>r.json()),
-    cached??fetchPart('assets/music/studio.ogg').then(r=>r.arrayBuffer()).then(x=>decoder.decodeAudioData(x)).then(splitBank)
+    cached??fetchPart('assets/music/studio.ogg').then(r=>r.arrayBuffer()).then(x=>{signal.throwIfAborted();return decoder.decodeAudioData(x);}).then(splitBank)
   ]);
+  signal.throwIfAborted();
   const buffers=new Map<string,AudioBuffer>();
   const jobs=new Map<string,Work>();
   // A fight only uses a few solo slots. Render each requested slot in its
@@ -247,7 +248,9 @@ export async function studioParts(decoder:BaseAudioContext,song:Song,signal:Abor
           if((song!=='rent'&&song!=='chainsaw')||!['bass','guitars','lead','drums'].includes(name))
             throw Error('Missing chart: '+name);
           const response=await fetchPart('sonoris/tour/'+song+'/'+name+'.ogg');
-          const stem=await decoder.decodeAudioData(await response.arrayBuffer());
+          const raw=await response.arrayBuffer();
+          signal.throwIfAborted();
+          const stem=await decoder.decodeAudioData(raw);
           if(Math.abs(stem.duration-80)>.035)throw Error('Unaligned '+name);
           if(signal.aborted)throw Error('Superseded');
           buffers.set(name,stem);
@@ -257,7 +260,7 @@ export async function studioParts(decoder:BaseAudioContext,song:Song,signal:Abor
         if(!fallback){
           try{
             const first=!worker;
-            worker??=new Worker('dist/music/renderWorker.js?r28',{type:'module'});
+            worker??=new Worker('dist/music/renderWorker.js?r29a',{type:'module'});
             pcm=await run(worker,{...job,bank:first?bank:undefined,scratch},signal);
             scratch=pcm;
           }catch{if(signal.aborted)throw Error('Superseded');worker?.terminate();worker=undefined;fallback=true;}

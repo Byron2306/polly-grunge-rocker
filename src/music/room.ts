@@ -199,6 +199,10 @@ export function installRoom(host:HTMLElement,live:Live,callbacks:{
   };
   select('jamKit').onchange=select('jamGuitar').onchange=()=>callbacks.select({kit:select('jamKit').value,guitar:select('jamGuitar').value});
   select('jamSong').onchange=()=>{config.song=select('jamSong').value as Song;callbacks.recall(config,0);};
+  function paint(id:string,text:string){
+    const node=get(id);
+    if(node.textContent!==text)node.textContent=text;
+  }
   return {
     open(){room.hidden=false;draw();},
     start(song:Song,p:Pair){
@@ -212,10 +216,10 @@ export function installRoom(host:HTMLElement,live:Live,callbacks:{
     frame(){
       if(room.hidden)return;
       const status=callbacks.status();
-      get('barE').textContent=status==='live'?'BAR '+(1+Math.floor(live.time/barTime(config.song))):status.toUpperCase();
-      get('actionE').textContent=status!=='live'?(status==='loading'?'Loading parts…':'Stereo fallback • jam needs live parts'):
-        live.left>0?'Lineup change in '+live.left.toFixed(1)+'s':live.spotlight||last||'Ready • start a jam or shape the mix';
-      get('playE').textContent=live.running?'PAUSE':'PLAY';
+      paint('barE',status==='live'?'BAR '+(1+Math.floor(live.time/barTime(config.song))):status.toUpperCase());
+      paint('actionE',status!=='live'?(status==='loading'?'Loading parts…':'Stereo fallback • jam needs live parts'):
+        live.left>0?'Lineup change in '+live.left.toFixed(1)+'s':live.spotlight||last||'Ready • start a jam or shape the mix');
+      paint('playE',live.running?'PAUSE':'PLAY');
       if(dirty){dirty=false;bondControls();if(tab==='history')list();}
     },
     end(){

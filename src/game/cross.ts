@@ -172,13 +172,15 @@ export function installCross(parent:HTMLElement,saves:ReturnType<typeof installS
     const ticket=token;
     try{
       live??=new Live(context());
-      live.unlock();await live.ready('glam');
-      if(ticket!==token)return;
+      live.unlock();
       const s=saves.tour(),student=studyMode?pupil.value:lessons[index][0];
       const preview=learning();
       if(!studyMode)preview.skills[code(index)]=s.learning.skills[code(index)]||20;
       live.skills=preview;live.useLessons(wet);live.setAuto(false);live.volume(s.settings.volume);
-      live.play({kit:strip()===0?student:'jax',guitar:strip()===1?student:'vix'},0);
+      const pair={kit:strip()===0?student:'jax',guitar:strip()===1?student:'vix'};
+      await live.ready('glam',pair);
+      if(ticket!==token)return;
+      live.play(pair,0);
       live.solo(solo?strip():-1);
       btn(wet?'wet':'dry').setAttribute('aria-pressed','true');
       if(studyMode){
@@ -217,7 +219,7 @@ export function installCross(parent:HTMLElement,saves:ReturnType<typeof installS
           const tone=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime;
           tone.frequency.value=bar<4?440:880;gain.gain.value=.18*volume;
           gain.gain.exponentialRampToValueAtTime(.001,t+.07);
-          tone.connect(gain);gain.connect(ctx.destination);tone.start();tone.stop(t+.08);
+          tone.connect(gain);gain.connect(ctx.destination);tone.onended=()=>{tone.disconnect();gain.disconnect();};tone.start();tone.stop(t+.08);
         }
       }
       say((jam?'JAM':'LESSON')+'  /  '+(bar<4?'COUNT IN  '+(4-bar):'PLAY  '+(step+1)+' / 4'));

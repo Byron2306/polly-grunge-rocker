@@ -287,7 +287,9 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   document.querySelector<HTMLButtonElement>('#backBay')!.onclick=()=>garage.open();
   btn('backstage').onclick=()=>backstage();
   function backstage(){
-    stop();deck.stop();room.open();
+    // Every backstage departure creates a fresh fight. Keeping the old
+    // transport here would overlap the Garage or Studio's entire next mix.
+    stop();deck.city(false);room.open();
   }
   function ratExit(){
     if(w.club.finished&&w.club.bass&&!w.club.encore&&!w.gig)story.arrive(0,backstage);
@@ -381,7 +383,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
         const a=w.gig;
         if(a.done&&!room.visible()){
           if(a.won)saves.recruit(a.id);
-          stop();deck.stop();
+          stop();deck.city(false);
           room.open(a.won?a.id.toUpperCase()+' joined! Select their card to equip.':
             (w.polly.hp<=0?'KO':a.id==='lux'?a.count+'/4 spotlights':a.id==='iris'||a.id==='blitz'?'Missed the pattern':a.id==='rook'?a.count+'/2 charges':'Lane lost or too few hits')+' • '+gigs[a.id].tip);
         }

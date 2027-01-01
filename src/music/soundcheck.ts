@@ -52,8 +52,10 @@ export function soundcheck(title:HTMLElement,choose:(id:string)=>void){
   const buttons=Array.from(box.querySelectorAll<HTMLButtonElement>('nav button'));
   const desc=box.querySelector('article p')!;
   const ticks=Array.from({length:16},()=>box.querySelector('#pulse')!.appendChild(document.createElement('i')));
-  let local='';
-  function release(){if(local)URL.revokeObjectURL(local);local='';}
+  function release(){
+    player.onloadedmetadata=null;player.onerror=null;
+    player.removeAttribute('src');player.load();
+  }
   async function play(id:string,offset=0){
     const n=++serial;
     selected=id;
@@ -75,17 +77,8 @@ export function soundcheck(title:HTMLElement,choose:(id:string)=>void){
     const pulse=id==='rook'?[0,3,6,8,11,14]:id==='jax'?[0,3,6,8,11]:id==='prog'?[0,3,5,7,10,12,14]:id==='death'?[0,1,3,4,6,8,10,11,12,15]:id==='black'?[0,2,4,6,8,10,12,14]:[0,4,8,12];
     ticks.forEach((el,i)=>el.classList.toggle('accent',pulse.includes(i)));
     player.pause();release();
-    let url=asset('assets/music/'+recording(isPair?'backline':'rent',id)+'.mp3');
-    if(!url.startsWith('blob:')){
-      try{
-        const r=await fetch(url);
-        if(!r.ok)throw Error();
-        const bytes=await r.blob();
-        if(n!==serial)return;
-        url=local=URL.createObjectURL(bytes);
-      }catch{if(n===serial)desc.textContent='Missing recording. Tap Restart to retry.';return;}
-    }
-    player.src=url;
+    player.onerror=()=>{if(n===serial)desc.textContent='Missing recording. Tap Restart to retry.';};
+    player.src=asset('assets/music/'+recording(isPair?'backline':'rent',id)+'.mp3');
     player.onloadedmetadata=()=>{if(n===serial)player.currentTime=offset;};
     void player.play().catch(()=>{if(n===serial)desc.textContent='Audio stopped. Tap Restart to retry.';});
   }

@@ -77,7 +77,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
   }
   let id:Musician='jax',frame=0,playing=false,attempt=false,index=0,start=0,silent=false,ticket=0;
   function stop(){
-    ticket++;cancelAnimationFrame(frameId);cancelAnimationFrame(frame);audio.pause();live.release();playing=attempt=false;
+    ticket++;cancelAnimationFrame(frameId);cancelAnimationFrame(frame);audio.pause();if(audio.hasAttribute("src")){audio.removeAttribute("src");audio.load();}live.release();playing=attempt=false;
   }
   function draw(note=''){
     const s=saves.tour(),a=s.workshop,[role,title,pattern,effect]=moves[id];

@@ -15,6 +15,7 @@ export class Foley {
     gain.gain.setValueAtTime(.053,t+.15);
     gain.gain.linearRampToValueAtTime(0,t+.19);
     engine.connect(filter).connect(gain).connect(c.destination);
+    engine.onended=()=>{engine.disconnect();filter.disconnect();gain.disconnect();};
     engine.start(t);engine.stop(t+.2);
   }
   private noise?:AudioBuffer;
@@ -65,6 +66,7 @@ export class Foley {
     g.gain.setValueAtTime(0,now);
     g.gain.linearRampToValueAtTime(miss?.13:.32,now+(miss?.033:.003));
     g.gain.exponentialRampToValueAtTime(.0001,now+duration);
+    n.onended=()=>{n.disconnect();f.disconnect();g.disconnect();};
     n.connect(f).connect(g).connect(c.destination);
     n.start(now,Math.random()*.5,duration);
     if(miss)return;
@@ -74,6 +76,7 @@ export class Foley {
     env.gain.setValueAtTime(hard?.32:.19,now);
     env.gain.exponentialRampToValueAtTime(.0001,now+duration);
     thump.connect(env).connect(c.destination);
+    thump.onended=()=>{thump.disconnect();env.disconnect();};
     thump.start(now);thump.stop(now+duration);
   }
 }

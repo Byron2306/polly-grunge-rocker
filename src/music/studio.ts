@@ -81,6 +81,8 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
   const slider=el.querySelector('input')!;
   const fallback=new Audio();fallback.loop=true;
   let song:Song='glam';
+  // Keep selection feedback immediate but collapse rapid browsing into one render.
+  let browseTimer:number|undefined;
   let state='loading',intended=true,frame=0,serial=0,pair=pairs[5];
   const stems=Array.from(el.querySelectorAll<HTMLButtonElement>('#stems button'));
   let solo=-1;
@@ -221,12 +223,14 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
       nameOf(live.current)+(left>0?'  →  '+nameOf(pair)+' in '+left.toFixed(1)+'s':'  •  BAR '+(song==='noise'?noiseMeter(t):song==='seven'?measure(t*1000):(1+Math.floor(t/barTime(song)))+' / '+bars(song))));
     paint('#transport',intended?'PAUSE':'PLAY');
   }
-  function close(){if(el.hidden)return;tapes.close();recorder.stop();room.end();live.useLessons(true);isolate(-1);serial++;el.hidden=true;cancelAnimationFrame(frame);live.release();fallback.pause();fallback.removeAttribute("src");fallback.load();returnToBay?.();returnToBay=undefined;}
+  function close(){if(el.hidden)return;clearTimeout(browseTimer);tapes.close();recorder.stop();room.end();live.useLessons(true);isolate(-1);serial++;el.hidden=true;cancelAnimationFrame(frame);live.release();fallback.pause();fallback.removeAttribute("src");fallback.load();returnToBay?.();returnToBay=undefined;}
   get('#leaveLive').onclick=close;
   get('#takeLive').onclick=()=>{close();launch(pair,song);};
   document.addEventListener('visibilitychange',sync);
-  async function load(id:Song,at=0){
+  function load(id:Song,at=0){
     recorder.stop();room.song(id);
+    clearTimeout(browseTimer);
+    if(state==='loading'||id!==live.song)live.release();
     const key=++serial;
     live.pause();fallback.pause();
     if(fallback.hasAttribute('src')){fallback.removeAttribute('src');fallback.load();}
@@ -240,26 +244,30 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
     const controls=el.querySelectorAll<HTMLButtonElement>('#stems button,[data-call],#trade,#stageTrade,#auto');
     controls.forEach(b=>b.disabled=true);
     live.unlock();
-    try{
-      await live.ready(id);
+    browseTimer=window.setTimeout(()=>void prepareSong(),180);
+    async function prepareSong(){
       if(key!==serial)return;
-      live.volume(volume()||.85);live.seek(at);state='live';
-    }catch{
-      if(key!==serial)return;
-      state='stereo';fallback.src=asset('assets/music/'+(id==='backline'?'backline-jax':id)+'.mp3');fallback.volume=volume()||.85;
+      try{
+        await live.ready(id);
+        if(key!==serial)return;
+        live.volume(volume()||.85);live.seek(at);state='live';
+      }catch{
+        if(key!==serial)return;
+        live.release();state='stereo';fallback.src=asset('assets/music/'+(id==='backline'?'backline-jax':id)+'.mp3');fallback.volume=volume()||.85;
+      }
+      get('h3').textContent=setlist[id].bpm+' BPM  /  '+(state==='stereo'?'STEREO':live.studio?'STUDIO':'CLASSIC');
+      label(pair);controls.forEach(b=>b.disabled=state!=='live');
+      slider.disabled=false;sync();
     }
-    get('h3').textContent=setlist[id].bpm+' BPM  /  '+(state==='stereo'?'STEREO':live.studio?'STUDIO':'CLASSIC');
-    label(pair);controls.forEach(b=>b.disabled=state!=='live');
-    slider.disabled=false;sync();
   }
   return {visible:()=>!el.hidden,close,dispose(){close();recorder.dispose();document.removeEventListener('visibilitychange',sync);el.remove();},
-    async open(fromBay?:Pair,seated?:Pair,done?:()=>void){
+    open(fromBay?:Pair,seated?:Pair,done?:()=>void){
       stage.show(false);returnToBay=done;
       if(seated)pair=seated;
       get('#takeLive').hidden=!!fromBay;get('#leaveLive').textContent=fromBay?'GARAGE ↗':'BACK ↗';
       if(fromBay){song='backline';pair=fromBay;}
-      el.hidden=false;intended=true;state='loading';
-      room.start(song,pair);if(fromBay)room.open();select(pair);draw();await load(song);
+      cancelAnimationFrame(frame);el.hidden=false;intended=true;state='loading';
+      room.start(song,pair);if(fromBay)room.open();select(pair);draw();load(song);
     }
   };
 }
