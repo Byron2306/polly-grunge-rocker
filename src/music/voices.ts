@@ -112,6 +112,12 @@ export class StageAudio{
     }
     return result;
   }
+  async filmLine(who:string,msg:string){
+    const range=banks[who]?.[msg];
+    if(!range||!this.ctx)return;
+    const data=await this.fetch(who+'.bin');
+    return this.ctx.decodeAudioData(data.slice(range[0],range[0]+range[1]));
+  }
   private level(){
     const c=this.ctx;
     if(this.bedGain&&c)this.bedGain.gain.setTargetAtTime((this.speaking?.085:this.room===8?.16:.26)*access.effects/100,c.currentTime,.06);

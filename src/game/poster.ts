@@ -21,6 +21,7 @@ export function poster(){
       <button id="openBay">${icon('garage')}GARAGE</button>
       <button id="more23" aria-expanded="false" aria-controls="tour">${icon('menu')}MORE</button>
     </div>
+    <button id="titleTrack" title="Blitz + Lux • Backline">▶ BACKLINE</button>
     <button id="accessOpen">⚙ SETTINGS</button>
     <button id="pace" title="Choose combat assistance and song speed"></button>
     <button id="help">? &nbsp; HOW TO PLAY</button>

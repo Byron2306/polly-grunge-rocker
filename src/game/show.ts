@@ -1,3 +1,4 @@
+import {titleTrack} from '../music/title.js';
 import {openingNight} from './opening.js';
 import {guideHints} from '../platform/access.js';
 import {installPocket} from '../platform/pocket.js';
@@ -341,7 +342,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     if(w.club.finished&&w.club.bass&&!w.club.encore&&!w.gig)story.arrive(0,backstage);
     else backstage();
   }
-  const reel=openingNight();
+  const reel=openingNight(ctx,audio,()=>voices);
   const introVolume=()=>startedMusic?deck.settings().volume:0;
   btn('reel').onclick=()=>reel.play(introVolume(),()=>btn('reel').focus());
   btn('start').onclick=()=>{
@@ -368,6 +369,20 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     deck.choose(id);startedMusic=true;duo=true;start();
     if(active)encore(w);
   });
+  const savedAudio=saves.saved()?.settings;
+  if(savedAudio){
+    startedMusic=savedAudio.music;deck.setVolume(savedAudio.volume);
+    btn('music').textContent=startedMusic?'MUSIC ON':'MUSIC OFF';
+  }
+  const track=btn('titleTrack');
+  const disposeTrack=titleTrack(track,()=>!active&&document.body.classList.contains('opening')&&
+    !document.querySelector('dialog[open]')&&!studio.visible()&&!garage.visible()&&!room.visible()&&
+    !atlas.visible()&&!lab.visible()&&!film.visible()&&!saves.visible(),introVolume);
+  const toggleTitle=track.onclick!;
+  track.onclick=e=>{
+    if(!startedMusic){startedMusic=true;btn('music').textContent='MUSIC ON';}
+    toggleTitle.call(track,e);
+  };
   function key(e:KeyboardEvent){
     if(title.querySelector("#pocket[open]"))return;
     if(rehearsal){
@@ -406,7 +421,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     if(e.code==='Escape'&&!guide.hidden)btn('back').click();
     if(!guide.hidden)return;
     if(e.code.startsWith('Arrow')){
-      const choices=Array.from(title.querySelectorAll<HTMLButtonElement>('#menu button,#pace,#help,#accessOpen'));
+      const choices=Array.from(title.querySelectorAll<HTMLButtonElement>('#menu button,#pace,#help,#accessOpen,#titleTrack'));
       const i=choices.indexOf(document.activeElement as HTMLButtonElement);
       const step=e.code==='ArrowUp'||e.code==='ArrowLeft'?-1:1;
       choices[i<0?0:(i+step+choices.length)%choices.length].focus();
@@ -480,6 +495,6 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
         if(uses===1&&w.lineup.drums.id==='jax'&&caption.hidden)speak('cover');
       }
     },
-    dispose(){reel.dispose();film.dispose();audio.dispose();story.dispose();atlas.dispose();studio.dispose();session.dispose();garage.dispose();room.dispose();saves.dispose();lab.close();stop();window.removeEventListener('keydown',key,true);style.remove();drill.remove();caption.remove();title.remove();voiceButton.remove();}
+    dispose(){disposeTrack();reel.dispose();film.dispose();audio.dispose();story.dispose();atlas.dispose();studio.dispose();session.dispose();garage.dispose();room.dispose();saves.dispose();lab.close();stop();window.removeEventListener('keydown',key,true);style.remove();drill.remove();caption.remove();title.remove();voiceButton.remove();}
   };
 }

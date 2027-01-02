@@ -2,7 +2,9 @@
 
 ## Before the first gig
 
-A fresh story tour starts with eight bars of Rent’s Due. The 20-second sequence follows Polly and Jax to the Rat Hole, then hands off to the existing loading-bay conversation and its two answers. The film uses existing game art, animated rain, stage lighting and Polly’s running frames. More → Intro Film replays it independently. Space pauses and Escape skips. Switching tabs suspends playback. Reduced motion keeps the illustrated cuts and captions.
+The title loops the Blitz and Lux version of *Backline*. Press ▶ Backline if your browser blocks autoplay. The title track pauses for the film, other music screens and gameplay. The film lowers the score beneath the voices and follows the VOX setting.
+
+A fresh story tour starts with eight bars of Rent’s Due. The 20-second sequence follows Polly and Jax to the Rat Hole, then hands off to the existing loading-bay conversation and its two answers. The film uses existing game art, animated rain, moving light, expressive portraits, Polly’s running frames and five recorded lines from Polly and Jax. More → Intro Film replays it independently. Space pauses and Escape skips. Switching tabs suspends playback. Reduced motion keeps the illustrated cuts and captions.
 
 ## Resource lifetime
 
