@@ -42,8 +42,15 @@ export function mapped(code:string){
   if(code==='ShiftRight'&&access.keys[4]==='ShiftLeft')return code;
   return defaults.includes(code)||code==='ShiftRight'?'':code;
 }
+export function guideHints(s:string){
+  // Replace the source tokens in one pass. A remapped letter can itself be a default.
+  return s.replace(/\b(WASD|Shift|Space|J|K|L|P|M)\b/g,k=>{
+    if(k==='WASD')return inputMode.pad?'Left stick':['KeyW','KeyA','KeyS','KeyD'].map(label).join(' ');
+    return label(k==='Shift'?'ShiftLeft':k==='Space'?k:'Key'+k);
+  });
+}
 export function gameHints(s:string){
-  return s.replace(/\b(SPACE|J|K|L|G|B|R)\b/g,k=>label(k==='SPACE'?'Space':'Key'+k));
+  return s.replace(/\b(SPACE|JJJ|JJK|J|K|L|G|B|R|P|M)\b/g,k=>k==='SPACE'?label('Space'):[...k].map(x=>label('Key'+x)).join(''));
 }
 export function axis(v:number,dead=access.dead/100){
   return Math.sign(v)*Math.max(0,Math.min(1,(Math.abs(v)-dead)/(1-dead)));

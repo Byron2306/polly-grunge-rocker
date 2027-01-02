@@ -28,6 +28,7 @@ function menu():HTMLElement|null{
     const node=document.getElementById(id);
     if(node&&!node.hidden&&node.style.display!=='none'){
       if(id==='title'&&!document.body.classList.contains('opening'))continue;
+      if(id==='title') {const book=node.querySelector<HTMLElement>('#case:not([hidden])');if(book)return book;}
       return node.querySelector<HTMLElement>('#tour:not([hidden]),#guide:not([hidden]),#case:not([hidden]),#labE:not([hidden]),#sleeve:not([hidden])')??node;
     }
   }

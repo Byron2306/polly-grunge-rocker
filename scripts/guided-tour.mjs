@@ -1,5 +1,9 @@
 // npm run build && node scripts/guided-tour.mjs [decision frames] [beat offset ms] [no-dodge]
 // Replay the campaign simulation at 60 Hz. No stage skips or injected damage.
+// PACE=guided|practice|classic ENDING=1|2. Uses game rules with a scripted player.
+import {readFileSync} from 'node:fs';
+import {parsePatternMapJson} from '../dist/music/patternMap/load.js';
+import {judgeImpact} from '../dist/music/rehearsal.js';
 import assert from 'node:assert/strict';
 import {createWorld,stepWorld} from '../dist/sim/world.js';
 import {createRatHoleEncounter,updateEncounter} from '../dist/sim/encounters.js';
@@ -18,6 +22,9 @@ import {meridianStep,password} from '../dist/sim/meridian.js';
 import {capitalStep,shots} from '../dist/sim/capital.js';
 
 const dt=1000/60, cadence=Number(process.argv[2]||10),offset=Number(process.argv[3]||0);
+const pace=process.env.PACE??'guided',ending=Number(process.env.ENDING??1);
+assert.ok(['guided','practice','classic'].includes(pace)&&[1,2].includes(ending));
+const choice=ending===1?'J':'K';
 const settings={music:true,voices:true,volume:.7};
 console.log('district room seconds minimumHP damage swings contacts bonuses');
 let save=profile(0,settings,{riff:false,reply:false});
@@ -35,7 +42,7 @@ function decide(w,stage){
   }else if(d&&r===2)tap(patterns[d.round]?.[d.index]);
   else if(a?.winter&&r===1){
     const bell=bells[a.winter.next];if(bell){aim(bell);if(!input.moveX&&!input.moveY)tap('J');}
-  }else if(a?.winter&&r===2)tap('J');
+  }else if(a?.winter&&r===2)tap(choice);
   else if(a?.prog&&r===1)tap(password[a.prog.notes]);
   else if(a?.capital&&r===2&&a.capital.shot<3)aim(shots[a.capital.shot]);
   else if(a?.prog&&r===2&&a.prog.signal<3)aim([[320,460],[700,378],[490,420]][a.prog.signal]);
@@ -44,7 +51,7 @@ function decide(w,stage){
     const enemy=w.enemies.filter(e=>e.hp>0).sort((l,r)=>dist(l)-dist(r))[0];
     if(!enemy){
       if(!w.club.inside&&stage.startsWith('MOVE')){input.moveX=1;input.sprint=true;}
-      if(a?.capital&&r===1)tap('J');
+      if(a?.capital&&r===1)tap(choice);
     }else{
       aim([enemy.position.x,enemy.position.y],48);
       if(guide==='SPACE DODGE'&&process.argv[4]!=='no-dodge')input.dodgePressed=true;
@@ -57,6 +64,8 @@ function decide(w,stage){
 }
 for(const song of road.tourOrder){
   assert.equal(road.routeState(save).destination,song);
+  const pattern=id=>parsePatternMapJson(readFileSync(new URL('../data/pattern-maps/'+id+'.json',import.meta.url),'utf8'));
+  const map=pattern(song==='rat'?'rent':song),club=song==='rat'?pattern('backline'):map;
   const w=createWorld(),enc=createRatHoleEncounter();let p=w.polly;
   w.tokens=new AttackTokenPool(1);w.jax.enabled=true;
   const pair={rust:['blitz','lux'],marrow:['rook','sable'],pines:['rook','sable'],seven:['rook','iris']}[song];
@@ -74,7 +83,10 @@ for(const song of road.tourOrder){
     if(!p.hp||w.elapsedMs-start>150000){
       report();console.log('stalled',p.position,instruction(w,false),w.enemies.map(e=>[e.kind,e.hp,e.position]),a);process.exit(1);
     }
-    w.songMs=(frame*dt+offset)%80000;p.guided=true;
+    const track=c.inside?club:map;
+    w.playRate=pace==='practice'?.8:1;
+    w.songMs=(frame*dt*w.playRate+offset)%track.durationMs;
+    p.guided=pace!=='classic';
     if(frame%cadence===0)input=decide(w,enc.stage);
     else input={...input,lightPressed:false,heavyPressed:false,dodgePressed:false};
     const before=p.hp,prior=p.attack;
@@ -85,7 +97,8 @@ for(const song of road.tourOrder){
       let timed=false;
       if(p.attack?.hitVictimIds.size&&last!==p.attack){
         last=p.attack;hits++;
-        timed=last.tapMs!==undefined&&pulseWindow(last.tapMs).on;
+        timed=p.guided?last.tapMs!==undefined&&pulseWindow(last.tapMs).on:
+          ['IN TIME','BAND LOCK'].includes(judgeImpact(track,w.songMs,last.definition.id==='HEAVY'));
         if(timed){bonus++;p.invulnerableMs=Math.max(p.invulnerableMs,230);}
       }
       groove(w,timed);
@@ -111,4 +124,5 @@ for(const song of road.tourOrder){
   report();save=parseSave(JSON.stringify(save));
 }
 assert.equal(road.routeState(save).destination,'replay');
-console.log('Tour complete',road.routeState(save).counts);
+assert.equal(save.road.masters,ending);
+console.log('Tour complete',pace,ending,road.routeState(save).counts);

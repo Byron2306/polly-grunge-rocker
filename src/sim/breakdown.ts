@@ -1,3 +1,4 @@
+import {supportDamage} from './supportDamage.js';
 import {falling} from './foes.js';
 import type {Actor,PlayerIntent} from './types.js';
 import type {WorldState} from './world.js';
@@ -94,7 +95,7 @@ export function answers(w:WorldState){
     if(!v){q.missed=true;continue;}
     const voice=q.id==='finn',damage=q.id==='dex'?.85:voice?.55:q.id==='rook'?1.1:.75;
     if(voice)p.invulnerableMs=Math.max(p.invulnerableMs,550);
-    v.hp=Math.max(0,Math.round((v.hp-damage)*100)/100);
+    supportDamage(w,v,damage);
     w.tokens.release(v.id);v.tokenOwned=false;
     if(!v.hp)v.state='KO';
     else if(!falling(v)&&(!v.boss||v.state!=='RECOVER')){

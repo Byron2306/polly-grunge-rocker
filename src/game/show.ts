@@ -1,4 +1,4 @@
-import {gameHints,label} from '../platform/access.js';
+import {guideHints} from '../platform/access.js';
 import {installPocket} from '../platform/pocket.js';
 import {modes,paceName,type Pace} from '../sim/coach.js';
 import {cinema} from './cinema.js';
@@ -138,7 +138,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   };
   const guideLines=Array.from(guide.querySelectorAll('p')).map(p=>[p,p.innerHTML] as const);
   btn('help').onclick=()=>{
-    for(const [p,html] of guideLines)p.innerHTML=gameHints(html.replace('Space (Dodge)','SPACE (Dodge)')).replace('Shift to run',label('ShiftLeft')+' to run').replace('WASD', ['KeyW','KeyA','KeyS','KeyD'].map(label).join(' '));
+    for(const [p,html] of guideLines)p.innerHTML=guideHints(html);
     guide.hidden=false;btn('back').focus({preventScroll:true});guide.scrollTop=0;};
   btn('back').onclick=()=>{guide.hidden=true;btn('start').focus();};
   function applyLearning(data:ReturnType<typeof profile>['learning']){

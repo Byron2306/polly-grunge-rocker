@@ -1,3 +1,4 @@
+import {supportDamage} from './supportDamage.js';
 import {flourish} from './mastery.js';
 import {cueFor} from './learning.js';
 import {chemistry} from '../music/chemistry.js';
@@ -38,7 +39,7 @@ export function stageStep(w:WorldState){
     p.invulnerableMs=Math.max(p.invulnerableMs,750);
   }
   const interrupt=(e:Actor,damage:number)=>{
-    e.hp=Math.max(0,Math.round((e.hp-damage)*100)/100);
+    supportDamage(w,e,damage);
     // Passive strums and shouts still do damage. Only a deliberate hit,
     // stagger or feed response should stop Voss once he starts his move.
     if(p.guided&&e.foe?.id==='voss'&&e.hp&&(e.state==='THREATEN'||e.state==='ATTACK'))return;

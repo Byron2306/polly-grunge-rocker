@@ -257,7 +257,7 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
         live.volume(volume()*access.music/100);live.seek(at);state='live';
       }catch{
         if(key!==serial)return;
-        live.release();state='stereo';fallback.src=asset('assets/music/'+(id==='backline'?'backline-jax':id)+'.mp3');fallback.volume=volume()*access.music/100;
+        live.release();state='stereo';fallback.src=asset('assets/music/'+(id==='backline'?'backline-jax':id)+'.mp3');fallback.volume=volume()*access.music/100;fallback.currentTime=at;
       }
       get('h3').textContent=setlist[id].bpm+' BPM  /  '+(state==='stereo'?'STEREO':live.studio?'STUDIO':'CLASSIC');
       label(pair);controls.forEach(b=>b.disabled=state!=='live');

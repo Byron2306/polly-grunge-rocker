@@ -207,7 +207,7 @@ if(c.inside){
       const who=gig.speaker.toUpperCase()+' / ';
       const hint=c.finished?who+gig.outro+'   / TAP':
         p.hp<=0?'KO   •   TAP / R TO RETRY   •   B MAP':c.delay?(c.delay>3950?gig.intro:gig.call):
-        a.interrupt>w.elapsedMs?who+gig.turn:gig.tip;
+        !a.pollyHit&&enemy&&enemy.hp<=1?'POLLY  •  MOVE IN AND LAND A HIT':a.interrupt>w.elapsedMs?who+gig.turn:gig.tip;
       const y=typeof window!=='undefined'&&Math.min(window.innerHeight,window.innerWidth*9/16)<480?195:143;
       g.fillStyle(0x120e19,.92);g.fillRoundedRect(90,y,780,39,5);
       tintLabel(sizeLabel(r.moveText.setOrigin(.5,0).setPosition(480,y+10),16),'#ffce55').setText(hint).setVisible(true);

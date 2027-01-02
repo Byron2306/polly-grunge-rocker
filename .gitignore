@@ -8,3 +8,4 @@ fusion_lab/data/production/*.local.json
 fusion_lab/data/production/review-scratch/
 __pycache__/
 *.pyc
+node_modules/

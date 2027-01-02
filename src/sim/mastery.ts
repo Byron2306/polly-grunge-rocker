@@ -1,3 +1,4 @@
+import {supportDamage} from './supportDamage.js';
 import type {Learning} from './learning.js';
 import type {WorldState} from './world.js';
 
@@ -33,7 +34,7 @@ export function flourish(w:WorldState){
   if(!foes.length)return;
   const power=.25*level;
   const hit=(e:typeof foes[number],damage:number)=>{
-    e.hp=Math.max(0,Math.round((e.hp-damage)*100)/100);
+    supportDamage(w,e,damage);
     if(!e.hp){e.state='KO';e.tokenOwned=false;w.tokens.release(e.id);}
   };
   const first=foes[0];

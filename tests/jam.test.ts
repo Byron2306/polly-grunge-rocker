@@ -61,3 +61,26 @@ test('a single kick onset with high attack triggers one layer and no snare',()=>
   assert.ok(track[0]>0);
   assert.equal(track.filter(x=>x!==0).length,1);
 });
+
+import {barAt,barCount} from '../src/music/meter.js';
+import {measure} from '../src/music/seven.js';
+import {pairs} from '../src/music/live.js';
+import {setlist,type Song} from '../src/music/chemistry.js';
+test('mixed meters and recall timestamps survive the last bar and loop',()=>{
+  for(let tick=0;tick<512;tick++)
+    assert.equal(barAt('seven',tick*.15625),parseInt(measure(tick*156.25)));
+  assert.deepEqual([60,61.09375,62.1875,70,79.99,80].map(t=>barAt('noise',t)),[49,50,51,61,68,1]);
+});
+test('all songs and pairs recall their precise late-loop jam and decisions',()=>{
+  let count=0;
+  for(const song of Object.keys(setlist) as Song[])for(const pair of pairs){
+    const settings=setup(song,pair);
+    settings.jam=true;
+    const take={title:'Encore',settings,bar:barCount(song),stamp:5,seconds:79.955};
+    const result=readShelf(JSON.stringify({stars:[take,{...take,seconds:80}]}));
+    assert.deepEqual(result.stars,[take]);
+    for(let i=0;i<16;i++)assert.deepEqual(decideJam(result.stars[0].settings,i),decideJam(settings,i));
+    count++;
+  }
+  assert.equal(count,120);
+});

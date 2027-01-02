@@ -1,3 +1,4 @@
+import {barAt} from './meter.js';
 import {pulse,type Score,type Feature} from './pulse.js';
 import {studioParts,type Samples} from './session.js';
 import {cabinet,roomTrack} from './tone.js';
@@ -63,7 +64,7 @@ export class Live {
     return single?0:clip.slot*span;
   }
   jam?:Setup;
-  onPhrase?:(name:string,bar:number)=>void;
+  onPhrase?:(name:string,bar:number,seconds:number)=>void;
   room=true;
   private kit?:AudioBuffer;
   private samples17?:Samples;
@@ -113,7 +114,8 @@ export class Live {
     this.layers.push({source,gain:wet,id});
   }
   private report(name:string,at:number){
-    this.onPhrase?.(name,1+Math.floor(wrap(at-this.origin+.0001)/barTime(this.song)));
+    const seconds=wrap(at-this.origin+.0001);
+    this.onPhrase?.(name,barAt(this.song,seconds),seconds);
   }
   restartJam(){
     this.turnJam=0;this.previousJam='';this.nextJam=0;
@@ -514,6 +516,11 @@ export class Live {
     }catch{
       if(ticket!==this.ticket)throw Error('Superseded');
       // Retain the original stems on browsers missing the sample decoder.
+    }
+    // Only the original five arrangements ship a second set of stems.
+    // Later districts fall back directly to their stereo mix.
+    if(!this.studio&&!['rent','chainsaw','glam','punk','backline'].includes(song)){
+      controller.abort();throw Error('Studio unavailable for '+song);
     }
     const room=this.studio?Promise.resolve(undefined):this.kit?Promise.resolve(this.kit):fetch(asset('assets/music/room-kit.wav'),{signal:controller.signal})
       .then(r=>r.arrayBuffer()).then(data=>new OfflineAudioContext(1,1,16000).decodeAudioData(data))

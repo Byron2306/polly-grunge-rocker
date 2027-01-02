@@ -33,7 +33,7 @@ export function beginPunk(w:WorldState,s:Save,room:number,practice=false,side=fa
   preparePunk(w);
 }
 export interface Punk {
-  secret?:number;
+  secret?:number;pollyHit?:boolean;
   capital?:ReturnType<typeof capital>;prog?:ReturnType<typeof meridian>;winter?:ReturnType<typeof frost>;death?:ReturnType<typeof ossuary>;rust?:Rust;
   room:number;practice:boolean;side:boolean;amp:boolean;clock:number;lane:number;
   blast:number;interrupt:number;ally:boolean;patch:boolean;

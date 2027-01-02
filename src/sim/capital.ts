@@ -36,6 +36,8 @@ export const credits=['VOSS / You can’t play here again.   POLLY / We’re boo
   'JAX / Unit 13. All ages. No cover charge.',
   'LUX / I’m riding with Blitz.   BLITZ / You’re buying the petrol.',
   'IRIS / Who gets the last note?   POLLY / Let them sing it.',
+  'GAME DESIGN  •  BYRON     +     MUSIC  •  SONORIS',
+  'BUILT WITH PHASER  •  PHASER STUDIO INC.',
   'POLLY GRUNGE ROCKER    ★    END OF THE WORLD TOUR'];
 export const shots=[[690,465],[318,378],[518,429]];
 export const voices=['VIX','JAX','LUX','BLITZ','ROOK','SABLE','IRIS'];

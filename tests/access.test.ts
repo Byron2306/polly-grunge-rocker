@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {access,actions,assign,axis,calibrated,defaults,estimate,gameHints,inputMode,mapped,options,standard} from '../src/platform/access.js';
+import {guideHints,access,actions,assign,axis,calibrated,defaults,estimate,gameHints,inputMode,mapped,options,standard} from '../src/platform/access.js';
 
 test('settings reject conflicting or reserved controls and clamp persisted values',()=>{
   assert.equal(actions.length,standard.length);
@@ -43,4 +43,14 @@ test('offset accounts for playback speed and wraps at loop boundaries',()=>{
     access.delay=-100;
     assert.equal(calibrated(960,1,1000),60);
   }finally{access.delay=0;}
+});
+test('help tracks dodge, transport and swapped movement keys without recursive replacement',()=>{
+  try{
+    assign(access.keys,7,'KeyZ');
+    assign(access.keys,12,'KeyM');
+    assign(access.keys,0,'KeyK');
+    assert.equal(guideHints('WASD Space P M K'),'W K S D Z M P A');
+    inputMode.pad=true;
+    assert.equal(guideHints('WASD Space P M K'),'Left stick A LB RT Y');
+  }finally{Object.assign(access,options());inputMode.pad=false;}
 });

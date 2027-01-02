@@ -30,6 +30,9 @@ with sync_playwright() as pw:
  t.click('#pitSettings nav button:nth-child(2)')
  t.click('#bindings button[data-index="5"]:not([data-pad])')
  t.keyboard.press('u')
+ for index,key in [(7,'z'),(12,'o'),(13,'n')]:
+  t.click(f'#bindings button[data-index="{index}"]:not([data-pad])')
+  t.keyboard.press(key)
  t.click('#bindings button[data-index="6"][data-pad]')
  press(2)
  assert t.inner_text('#bindings button[data-index="6"][data-pad]')=='X'
@@ -54,6 +57,14 @@ with sync_playwright() as pw:
   print(t.inner_text('#pitStatus'))
   assert 65<=int(t.input_value('[data-setting=delay]'))<=180
  t.click('#doneAccess')
+ t.click('#help')
+ help_text=t.inner_text('#guide').lower()
+ assert all(word in help_text for word in (['press z','drag to move','z = dodge','tap u'] if mobile else ['press z','o opens sonoris','n toggles music','tap u'])),help_text
+ t.click('#back')
+ t.click('#more23')
+ t.click('#book')
+ press(1)
+ t.wait_for_selector('#case',state='hidden')
  t.reload()
  t.wait_for_selector('#start')
  assert t.locator('body.pit-contrast.pit-calm').count()==1

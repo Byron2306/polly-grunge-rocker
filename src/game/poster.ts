@@ -13,6 +13,7 @@ export function poster(){
     '<i style="left:'+((i*37)%101)+'%;animation-delay:-'+(i*.73)+'s;animation-duration:'+(1.1+i%7*.21)+'s"></i>').join('');
   return `<div id="poster">
     <div class="stageLights" aria-hidden="true"><b></b><b></b>${drops}</div>
+    <small id="edition">1.0 RC1 &nbsp; / &nbsp; SOUNDCHECK</small>
     <div id="menu">
       <button id="start">${icon('play')}<span>PLAY RAT HOLE</span></button>
       <button id="worldTour">${icon('map')}WORLD TOUR</button>

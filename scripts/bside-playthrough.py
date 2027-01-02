@@ -27,18 +27,18 @@ with sync_playwright() as pw:
     while(w.polly.hp>0&&!w.club.finished&&w.elapsedMs-start<95000){
       const p=w.polly,e=w.enemies[0],x=e.position.x-p.position.x,y=e.position.y-p.position.y;
       const dx=Math.abs(x)>52||Math.sign(x)!==p.facing?Math.sign(x):0,dy=Math.abs(y)>9?Math.sign(y):0;
-      for(const [code,on] of Object.entries({KeyA:dx<0,KeyD:dx>0,KeyW:dy<0,KeyS:dy>0})){
-        if(on!==held.has(code)){send(code,on);if(on)held.add(code);else held.delete(code)}
+      for(const [code,on] of Object.entries({ShiftLeft:Math.abs(x)>115,KeyA:dx<0,KeyD:dx>0,KeyW:dy<0,KeyS:dy>0})){
+        if(on!==phGame.scene.scenes[0].__pollyRuntime.currentKeys.has(code)){send(code,on);if(on)held.add(code);else held.delete(code)}
       }
       if(e.state==='THREATEN'&&e.archetypeTimerMs>=e.foe.wind-165&&!p.performance.ready){tap('Space');evades++}
       if(Math.abs(x)<97&&Math.abs(y)<35&&w.elapsedMs-last>183){tap(++hits%3?'KeyJ':'KeyK');last=w.elapsedMs}
       await new Promise(r=>setTimeout(r,32))
     }
     for(const code of held)send(code,false);
-    return {hp:w.polly.hp,win:w.club.finished,hits,evades,time:Math.round(w.elapsedMs-start),boss:w.enemies[0].hp}
+    return {contact:!!w.punk.pollyHit,hp:w.polly.hp,win:w.club.finished,hits,evades,time:Math.round(w.elapsedMs-start),boss:w.enemies[0].hp}
   }""")
   print(result,t.evaluate('heard'),errors)
-  assert result['win'] and result['hp']>0 and result['hits']
+  assert result['win'] and result['hp']>0 and result['hits'] and result['contact']
   t.wait_for_timeout(5700);t.keyboard.press('Enter');t.wait_for_selector('#sleeve')
   t.wait_for_function("document.querySelector('#listenSide').getAttribute('aria-pressed')==='true'")
   assert str(i+1)+' / 4' in t.inner_text('#inventory')

@@ -72,6 +72,7 @@ function resolvePlayerCombat(world:WorldState):void {
     }
     const exposed=(enemy.openUntil??0)>world.elapsedMs;
     const result=resolveAttackHit(world.polly,enemy,exposed?{...attack,damage:attack.damage+1}:attack);
+    if(result.hit&&enemy.boss&&world.punk?.secret!==undefined)world.punk.pollyHit=true;
     if(result.hit){
       // A light hit still builds break pressure but cannot reset a committed charge.
       if((enemy.foe?.id==='stunt'||committed)&&enemy.hp>0&&attack.id!=='HEAVY'&&!runtime.special&&

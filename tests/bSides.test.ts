@@ -73,3 +73,18 @@ for(const [i,g] of gigs.entries())test(g.name+' rewards active play and cannot b
     assert.equal(p.hp>0,active);
   }
 });
+
+import {supportDamage} from '../src/sim/supportDamage.js';
+test('the band can set up a B-side finish but Polly has to connect',()=>{
+  const w=createWorld();
+  beginPunk(w,save(),0,false,true);
+  w.punk!.secret=0;
+  punkStep(w,5000);
+  const e=w.enemies[0];
+  assert.equal(supportDamage(w,e,100),e.maxHp-1);
+  assert.equal(supportDamage(w,e,10),0);
+  assert.equal(e.hp,1);
+  w.punk!.pollyHit=true;
+  assert.equal(supportDamage(w,e,2),1);
+  assert.equal(e.hp,0);
+});

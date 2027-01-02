@@ -1,3 +1,4 @@
+import {supportDamage} from './supportDamage.js';
 import {falling,braced} from './foes.js';
 import {trigger} from './garage.js';
 import type {WorldState} from './world.js';
@@ -49,8 +50,9 @@ export function bandStep(w:WorldState){
       if(age<CONTACT)continue;
       const boost=bass?(gun.hits%3===2&&trigger(w,'dex')):blitz?(s.beat===3&&trigger(w,'blitz')):rook?(s.second&&trigger(w,'rook')):(gun.hits%2===1&&trigger(w,'jax'));
       s.hit=Math.min(victim.hp,(bass?1.5:blitz ? .55 : rook ? .75 : 1)+(boost?(bass?2:blitz?1.5:1):0));
+      s.hit=supportDamage(w,victim,s.hit);
+      if(!s.hit){gun.shot=null;continue;}
       gun.damage+=s.hit;
-      victim.hp=Math.round((victim.hp-s.hit)*100)/100;
       gun.hits++;
       s.ko=victim.hp===0;
       if(s.ko)gun.kills++;

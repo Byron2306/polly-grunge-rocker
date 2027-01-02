@@ -1,3 +1,4 @@
+import {barAt} from './meter.js';
 import {barTime,setlist,kits,guitars,type Song,type Cue} from './chemistry.js';
 import {genres,home,type Genre} from '../sim/mastery.js';
 import {learning,lessons,code,bond,key,readLearning,type Learning} from '../sim/learning.js';
@@ -49,7 +50,7 @@ export function decideJam(s:Setup,turn:number,previous=''):Decision{
 }
 export const slotLength=(s:Setup)=>Math.max(5,barTime(s.song)*2);
 export function courses(p:Pair){return lessons.flatMap(([student],i)=>cast(p).includes(student)?[code(i)]:[]);}
-export type Take={title:string;stamp:number;settings:Setup;bar:number};
+export type Take={title:string;stamp:number;settings:Setup;bar:number;seconds?:number};
 export const shelfKey='polly.sonoris.stage.v1';
 export function readShelf(raw:string){
   const empty={history:[] as Take[],stars:[] as Take[]};
@@ -62,12 +63,12 @@ export function readShelf(raw:string){
           const s=take.settings as Setup;
           if(!Object.hasOwn(setlist,s.song)||!kits.includes(s.pair.kit)||!guitars.includes(s.pair.guitar)||
             ![s.jam,s.auto,s.room,s.trained].every(x=>typeof x==='boolean')||
-            typeof take.title!=='string'||!Number.isFinite(take.stamp)||!Number.isInteger(take.bar)||take.bar<1||take.bar>64)continue;
+            typeof take.title!=='string'||!Number.isFinite(take.stamp)||!Number.isInteger(take.bar)||take.bar<1||(take.seconds===undefined?take.bar>64:!Number.isFinite(take.seconds)||take.seconds<0||take.seconds>=80||barAt(s.song,take.seconds)!==take.bar))continue;
           const clean=setup(s.song,s.pair,readLearning(s.data,Object.keys(home)));
           if(![...genres.map(g=>s.mix[g]),...Object.keys(voices).map(id=>s.drive[id])].every(n=>Number.isInteger(n)&&n>=0&&n<=100))continue;
           for(const g of genres)clean.mix[g]=s.mix[g];
           for(const id of Object.keys(voices))clean.drive[id]=s.drive[id];
-          empty[list].push({title:take.title.slice(0,60),bar:take.bar,stamp:take.stamp,settings:{...clean,room:s.room,auto:s.auto,trained:s.trained,jam:s.jam}});
+          empty[list].push({title:take.title.slice(0,60),bar:take.bar,...(take.seconds===undefined?{}:{seconds:take.seconds}),stamp:take.stamp,settings:{...clean,room:s.room,auto:s.auto,trained:s.trained,jam:s.jam}});
         }catch{/* Isolate a damaged entry. */}
       }
     }

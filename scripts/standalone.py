@@ -12,10 +12,10 @@ for mask in ['assets/headliners.webp','assets/roadfilm.webp','assets/codafilm.we
    raw=subprocess.check_output(['ffmpeg','-v','error','-i',str(f),'-af','apad=whole_len=363680','-t','11.365','-f','wav','-'])
   files[str(f)]=[mime,base64.b64encode(raw).decode()]
 code=subprocess.check_output(['esbuild','src/main.ts','--bundle','--minify']).decode()
-html=Path('index.html').read_text().split('<script src=')[0].replace('Shitty Block Fighter','Rat Hole • R24 • The B-Sides')
+html=Path('index.html').read_text().split('<script src=')[0].replace('Shitty Block Fighter','1.0 RC1 • Soundcheck')
 def script(js):return '<script>'+js.replace('</script','<\\/script')+'</script>\n'
 html+=script('/*'+Path('vendor/LICENSE.md').read_text()+'*/\n'+Path('vendor/phaser.min.js').read_text())
-with Path('Polly-Rat-Hole-R29D.html').open('w') as out:
+with Path('Polly-Grunge-Rocker-1.0.0-rc.1.html').open('w') as out:
  out.write(html)
  out.write(script('window.pollyAssets={};function embed(p,type,b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);pollyAssets[p]=URL.createObjectURL(new Blob([a],{type}));}'))
  for path,(mime,data) in files.items():

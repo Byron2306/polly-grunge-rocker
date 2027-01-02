@@ -1,15 +1,18 @@
 {
   "name": "polly-grunge-rocker",
-  "version": "0.0.1",
+  "version": "1.0.0-rc.1",
   "private": true,
   "type": "module",
   "scripts": {
     "test:build": "rm -rf .test-build && tsc -p tsconfig.test.json",
     "test": "npm run test:build && node --test .test-build/tests/*.test.js",
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
-    "dev": "npm run build && python3 scripts/serve.py"
+    "dev": "npm run build && python3 scripts/serve.py",
+    "soundcheck": "npm run build && npm test && node scripts/soundcheck.mjs",
+    "bundle": "esbuild src/main.ts --bundle --minify --outfile=dist/main.js && esbuild src/music/renderWorker.ts --bundle --minify --format=esm --outfile=dist/music/renderWorker.js"
   },
   "devDependencies": {
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "esbuild": "0.28.2"
   }
 }

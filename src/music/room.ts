@@ -1,3 +1,4 @@
+import {barAt} from './meter.js';
 import {cast,changeBond,readShelf,setup,shelfKey,voices,type Setup,type Take} from './jam.js';
 import {barTime,kits,guitars,setlist,type Song} from './chemistry.js';
 import {bond,code,lessons,relation,type Learning} from '../sim/learning.js';
@@ -108,8 +109,10 @@ export function installRoom(host:HTMLElement,live:Live,callbacks:{
   function restore(take:Take){
     config=structuredClone(take.settings);
     live.pause();apply();last='Recalled • '+take.title;
-    callbacks.recall(config,(take.bar-1)*barTime(config.song));
-    draw();msg('Recalled '+take.title+' • bar '+take.bar+'. New jam decisions start here.');
+    // Old favourites stored a fixed-grid bar only. Preserve the old seek position.
+    const seconds=take.seconds??(take.bar-1)*barTime(config.song);
+    callbacks.recall(config,seconds);
+    draw();msg('Recalled '+take.title+' • bar '+barAt(config.song,seconds)+'. New jam decisions start here.');
   }
   function save(take:Take){
     if(shelf.stars.length>=16){msg('16 favourites saved. Remove one to make space.');return;}
@@ -143,7 +146,7 @@ export function installRoom(host:HTMLElement,live:Live,callbacks:{
       const div=document.createElement('div');div.className='entry';
       const open=document.createElement('button'),detail=document.createElement('small');
       const {pair,song}=take.settings;
-      detail.textContent=setlist[song].title+' • '+pair.kit+' + '+pair.guitar+' / '+take.bar;
+      detail.textContent=setlist[song].title+' • '+pair.kit+' + '+pair.guitar+' / '+barAt(song,take.seconds??(take.bar-1)*barTime(song));
       open.textContent='▶ '+take.title;open.append(detail);open.onclick=()=>restore(take);
       const action=document.createElement('button');action.textContent=stars?'×':'★';
       action.setAttribute('aria-label',stars?'Remove favourite':'Save this mix');
@@ -167,13 +170,16 @@ export function installRoom(host:HTMLElement,live:Live,callbacks:{
     }
     bondControls();list();
   }
-  function record(name:string,bar:number){
+  function record(name:string,bar:number,seconds:number){
     last=name.toUpperCase();dirty=true;
-    shelf.history.unshift({title:name,stamp:Date.now(),settings:structuredClone(config),bar});
+    shelf.history.unshift({title:name,stamp:Date.now(),settings:structuredClone(config),bar,seconds});
     shelf.history.length=Math.min(40,shelf.history.length);persist();
   }
-  get('saveE').onclick=()=>save({title:title.value.trim()||setlist[config.song].title+' • '+config.pair.kit+' + '+config.pair.guitar,
-    stamp:Date.now(),settings:structuredClone(config),bar:1+Math.floor(live.time/barTime(config.song))});
+  get('saveE').onclick=()=>{
+    const seconds=live.time%80;
+    save({title:title.value.trim()||setlist[config.song].title+' • '+config.pair.kit+' + '+config.pair.guitar,
+    stamp:Date.now(),settings:structuredClone(config),seconds,bar:barAt(config.song,seconds)});
+  };
   get('historyE').onclick=()=>{tab='history';list();};
   get('starsE').onclick=()=>{tab='stars';list();};
   get('techTab').onclick=()=>{tab='lessons';list();};
@@ -216,7 +222,7 @@ export function installRoom(host:HTMLElement,live:Live,callbacks:{
     frame(){
       if(room.hidden)return;
       const status=callbacks.status();
-      paint('barE',status==='live'?'BAR '+(1+Math.floor(live.time/barTime(config.song))):status.toUpperCase());
+      paint('barE',status==='live'?'BAR '+barAt(config.song,live.time):status.toUpperCase());
       paint('actionE',status!=='live'?(status==='loading'?'Loading parts…':'Stereo fallback • jam needs live parts'):
         live.left>0?'Lineup change in '+live.left.toFixed(1)+'s':live.spotlight||last||'Ready • start a jam or shape the mix');
       paint('playE',live.running?'PAUSE':'PLAY');
