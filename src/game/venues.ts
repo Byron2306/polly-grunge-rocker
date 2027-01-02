@@ -29,10 +29,14 @@ export function venueFiles(id:Venue,secret?:number):Art[]{
 
 // Only one venue owns textures at a time. Changing scenes during a fetch
 // discards the completed pack before allowing the next simulation tick.
+const performanceSheets:Art[]=['living','fullmotion'].map(key=>({
+  key,path:'assets/'+key+'.webp',width:192,height:160
+}));
 export class VenueLoader{
   private current?:Venue;
   private secret?:number;
   private pending=false;
+  private closed=false;
   private failed=false;
   private panel=document.createElement('section');
   private message=document.createElement('span');
@@ -44,21 +48,35 @@ export class VenueLoader{
     this.retry.textContent='RETRY';
     this.retry.onclick=()=>{this.failed=false;this.load();};
     this.panel.append(this.message,this.retry);document.body.append(this.panel);
-    scene.events.once('shutdown',()=>this.panel.remove());
+    scene.events.once('shutdown',()=>{this.closed=true;this.panel.remove();});
   }
   private load(){
-    const {load,textures}=this.scene;
-    const missing=()=>venueFiles(this.current!,this.secret).filter(f=>!textures.exists(f.key));
+    const {textures}=this.scene;
+    const missing=()=>[...venueFiles(this.current!,this.secret),...performanceSheets].filter(f=>!textures.exists(f.key));
     const files=missing();
     if(!files.length)return;
     this.pending=true;
     this.message.textContent='SETTING THE STAGE…';
     this.retry.hidden=true;
-    for(const f of files){
-      if(f.width)load.spritesheet(f.key,f.key.startsWith('foe-')?foeArt(f.path):asset(f.path),{frameWidth:f.width,frameHeight:f.height});
-      else load.image(f.key,asset(f.path));
-    }
-    load.once('complete',()=>{
+    // A direct image decode avoids retaining a Phaser file, XHR and blob
+    // for every stage visit. Bound the number of simultaneous uploads.
+    const next=async()=>{
+      while(files.length&&!this.closed){
+        const f=files.shift()!;
+        const image=new Image();
+        image.src=f.key.startsWith('foe-')?foeArt(f.path):asset(f.path);
+        try{
+          await image.decode();
+          if(this.closed)return;
+          if(f.width)textures.addSpriteSheet(f.key,image,{frameWidth:f.width,frameHeight:f.height});
+          else textures.addImage(f.key,image);
+        }catch{
+          // Check the actual texture store once all pending files settle.
+        }
+      }
+    };
+    void Promise.all([next(),next()]).then(()=>{
+      if(this.closed)return;
       this.pending=false;
       if(missing().length){
         this.failed=true;
@@ -66,19 +84,28 @@ export class VenueLoader{
         this.retry.hidden=false;
       }
     });
-    load.start();
   }
   ready(id?:Venue,secret?:number){
     if(!this.pending&&(id!==this.current||secret!==this.secret)){
       if(this.current){
         this.detach();
         const textures=this.scene.textures;
-        for(const {key} of venueFiles(this.current)){
+        // Release the two large atlases when leaving combat, never between rooms.
+        // Persistent band sprites and reflections must relinquish their frames first.
+        const retiring=venueFiles(this.current);
+        if(!id){
+          for(const child of this.scene.children.list){
+            if(child.texture?.key==='living'||child.texture?.key==='fullmotion')
+              child.setTexture('band',0).setVisible(false);
+          }
+          retiring.push(...performanceSheets);
+        }
+        for(const {key} of retiring){
           if(!textures.exists(key))continue;
           const source=textures.get(key).getSourceImage();
           textures.remove(key);
-          // Explicitly drop decoded images on rapid map hops, before the next GC.
-          if(source instanceof HTMLImageElement)source.removeAttribute('src');
+          // Clearing src creates a detached broken-image shadow tree in Chromium.
+          if(source instanceof HTMLImageElement)source.onload=source.onerror=null;
           else source?.close?.();
         }
       }

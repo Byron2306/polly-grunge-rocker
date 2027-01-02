@@ -17,7 +17,7 @@ with sync_playwright() as pw:
  t.click('[data-player=rook]')
  t.click('#mixBay')
  t.wait_for_function("document.querySelector('#cue').textContent.includes('LIVE')")
- assert t.evaluate("phGame.textures.get('fullmotion').has(79)")
+ assert t.evaluate("!phGame.textures.exists('fullmotion')")
  t.click('#studioBay')
  t.wait_for_function("document.querySelector('#barE').textContent.includes('BAR')")
  assert t.input_value('#jamKit')=='rook'

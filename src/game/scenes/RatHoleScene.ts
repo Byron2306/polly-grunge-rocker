@@ -447,8 +447,6 @@ else{
 r.show.update(w.club.inside?'CLUB'+w.club.round:r.encounter.stage);r.previousKeys=new Set(r.currentKeys);}
 export const RatHoleScene={key:'RatHoleScene',preload(this:any){
 this.load.spritesheet('world25',asset('assets/world25.webp'),{frameWidth:192,frameHeight:192});
-this.load.spritesheet('living',asset('assets/living.webp'),{frameWidth:192,frameHeight:160});
-this.load.spritesheet('fullmotion',asset('assets/fullmotion.webp'),{frameWidth:192,frameHeight:160});
 this.load.image('club',asset("assets/club.png"));for(const sheet of sheets)this.load.spritesheet(sheet,asset('assets/motion/'+sheet+'.png'),{frameWidth:192,frameHeight:160});this.load.spritesheet('rivals14',asset('assets/motion/rivals14.png'),{frameWidth:485,frameHeight:404});this.load.spritesheet('rivals',asset('assets/enemies/rivals.png'),{frameWidth:128,frameHeight:128});for(const sheet of spriteSheetsForManifest())this.load.spritesheet(sheet.assetKey,asset(sheet.path),{frameWidth:sheet.frameWidth,frameHeight:sheet.frameHeight});},create(this:any){const world=createWorld();world.pickups=[createPickup('BOTTLE',230,340),createPickup('MIC_STAND',1320,320)];const currentKeys=new Set<string>(),touchController=new TouchController(),disposeTouch=installTouchControls(touchController),presenter=new ActorPresenter(this);const loader=new VenueLoader(this,()=>{
   const r=runtime(this);
   r.venue.setTexture('club').setScale(1).setDepth(-400);

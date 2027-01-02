@@ -1,3 +1,4 @@
+import {openingNight} from './opening.js';
 import {guideHints} from '../platform/access.js';
 import {installPocket} from '../platform/pocket.js';
 import {modes,paceName,type Pace} from '../sim/coach.js';
@@ -340,10 +341,15 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     if(w.club.finished&&w.club.bass&&!w.club.encore&&!w.gig)story.arrive(0,backstage);
     else backstage();
   }
+  const reel=openingNight();
+  const introVolume=()=>startedMusic?deck.settings().volume:0;
+  btn('reel').onclick=()=>reel.play(introVolume(),()=>btn('reel').focus());
   btn('start').onclick=()=>{
     const s=saves.tour(),route=routeState(s);
     if(!duo||route.destination==='replay'){launch();return;}
-    story.depart(route.selected,launch);
+    const depart=()=>story.depart(route.selected,launch);
+    if(!saves.saved()&&!saves.protected()&&route.selected===0)reel.play(introVolume(),depart);
+    else depart();
   };
   function launch(){
     const s=saves.saved();
@@ -369,6 +375,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
       if(e.code==='KeyR'){e.preventDefault();if(!e.repeat)practise();return;}
       if(!score.hidden||e.code==='KeyG'||e.code==='KeyB')return;
     }
+    if(reel.visible()){e.stopImmediatePropagation();reel.key(e);return;}
     if(film.visible()){e.stopImmediatePropagation();film.key(e);return;}
     if(story.visible()){
       e.stopImmediatePropagation();story.key(e);return;
@@ -473,6 +480,6 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
         if(uses===1&&w.lineup.drums.id==='jax'&&caption.hidden)speak('cover');
       }
     },
-    dispose(){film.dispose();audio.dispose();story.dispose();atlas.dispose();studio.dispose();session.dispose();garage.dispose();room.dispose();saves.dispose();lab.close();stop();window.removeEventListener('keydown',key,true);style.remove();drill.remove();caption.remove();title.remove();voiceButton.remove();}
+    dispose(){reel.dispose();film.dispose();audio.dispose();story.dispose();atlas.dispose();studio.dispose();session.dispose();garage.dispose();room.dispose();saves.dispose();lab.close();stop();window.removeEventListener('keydown',key,true);style.remove();drill.remove();caption.remove();title.remove();voiceButton.remove();}
   };
 }

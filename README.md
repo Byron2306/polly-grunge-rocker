@@ -1,6 +1,8 @@
-# Polly Grunge Rocker • 1.0 RC2 Dress Rehearsal
+# Polly Grunge Rocker • 1.0 RC3 Opening Night
 
 [Play on GitHub Pages](https://byron2306.github.io/polly-grunge-rocker/)
+
+Fresh tours open with a 20-second film. Use Space to pause or resume, Escape to skip, or More → Intro Film to replay without changing a save. See [Opening Night](OPENING-NIGHT.md) for hardware checks and test results.
 
 Start with **How to Play → Practise with Jax** for a fight that leaves the campaign alone. Move onto an opponent’s lane, walk close, then tap Light twice and Heavy. Gold accepts the next input. A queued hit will fire on its own. Step off a red lane or dodge.
 

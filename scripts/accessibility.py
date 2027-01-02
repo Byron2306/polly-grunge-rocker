@@ -70,6 +70,8 @@ with sync_playwright() as pw:
  assert t.locator('body.pit-contrast.pit-calm').count()==1
  t.evaluate('window.r=phGame.scene.scenes[0].__pollyRuntime;void 0')
  press(0)
+ t.wait_for_selector('#openingNight[open]')
+ press(1)
  t.wait_for_selector('#tape[open]')
  press(1)
  t.wait_for_function("r.encounter.stage==='E1'")

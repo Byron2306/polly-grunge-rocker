@@ -20,13 +20,20 @@ with sync_playwright() as pw:
  def press(selector):
   if mobile:t.tap(selector)
   else:t.click(selector)
+ retry='retry' in sys.argv
+ if retry:t.route('**/living.webp',lambda route:route.abort(),times=1)
  demo='demo' in sys.argv
  if demo:
   press('#help')
   press('#tryBlood')
  else:
   press('#start')
+  press('#openingNight button:last-child')
   press('#tape .skip')
+ if retry:
+  t.wait_for_selector('#soundcheckLoad button')
+  assert not t.evaluate('r.world.polly.engaged')
+  press('#soundcheckLoad button')
  t.wait_for_function("r.encounter.stage==='E1' && r.lesson.visible")
  t.wait_for_timeout(1800)
  print('opening',t.evaluate('[r.lesson.text,r.tip.text,r.world.elapsedMs]'))

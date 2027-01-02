@@ -13,7 +13,7 @@ export function poster(){
     '<i style="left:'+((i*37)%101)+'%;animation-delay:-'+(i*.73)+'s;animation-duration:'+(1.1+i%7*.21)+'s"></i>').join('');
   return `<div id="poster">
     <div class="stageLights" aria-hidden="true"><b></b><b></b>${drops}</div>
-    <small id="edition">1.0 RC2 &nbsp; / &nbsp; DRESS REHEARSAL</small>
+    <small id="edition">1.0 RC3 &nbsp; / &nbsp; OPENING NIGHT</small>
     <div id="menu">
       <button id="start">${icon('play')}<span>PLAY RAT HOLE</span></button>
       <button id="worldTour">${icon('map')}WORLD TOUR</button>
@@ -27,7 +27,7 @@ export function poster(){
     <section id="tour" aria-label="More options" hidden>
       <header>BACKSTAGE PASS<button id="closeMore">BACK ×</button></header>
       <h3>TOUR & BAND</h3>
-      <div><button id="book">TOUR BOOK</button><button id="backstage" hidden>BACKSTAGE</button>
+      <div><button id="book">TOUR BOOK</button><button id="reel">INTRO FILM</button><button id="backstage" hidden>BACKSTAGE</button>
       <button id="continue" hidden>CONTINUE</button></div>
       <h3>QUICK PLAY</h3>
       <div><button id="mode">◆ STORY / POLLY + JAX</button><button id="club">SKIP TO CLUB</button>

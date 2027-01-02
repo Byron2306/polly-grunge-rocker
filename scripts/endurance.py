@@ -1,5 +1,7 @@
 """Run against a served build in a fresh Chromium profile.
 CHROME=... ROUNDS=3 python scripts/endurance.py URL [mobile] [canvas]
+Set NATIVE_GPU=1 to require a hardware renderer in a headed Chromium.
+PRESSURE=1 simulates moderate memory pressure on this browser at each sample.
 Set STRESS=1 for backstage, training, Studio churn and an 80-click burst.
 Use JAM_SECONDS=210 for a continuous jam instead of circuits. Set NATURAL=1
 to sample without forcing GC. Output includes wall seconds, scene, JS heap
@@ -8,7 +10,8 @@ MiB, nodes, JS listeners and tracked resources. These are not process RSS.
 import sys,os
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path=os.getenv('CHROME'),args=['--enable-unsafe-swiftshader','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required'])
+ native=bool(os.getenv("NATIVE_GPU"))
+ b=pw.chromium.launch(executable_path=os.getenv('CHROME'),headless=not native,args=(['--disable-software-rasterizer'] if native else ['--enable-unsafe-swiftshader','--disable-dev-shm-usage'])+['--autoplay-policy=no-user-gesture-required'])
  mobile='mobile' in sys.argv
  t=b.new_page(has_touch=mobile,is_mobile=mobile,viewport={'width':812 if mobile else 960,'height':375 if mobile else 540})
  t.set_default_timeout(90000)
@@ -37,6 +40,8 @@ with sync_playwright() as pw:
  window.Worker=class extends W{constructor(...a){super(...a);workers.add(this)}terminate(){workers.delete(this);super.terminate()}}
  }""")
  def mark(tag):
+  if os.getenv('PRESSURE'):
+   c.send('Memory.simulatePressureNotification',{'level':'moderate'})
   t.wait_for_timeout(250)
   if not os.getenv('NATURAL'):c.send('HeapProfiler.collectGarbage')
   metrics={m['name']:m['value'] for m in c.send('Performance.getMetrics')['metrics']}
@@ -46,6 +51,7 @@ with sync_playwright() as pw:
     dom:document.querySelectorAll('*').length})""")
   print(round(time.monotonic()-start),tag,round(metrics['JSHeapUsedSize']/1048576,2),int(metrics['Nodes']),int(metrics['JSEventListeners']),json.dumps(v),errors)
   assert not errors
+  assert t.evaluate('!scene.lost && !phGame.renderer.gl?.isContextLost()')
   if tag in ('map','home'):
    assert not any(v[k] for k in ('workers','buses','buffers','stage'))
    assert v['tex']==base['tex']
@@ -53,6 +59,13 @@ with sync_playwright() as pw:
    assert t.evaluate('''()=>{const p=JSON.parse(localStorage.getItem("polly.rat-hole.profile.v1"));return p.node===7&&p.roster.length===10&&p.road.noise===4}''')
    samples.append((metrics['JSHeapUsedSize']/1048576,metrics['Nodes'],metrics['JSEventListeners']))
   return v
+ gpu=t.evaluate('''()=>{const gl=phGame.renderer.gl;if(!gl)return "Canvas";
+ const ext=gl.getExtension("WEBGL_debug_renderer_info");
+ return ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'Unknown'}''')
+ print(b.version,gpu)
+ if native:
+  assert gpu not in ('Canvas','Unknown') and not any(x in gpu.lower() for x in ['swiftshader','llvmpipe','software','softpipe','basic render']),gpu
+ assert t.evaluate("!phGame.textures.exists('living')&&!phGame.textures.exists('fullmotion')")
  base=mark('title')
  if int(os.getenv('JAM_SECONDS','0'))>0:
   t.click('#liveRoom')
@@ -136,6 +149,7 @@ with sync_playwright() as pw:
    t.evaluate("live.cue('trade')")
    t.keyboard.press('j')
    t.wait_for_timeout(1050)
+   assert t.evaluate("phGame.textures.get('fullmotion').has(79)&&phGame.textures.exists('living')")
    mark('fight'+str(n))
    t.keyboard.press('b')
    t.wait_for_selector('#streets .pin')

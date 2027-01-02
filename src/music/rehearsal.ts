@@ -195,6 +195,21 @@ export function installRehearsal(ctx?:AudioContext){
     const id=select.value;
     const mode=interactive||slow?'host':picker.value;
     const partsReady=interactive?Promise.resolve().then(async()=>{
+      // Let the stage upload first. A quick trip straight back to the map
+      // should never allocate a full set of live stems. Stereo keeps time.
+      if(select.disabled){
+        await new Promise<void>(resolve=>{
+          let timer:number;
+          const end=()=>{clearTimeout(timer);signal.removeEventListener('abort',end);resolve();};
+          const check=()=>{
+            if(signal.aborted||disposed)return end();
+            if(!waiting&&wanted&&!blocked())return end();
+            timer=window.setTimeout(check,100);
+          };
+          signal.addEventListener('abort',end,{once:true});
+          timer=window.setTimeout(check,400);
+        });
+      }
       if(signal.aborted)return false;
       await live.ready(id as Song,requested);return true;
     }).catch(()=>false):undefined;
