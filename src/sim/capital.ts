@@ -100,6 +100,7 @@ export function capitalStep(w:WorldState,input:PlayerIntent,dt:number){
     const id=phrase%voices.length;
     if(id%2===0?input.lightPressed:input.heavyPressed){
       m.cut=phrase;m.voice=id;
+      w.tokens.release(v.id);v.tokenOwned=false;
       v.hp=Math.max(1,v.hp-3);v.state='HURT';v.archetypeTimerMs=0;v.hitstunMs=430;
       p.hp=Math.min(p.maxHp,p.hp+.6);
       say(voices[id]+'   /   FEED RESTORED   •   VOSS STAGGERED');

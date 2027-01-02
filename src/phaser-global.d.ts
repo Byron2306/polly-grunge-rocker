@@ -7,6 +7,7 @@ declare const Phaser: {
 interface GameConfig {
   type?:number;
   loader?:{maxParallelDownloads:number};
+  render?:{batchSize:number;antialias:boolean;antialiasGL:boolean;preserveDrawingBuffer:boolean};
   width:number;
   height:number;
   pixelArt:boolean;

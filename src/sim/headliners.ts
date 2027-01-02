@@ -46,7 +46,7 @@ export function pressure(w:WorldState,e:Actor,a:AttackRuntime,prior:Actor['state
   const weight=a.special==='counter'?5:a.special==='breakdown'?4:a.special==='sweep'?3:a.definition.id==='HEAVY'?2:1;
   e.pressure=(e.pressure??0)+weight+Number(prior==='RECOVER'||prior==='THREATEN');
   // Let the finale reach its telegraphed attacks between stagger windows.
-  const finale=w.polly.guided&&e.foe?.id==='voss';
+  const finale=e.foe?.id==='voss';
   if(e.pressure<(finale?12:BREAK))return;
   e.pressure=0;e.openUntil=w.elapsedMs+(finale?900:OPEN_MS);
   e.state='HURT';e.velocity.x=0;e.archetypeTimerMs=0;

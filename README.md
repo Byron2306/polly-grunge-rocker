@@ -1,4 +1,4 @@
-# Polly Grunge Rocker • 1.0 RC1 Soundcheck
+# Polly Grunge Rocker • 1.0 RC2 Dress Rehearsal
 
 [Play on GitHub Pages](https://byron2306.github.io/polly-grunge-rocker/)
 
@@ -21,7 +21,7 @@ Use landscape on phones. Change bindings under Settings → Controls. The Tour B
 
 Use Node 24, npm and Python 3. Run `npm ci`, then `npm run dev` and open http://localhost:4173/. Run `npm run soundcheck` for the compiled simulation and tests, then `npm run bundle` for the static site. Rebuild before running the simulation again. The standalone HTML builder is separate.
 
-For browser regression install Python Playwright and Chromium. Run `python scripts/serve.py` with the bundle built. In another terminal run the Python checks listed in [the release notes](SOUNDCHECK.md) one at a time, passing the URL as the first argument. CHROME can point at a Chromium executable. The media check needs Pillow and FFmpeg.
+For browser regression install Python Playwright and Chromium. Run `python scripts/serve.py` with the bundle built. In another terminal run the Python checks listed in [the RC1 notes](SOUNDCHECK.md) and [Dress Rehearsal](DRESS-REHEARSAL.md) one at a time, passing the URL as the first argument. CHROME can point at a Chromium executable. The media check needs Pillow and FFmpeg.
 
 ## Credits
 

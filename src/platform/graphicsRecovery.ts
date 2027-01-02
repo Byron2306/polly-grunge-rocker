@@ -2,8 +2,28 @@
 const flag='polly.graphics.lost';
 export function useCanvas(){
   const mode=new URLSearchParams(location.search).get('renderer');
-  if(mode==='canvas'||mode==='webgl')return mode==='canvas';
-  try{return sessionStorage.getItem(flag)==='1';}catch{return false;}
+  const active='polly.graphics.active';
+  let recover=!!(document as Document & {wasDiscarded?:boolean}).wasDiscarded;
+  try{
+    recover ||= sessionStorage.getItem(active)==='1'||sessionStorage.getItem(flag)==='1';
+  }catch{}
+  const canvas=mode==='canvas'||(mode!=='webgl'&&recover);
+  // A renderer crash skips pagehide. Keep the next launch in Canvas for
+  // this tab, while allowing an explicit WebGL retry.
+  function mark(running:boolean){
+    try{
+      if(running&&!canvas)sessionStorage.setItem(active,'1');
+      else sessionStorage.removeItem(active);
+    }catch{}
+  }
+  try{
+    if(mode==='webgl')sessionStorage.removeItem(flag);
+    else if(recover)sessionStorage.setItem(flag,'1');
+  }catch{}
+  mark(true);
+  window.addEventListener('pagehide',()=>mark(false));
+  window.addEventListener('pageshow',()=>mark(true));
+  return canvas;
 }
 export function watchGraphics(canvas:HTMLCanvasElement,signal:AbortSignal,block:(on:boolean)=>void){
   let panel:HTMLDivElement|undefined;

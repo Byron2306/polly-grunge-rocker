@@ -12,7 +12,7 @@ class GameHandler(http.server.SimpleHTTPRequestHandler):
 if __name__ == '__main__':
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 4173
     with http.server.ThreadingHTTPServer(('', port), GameHandler) as server:
-        print(f'Polly 1.0 RC1 • http://localhost:{port}/', flush=True)
+        print(f'Polly 1.0 RC2 • http://localhost:{port}/', flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

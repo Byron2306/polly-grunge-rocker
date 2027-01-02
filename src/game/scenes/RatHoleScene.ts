@@ -501,7 +501,7 @@ this.scene.setVisible(false);
   if(inputMode.paused||r.lost||r.show.screening())return;
   const running=r.show.running();
   const id=running?venueFor(r.world):undefined;
-  const ready=r.loader.ready(id);
+  const ready=r.loader.ready(id,id==='hidden'?r.world.punk?.secret:undefined);
   if(running)r.rehearsal.loading(!ready);
   const visible=running&&ready&&!document.hidden&&!isGameplayInputBlocked();
   if(this.sys.settings.visible!==visible)this.scene.setVisible(visible);

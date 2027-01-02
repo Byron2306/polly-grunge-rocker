@@ -65,7 +65,7 @@ function resolvePlayerCombat(world:WorldState):void {
     : runtime.definition;
   let pickupConsumed=false;
   for(const enemy of world.enemies){
-    const prior=enemy.state,clock=enemy.archetypeTimerMs,committed=braced(enemy)||world.polly.guided&&enemy.foe?.id==='voss';
+    const prior=enemy.state,clock=enemy.archetypeTimerMs,committed=braced(enemy)||enemy.foe?.id==='voss';
     if(world.glam?.guard&&enemy===world.enemies[0]&&enemy.hp>0&&!runtime.hitVictimIds.has(enemy.id)){
       const dx=(enemy.position.x-world.polly.position.x)*world.polly.facing;
       if(dx>=-8&&dx<=attack.rangeX&&Math.abs(enemy.position.y-world.polly.position.y)<=attack.laneTolerance){counter(world);return;}

@@ -38,7 +38,15 @@ const accents=[[0,3,6,10,12],[0,1,4,5,8,9,12,13],[0,2,3,5,7,8,11,14],[0,7,14],[0
 // Render only the next 2.5 seconds. Use the current harmony for every pitched answer.
 export function phraseBuffer(ctx:BaseAudioContext,song:Song,at:number,source:AudioBuffer,part:number,mode:Reaction|Variation,bank?:Samples){
   const rate=32000,n=rate*2.5,buffer=ctx.createBuffer(1,n,rate),out=buffer.getChannelData(0);
-  const input=source.getChannelData(0),start=Math.round(at*rate);
+  // Read only the answer and its octave tail. Accessing the whole playing
+  // channel can force the browser to duplicate an 80-second stem.
+  const input=new Float32Array(part===0?0:n+Math.ceil(n/16));
+  for(let offset=0;offset<input.length;){
+    const first=(Math.round(at*rate)+offset)%source.length;
+    const count=Math.min(input.length-offset,source.length-first);
+    source.copyFromChannel(input.subarray(offset,offset+count),0,first);
+    offset+=count;
+  }
   const variation=typeof mode==='object'?mode:undefined;
   const steps=mode==='blast'?32:mode==='rush'?24:song==='chainsaw'||song==='noise'||song==='seven'||song==='pines'||song==='marrow'||song==='rust'||song==='punk'?32:16;
   let seed=4917;
@@ -74,7 +82,7 @@ export function phraseBuffer(ctx:BaseAudioContext,song:Song,at:number,source:Aud
         const gate=mode==='swell'?(.2+.8*Math.min(1,(pos+j)/18000))*(.72+.28*Math.sin(t*6.283)):
           mode==='seven'?(base.includes(slot)?1.4:.08):(.96-.65*t);
         const shift=variation&&level>=4&&slot%3===0?2:1;
-        const k=(start+pos+j*shift)%(rate*80);
+        const k=pos+j*shift;
         out[pos+j]=input[k]*gate*Math.min(1,j/96,(len-j)/150)*(.8+.13*level);
       }
     }

@@ -16,10 +16,10 @@ export function venueFor(w:WorldState):Venue{
   return w.glam?'glam':w.club.inside?'club':'street';
 }
 type Art={key:string;path:string;width?:number;height?:number};
-export function venueFiles(id:Venue):Art[]{
+export function venueFiles(id:Venue,secret?:number):Art[]{
   if(id==='street')return RAT_HOLE_LAYERS.map(l=>({key:l.assetKey,path:l.path}));
   if(id==='club')return [];
-  const list:Art[]=casts[id].map(key=>({key:'foe-'+key,path:'assets/foes/'+key+'.webp',width:192,height:160}));
+  const list:Art[]=casts[id].filter((_,i)=>id!=='hidden'||secret===undefined||i===secret).map(key=>({key:'foe-'+key,path:'assets/foes/'+key+'.webp',width:192,height:160}));
   if(id==='glam'){
     for(let i=0;i<3;i++)list.push({key:'glam'+i,path:'assets/glam'+i+'.png'});
   }else list.push({key:id,path:'assets/'+id+(id==='tour'?'.png':'.webp'),width:836,height:470});
@@ -31,6 +31,7 @@ export function venueFiles(id:Venue):Art[]{
 // discards the completed pack before allowing the next simulation tick.
 export class VenueLoader{
   private current?:Venue;
+  private secret?:number;
   private pending=false;
   private failed=false;
   private panel=document.createElement('section');
@@ -47,7 +48,7 @@ export class VenueLoader{
   }
   private load(){
     const {load,textures}=this.scene;
-    const missing=()=>venueFiles(this.current!).filter(f=>!textures.exists(f.key));
+    const missing=()=>venueFiles(this.current!,this.secret).filter(f=>!textures.exists(f.key));
     const files=missing();
     if(!files.length)return;
     this.pending=true;
@@ -67,8 +68,8 @@ export class VenueLoader{
     });
     load.start();
   }
-  ready(id?:Venue){
-    if(!this.pending&&id!==this.current){
+  ready(id?:Venue,secret?:number){
+    if(!this.pending&&(id!==this.current||secret!==this.secret)){
       if(this.current){
         this.detach();
         const textures=this.scene.textures;
@@ -81,7 +82,7 @@ export class VenueLoader{
           else source?.close?.();
         }
       }
-      this.current=id;this.failed=false;
+      this.current=id;this.secret=secret;this.failed=false;
       if(id)this.load();
     }
     const ok=!this.pending&&!this.failed;

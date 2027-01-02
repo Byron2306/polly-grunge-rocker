@@ -42,7 +42,7 @@ export function stageStep(w:WorldState){
     supportDamage(w,e,damage);
     // Passive strums and shouts still do damage. Only a deliberate hit,
     // stagger or feed response should stop Voss once he starts his move.
-    if(p.guided&&e.foe?.id==='voss'&&e.hp&&(e.state==='THREATEN'||e.state==='ATTACK'))return;
+    if(e.foe?.id==='voss'&&e.hp&&(e.state==='THREATEN'||e.state==='ATTACK'))return;
     w.tokens.release(e.id);e.tokenOwned=false;
     if(!e.hp)e.state='KO';
     else if(!e.boss||e.state!=='RECOVER'){

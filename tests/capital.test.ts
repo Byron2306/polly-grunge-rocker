@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {supportDamage} from "../src/sim/supportDamage.js";
 import {parseSave,profile} from '../src/sim/profile.js';
 import {ledger,stampCapital} from '../src/sim/road.js';
 import {beginPunk} from '../src/sim/punk.js';
@@ -66,4 +67,28 @@ for(const choice of [1,2])test('tour finale with controls only, muted, ending '+
     if(room<3){assert.ok(w.passage);walk(w,7000);}
   }
   assert.ok(w.club.finished);
+});
+test('Answering the broadcast cancels the attack token and heals once per phrase',()=>{
+  for(const guided of [false,true]){
+    const w=createWorld();beginPunk(w,old,3,true,false,'noise');
+    capitalStep(w,{...idle,interactPressed:true},16);
+    const v=w.enemies[0];
+    v.state='ATTACK';v.tokenOwned=w.tokens.acquire(v.id,'NORMAL');
+    w.polly.guided=guided;w.polly.hp=2;w.songMs=1800;
+    for(let i=0;i<2;i++)capitalStep(w,{...idle,lightPressed:true},16);
+    assert.equal(w.tokens.has(v.id),false);
+    assert.equal(v.tokenOwned,false);
+    assert.equal(w.polly.hp,2.6);
+  }
+});
+
+test('Voss resists support by act without changing opening damage',()=>{
+  const w=createWorld();beginPunk(w,old,3,true,false,'noise');
+  capitalStep(w,{...idle,interactPressed:true},16);
+  const v=w.enemies[0];
+  for(const [hp,expected] of [[45,2],[44,1.6],[23,1.6],[22,1.3],[1,1]]){
+    v.hp=hp;
+    assert.equal(supportDamage(w,v,2),expected);
+    assert.equal(v.hp,Math.round((hp-expected)*100)/100);
+  }
 });

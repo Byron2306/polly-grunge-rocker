@@ -2,7 +2,11 @@
 import sys,os
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path=os.getenv('CHROME'),args=['--disable-webgl','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required'])
+ engine=os.getenv("ENGINE","chromium")
+ if engine=="webkit":b=pw.webkit.launch()
+ elif engine=="firefox":b=pw.firefox.launch()
+ else:b=pw.chromium.launch(executable_path=os.getenv('CHROME'),args=['--disable-webgl','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required'])
+ print(engine,b.version)
  mobile="mobile" in sys.argv
  t=b.new_page(has_touch=mobile,is_mobile=mobile,viewport={'width':568 if mobile else 960,'height':320 if mobile else 540})
  t.set_default_timeout(90000)

@@ -14,7 +14,7 @@ export function installStory(saves:ReturnType<typeof installSaves>,audio:StageAu
   const el=document.createElement('dialog');
   el.id='tape';el.setAttribute('aria-label','Behind the Noise');
   el.innerHTML=`<style>
-  #tape{padding:0;border:none;background:#0e0816;color:#fff1d8;width:min(100vw,177.77dvh);max-width:100vw;max-height:100dvh;aspect-ratio:16/9;container-type:inline-size;overflow:hidden}
+  #tape{padding:0;border:none;background:#0e0816;color:#fff1d8;height:min(56.25vw,100dvh);width:min(100vw,177.77dvh);max-width:100vw;max-height:100dvh;aspect-ratio:16/9;container-type:inline-size;overflow:hidden}
   #tape::backdrop{background:#080610}
   #tape [hidden]{display:none!important}
   #tape main{isolation:isolate;position:absolute;inset:0;font:bold 1.55cqw monospace;--ink:#ffcd55}

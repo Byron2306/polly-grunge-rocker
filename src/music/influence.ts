@@ -17,6 +17,7 @@ export function overdub(ctx:BaseAudioContext,song:Song,part:Part,l:Learning,buff
   const hz=32000,bar=barTime(song),scale=song==='chainsaw'?.38:1;
   const track=ctx.createBuffer(1,hz*(kit?bar*4:80),hz);
   const out=track.getChannelData(0);
+  const source=new Float32Array(kit?0:bar*hz);
   let seed=1507;
   function drum(at:number,kind:string,level:number){
     if(bank){
@@ -38,7 +39,7 @@ export function overdub(ctx:BaseAudioContext,song:Song,part:Part,l:Learning,buff
     const {teacher,mastery}=learned[b%learned.length];
     const amount=scale*(.82+.003*mastery);
     if(!kit){
-      const source=buffers.get(teacher==='vix'?'guitars':teacher)!.getChannelData(0);
+      buffers.get(teacher==='vix'?'guitars':teacher)!.copyFromChannel(source,0,b*bar*hz);
       const start=b*bar*hz;
       for(let j=0;j<bar*hz;j++){
         const slot=j*16/(bar*hz),step=Math.floor(slot);
@@ -46,7 +47,7 @@ export function overdub(ctx:BaseAudioContext,song:Song,part:Part,l:Learning,buff
           teacher==='sable'?slot%1<.85:teacher==='lux'?step<14:step%4<2;
         const edge=teacher==='sable'?Math.min(1,(slot%1)*16,(.85-slot%1)*15):1;
         const fade=Math.min(1,j/256,(bar*hz-j)/256);
-        out[start+j]=source[start+j]*amount*fade*(accent?edge*.93:.09);
+        out[start+j]=source[j]*amount*fade*(accent?edge*.93:.09);
       }
       continue;
     }
