@@ -1,3 +1,4 @@
+import {motion,access,gameHints} from '../platform/access.js';
 import {positionFrame,stroke,performFrame,cheerFrame,reactionFrame,drawing} from '../render/living.js';
 import type {Live,Pair} from '../music/live.js';
 import {installCross} from './cross.js';
@@ -70,7 +71,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
   const el=(s:string)=>panel.querySelector<HTMLElement>(s)!;
   el('#bay').style.backgroundImage='url("'+asset('assets/garage.png')+'")';
   el('#bay').style.setProperty('--axes','url("'+asset('assets/axes.webp')+'")');
-  const audio=new Audio(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const audio=new Audio(),reduced=motion;
   let frameId=0;
   function perform(){
     if(!reduced.matches)positionFrame(el('i'),live.running?stroke(id,live.performance()):performFrame(id,clock()/beat));
@@ -114,8 +115,8 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
     el('aside h3').textContent=id.toUpperCase()+' / '+role.toUpperCase()+(on(id)?' • LIVE':' • BENCH');
     el('strong').textContent=title;el('strong').classList.toggle('trained',trained(id));
     el('p').textContent=effect;
-    el('#notes').innerHTML=[...pattern].map(k=>'<b>'+k+'</b>').join('');
-    el('#cue').textContent=note||'Count 4 beats. Press J or K when pink, or tap the pads.';
+    el('#notes').innerHTML=[...pattern].map(k=>'<b>'+gameHints(k)+'</b>').join('');
+    el('#cue').textContent=note||gameHints('Count 4 beats. Press J or K when pink, or tap the pads.');
     el('#pads').hidden=true;el('#actions').hidden=false;
     el('#teach').textContent=trained(id)?'PRACTISE':'REHEARSE';
     el('#mixBay').textContent='▶ MIX';
@@ -136,7 +137,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
   el("#talkBay").onclick=()=>{stop();draw();talk(id);};
   el("#master16").onclick=()=>{stop();draw();cross.open(audio.muted,true,id);};
   el("#cross16").onclick=()=>{stop();draw();cross.open(audio.muted);};
-  function clock(){return silent?performance.now()-start:live.running?live.time*1000:audio.currentTime*1000;}
+  function clock(){return silent?performance.now()-start:(live.running?live.time*1000:audio.currentTime*1000)-(audio.muted||!audio.volume?0:access.delay);}
   function hit(key:string){
     if(!attempt)return;
     const t=clock(),pattern=moves[id][2];
@@ -152,9 +153,9 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
   }
   function tick(){
     perform();
-    const t=clock(),delta=t-(index+4)*beat;
+    const t=Math.max(0,clock()),delta=t-(index+4)*beat;
     if(delta>215){stop();draw('Beat '+(index+1)+' slipped by. Try again!');return;}
-    el('#cue').textContent=t<4*beat-215?'COUNT IN  •  '+(4-Math.floor(t/beat))+'  •  '+moves[id][2][Math.floor(t/beat)]:'PLAY  •  '+(index+1)+' / 4';
+    el('#cue').textContent=t<4*beat-215?'COUNT IN  •  '+(4-Math.floor(t/beat))+'  •  '+gameHints(moves[id][2][Math.floor(t/beat)]):'PLAY  •  '+(index+1)+' / 4';
     el('#notes').children[index].className=delta>=-215?'hot':'';
     frame=requestAnimationFrame(tick);
   }
@@ -170,7 +171,7 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
     cancelAnimationFrame(frameId);el('#moves25').hidden=true;
     const s=saves.tour(),pair=preview();
     const token=++ticket;playing=true;
-    audio.volume=s.settings.volume;audio.loop=!train;
+    audio.volume=s.settings.volume*access.music/100;audio.loop=!train;
     el('#mixBay').textContent='■ STOP';
     const cue=el('#cue'),label='Backline • '+pair.kit.toUpperCase()+' + '+pair.guitar.toUpperCase();
     cue.textContent='Loading '+label;
@@ -203,16 +204,18 @@ export function installGarage(saves:ReturnType<typeof installSaves>,leave:()=>vo
       return;
     }
     start=performance.now();attempt=true;index=0;
-    el('#actions').hidden=true;el('#pads').hidden=false;tick();
+    el('#actions').hidden=true;el('#pads').hidden=false;
+    panel.querySelectorAll('#pads button').forEach((b,i)=>b.textContent=gameHints(i?'K':'J'));tick();
   }
   el('#mixBay').onclick=()=>void play(false);
   el('#teach').onclick=()=>void play(true);
   el('#mute').onclick=()=>{audio.muted=!audio.muted;live.volume(audio.muted?0:audio.volume);el('#mute').textContent=audio.muted?'SOUND OFF':'SOUND ON';};
   for(const b of Array.from(panel.querySelectorAll<HTMLButtonElement>("#pads button"))){
+    const key=b.textContent!;
     // Suppress the synthetic touch click before replacing pads with the deck.
-    b.addEventListener('touchstart',e=>{e.preventDefault();hit(b.innerText);},{passive:false});
-    b.onpointerdown=e=>{if(e.pointerType!=='touch'){e.preventDefault();hit(b.innerText);}};
-    b.onclick=e=>{if(!e.detail)hit(b.innerText);};
+    b.addEventListener('touchstart',e=>{e.preventDefault();hit(key);},{passive:false});
+    b.onpointerdown=e=>{if(e.pointerType!=='touch'){e.preventDefault();hit(key);}};
+    b.onclick=e=>{if(!e.detail)hit(key);};
   }
   function close(){stop();panel.hidden=true;window.dispatchEvent(new Event('blur'));leave();}
   el('#exitBay').onclick=close;

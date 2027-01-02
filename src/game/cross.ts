@@ -1,3 +1,4 @@
+import {access,gameHints} from '../platform/access.js';
 import {genres,home,score as points,tier,study,strongest,techniques,rhythms,phrases} from '../sim/mastery.js';
 import {lessons,code,bond,relation,rank,teach,connect,rivals,learning} from '../sim/learning.js';
 import {Live} from '../music/live.js';
@@ -115,7 +116,7 @@ export function installCross(parent:HTMLElement,saves:ReturnType<typeof installS
     get('section strong').textContent=rank(value);
     get('section p').textContent=g+' • '+phrases[level]+'  /  '+(level?'Rank '+level+' · '+techniques[choice]:'Reach 20 for '+techniques[choice]);
     get('#level16').textContent=value+' / 100  '+(value<100?'→ '+rank(20*(level+1)):'★ MASTER');
-    get('#pattern16').innerHTML=[...rhythms[choice]].map(k=>'<b>'+k+'</b>').join('');
+    get('#pattern16').innerHTML=[...rhythms[choice]].map(k=>'<b>'+gameHints(k)+'</b>').join('');
     get('#details16').innerHTML='<small>COMBAT / '+techniques[choice].toUpperCase()+'</small><p>'+
       ['Push back the nearest foe and deal damage.','Add a second damage hit.','Stun a regular foe and deal damage.','Extend Polly’s shield.','Chain damage across nearby foes.','Recover health for Polly.','Damage targets in Polly’s lane.'][choice]+
       '</p><small>J J or K on CALL • '+['Train to unlock','Base technique','Cancel threats','Longer shield','Low HP heal','Full band hit'][level]+'</small><p>Live focus · '+strongest(l,id).genre+'</p>';
@@ -125,7 +126,7 @@ export function installCross(parent:HTMLElement,saves:ReturnType<typeof installS
     btn('begin').textContent=value===100?'PRACTISE':'TRAIN +20';
     btn('solo').setAttribute('aria-pressed',String(solo));
     for(const k of ['dry','wet','solo'])btn(k).disabled=muted;
-    say(note||(muted?'Sound off. Use pink beats to train.':'After previews the next rank. Play J or K on pink.'));
+    say(note||(muted?'Sound off. Use pink beats to train.':gameHints('After previews the next rank. Play J or K on pink.')));
   }
   btn('focus').onclick=()=>{
     stop();const l=saves.tour().learning,focus={...l.focus},id=pupil.value;
@@ -152,11 +153,11 @@ export function installCross(parent:HTMLElement,saves:ReturnType<typeof installS
     get('#pair16').textContent=mentor.toUpperCase()+' TEACHES '+student.toUpperCase();
     get('section strong').textContent=title;get('section p').textContent=detail;
     get('#level16').textContent=genre.toUpperCase()+'  '+score+'/100  •  '+rank(score);
-    get('#pattern16').innerHTML=[...pattern].map(k=>'<b>'+k+'</b>').join('');
+    get('#pattern16').innerHTML=[...pattern].map(k=>'<b>'+gameHints(k)+'</b>').join('');
     btn('begin').disabled=!owned(student,mentor);
     btn('begin').textContent=btn('begin').disabled?'RECRUIT FIRST':score===100?'PRACTISE':score?'TRAIN +20':'LEARN +20';
     btn('solo').setAttribute('aria-pressed',String(solo));
-    say(note||(muted?'Garage sound off. Use Sound On to listen.':'Compare the same opening. Tap J or K on pink to train.'));
+    say(note||(muted?'Garage sound off. Use Sound On to listen.':gameHints('Compare the same opening. Tap J or K on pink to train.')));
     for(const id of ['dry','wet','solo'])btn(id).disabled=muted;
     renderBond();
   }
@@ -176,7 +177,7 @@ export function installCross(parent:HTMLElement,saves:ReturnType<typeof installS
       const s=saves.tour(),student=studyMode?pupil.value:lessons[index][0];
       const preview=learning();
       if(!studyMode)preview.skills[code(index)]=s.learning.skills[code(index)]||20;
-      live.skills=preview;live.useLessons(wet);live.setAuto(false);live.volume(s.settings.volume);
+      live.skills=preview;live.useLessons(wet);live.setAuto(false);live.volume(s.settings.volume*access.music/100);
       const pair={kit:strip()===0?student:'jax',guitar:strip()===1?student:'vix'};
       await live.ready('glam',pair);
       if(ticket!==token)return;
@@ -198,24 +199,25 @@ export function installCross(parent:HTMLElement,saves:ReturnType<typeof installS
     if(!studyMode&&!jam){a=x;b=y;renderBond();}
     const pattern=studyMode?rhythms[choice]:jam?'JKJK':keys;
     if(jam){
-      get('#pattern16').innerHTML='<b>J</b><b>K</b><b>J</b><b>K</b>';
+      get('#pattern16').innerHTML=gameHints('<b>J</b><b>K</b><b>J</b><b>K</b>');
       get('#pair16').textContent=a.toUpperCase()+' + '+b.toUpperCase();
       get('section strong').textContent='Jam together';
       get('section p').textContent='Trade hits. Land all four to build trust.';
-      get('#level16').textContent='J  /  K  /  J  /  K';
+      get('#level16').textContent=gameHints('J  /  K  /  J  /  K');
       get('.faces').replaceChildren(face(a),face(b));
     }
     active=true;step=0;start=performance.now();
-    get('#pad16').hidden=false;btn('begin').hidden=true;
-    const volume=saves.tour().settings.volume;
+    get('#pad16').hidden=false;
+    el.querySelectorAll('#pad16 button').forEach((b,i)=>b.textContent=gameHints(i?'K':'J'));btn('begin').hidden=true;
+    const volume=saves.tour().settings.volume*access.music/100;
     function tick(){
       if(!active)return;
-      const time=performance.now()-start,d=time-(step+4)*beat;
+      const time=performance.now()-start,d=time-(muted||!volume||!ctx?0:access.delay)-(step+4)*beat;
       if(d>215){stop();draw('Missed beat '+(step+1)+'. Try again.');return;}
       const bar=Math.floor(time/beat);
       if(bar!==last){
         last=bar;
-        if(!muted&&ctx){
+        if(!muted&&volume&&ctx){
           const tone=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime;
           tone.frequency.value=bar<4?440:880;gain.gain.value=.18*volume;
           gain.gain.exponentialRampToValueAtTime(.001,t+.07);
@@ -229,7 +231,7 @@ export function installCross(parent:HTMLElement,saves:ReturnType<typeof installS
     let last=-1;
     if(!muted)try{context();}catch{/* Visual count-in still works. */}
     function hit(key:string){
-      const t=performance.now()-start;
+      const t=performance.now()-start-(muted||!volume||!ctx?0:access.delay);
       if(!active||t<4*beat-215)return;
       if(!judge(pattern,step,key,t)){stop();draw('Missed beat '+(step+1)+'. Try again.');return;}
       get('#pattern16').children[step++].className='done';
@@ -252,8 +254,9 @@ export function installCross(parent:HTMLElement,saves:ReturnType<typeof installS
   btn('solo').onclick=()=>{solo=!solo;btn('solo').setAttribute('aria-pressed',String(solo));live?.solo(solo?strip():-1);};
   btn('begin').onclick=()=>begin(false);btn('jam').onclick=()=>begin(true);
   for(const pad of Array.from(el.querySelectorAll<HTMLButtonElement>('#pad16 button'))){
-    pad.onpointerdown=e=>{e.preventDefault();input(pad.innerText);};
-    pad.onclick=e=>{if(!e.detail)input(pad.innerText);};
+    const key=pad.textContent!;
+    pad.onpointerdown=e=>{e.preventDefault();input(key);};
+    pad.onclick=e=>{if(!e.detail)input(key);};
   }
   function close(){
     stop();el.hidden=true;live?.dispose();live=undefined;

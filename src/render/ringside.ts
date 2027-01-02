@@ -1,3 +1,4 @@
+import {motion,access} from '../platform/access.js';
 import {tintLabel} from './textStyle.js';
 import type {WorldState} from '../sim/world.js';
 import type {Actor} from '../sim/types.js';
@@ -22,7 +23,7 @@ export class Ringside{
   private detail:any;
   private signs:any[]=[];
   private ghosts:any[]=[];
-  private reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+  private reduced=motion;
   constructor(scene:any){
     const text=(y:number,size:number)=>scene.add.text(320,y,'',{fontFamily:'monospace',fontSize:size+'px',fontStyle:'bold'}).setDepth(10010);
     this.title=text(76,14);this.detail=text(110,12);

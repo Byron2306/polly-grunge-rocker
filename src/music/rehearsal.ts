@@ -1,3 +1,4 @@
+import {access,calibrated,inputMode,gameHints} from '../platform/access.js';
 import {pulseWindow} from '../sim/coach.js';
 import {cueFor} from '../sim/learning.js';
 import {chemistry,type Song} from './chemistry.js';
@@ -107,6 +108,7 @@ export function installRehearsal(ctx?:AudioContext){
   let loader:AbortController|undefined;
   let usingParts=false,requested=pairs[0];
   const songTime=()=>usingParts?live.time:audio.currentTime;
+  const heard=()=>calibrated(songTime()*1000,usingParts?1:audio.playbackRate,map?.durationMs??80000);
   const quiet=()=>usingParts?!live.running||!live.unlocked:audio.paused||audio.seeking||audio.readyState<2;
   const tag=document.createElement("span");tag.textContent="AUDIO ONLY";
   // A clean reload/navigation sends pagehide. An interrupted Live fight
@@ -130,6 +132,7 @@ export function installRehearsal(ctx?:AudioContext){
   panel.append(row);
   const strip=document.createElement('header');
   strip.innerHTML='<button id="miniPlay" aria-label="Toggle music (M)">▶</button><button id="fold" title="Sonoris controls (P)"><b aria-hidden="true"><i></i><i></i><i></i><i></i></b><span><small>SONORIS</small><strong></strong></span><em></em></button>';
+  strip.insertAdjacentHTML('beforeend','<button id="pausePit" title="Pause & settings (F1)" aria-label="Pause and settings">⚙</button>');
   panel.prepend(strip);
   const mini=strip.querySelector('button')!,fold=strip.querySelector<HTMLButtonElement>('#fold')!;
   const track=strip.querySelector('strong')!;
@@ -144,13 +147,13 @@ export function installRehearsal(ctx?:AudioContext){
   function outside(e:PointerEvent){if(!panel.contains(e.target as Node)&&!panel.classList.contains('compact'))expand(false);}
   document.addEventListener('pointerdown',outside);
   audio.loop=true;
-  audio.volume=Number(volume.value);
+  audio.volume=Number(volume.value)*access.music/100;
   audio.preload='auto';
   let map:PatternMap|undefined;
   let wanted=false, disposed=false, revision=0;
   let feedback='', expires=0, streak=0;
   let lastAttack:Actor['attack']=null;
-  const blocked=()=>waiting||document.hidden||isGameplayInputBlocked();
+  const blocked=()=>inputMode.paused||waiting||document.hidden||isGameplayInputBlocked();
   function report(message:string){
     if(status.textContent!==message) status.textContent=message;
   }
@@ -290,8 +293,10 @@ export function installRehearsal(ctx?:AudioContext){
   };
   select.onchange=()=>{performanceMix(select.value as Song);select.blur();};
   let ducked=false;
-  function mix(){audio.volume=Number(volume.value)*(ducked?.22:1);if(usingParts)live.volume(audio.volume);}
+  function mix(){audio.volume=Number(volume.value)*access.music/100*(ducked?.22:1);if(usingParts)live.volume(audio.volume);}
   volume.oninput=mix;
+  window.addEventListener('polly-mix',mix);
+  window.addEventListener('polly-pause',visibility);
   seek.oninput=()=>{
     if(usingParts)live.seek(Number(seek.value));
     else if(Number.isFinite(audio.duration))audio.currentTime=Number(seek.value);
@@ -328,7 +333,7 @@ export function installRehearsal(ctx?:AudioContext){
     accent(cue:'lead'|'duet'|'kit'){
       if(usingParts&&live.running&&live.auto&&(!live.spotlight||cue!=='lead'))live.cue(cue);
     },
-    clockMs(){return quiet()?undefined:songTime()*1000;},
+    clockMs(){return quiet()?undefined:heard();},
     city(on:boolean,pair:Pair=pairs[0],song:Song='glam'){
       if(usingParts)live.pause();
       usingParts=false;requested=pair;
@@ -363,7 +368,7 @@ export function installRehearsal(ctx?:AudioContext){
     duck(on:boolean){ducked=on;mix();},
     prompts(lightMs:number){
       if(!map||quiet())return '';
-      const ms=songTime()*1000;
+      const ms=heard();
       const cue=(events:{startMs:number}[],startup:number)=>{
         const aim=(ms+startup)%map!.durationMs;
         const delta=events.reduce((best,e)=>{
@@ -372,14 +377,14 @@ export function installRehearsal(ctx?:AudioContext){
         },Infinity);
         return delta<=60?'NOW':delta>995?'—':(delta/1000).toFixed(1);
       };
-      return 'J '+cue(map.layers.DRUMS.events,lightMs)+'   K '+cue(map.alignments,300);
+      return gameHints('J '+cue(map.layers.DRUMS.events,lightMs)+'   K '+cue(map.alignments,300));
     },
     performance(elapsed:number){
       return usingParts&&!quiet()?live.performance():{beat:this.beat(elapsed),hits:{},featured:[]};
     },
     beat(elapsed:number){
       if(!map||quiet())return elapsed/625;
-      const pos=positionAt(map,songTime()*1000%map.durationMs);
+      const pos=positionAt(map,heard()%map.durationMs);
       return pos.beatIndex+pos.beatPhase;
     },
     step(attack:Actor['attack'],guided=false){
@@ -389,7 +394,7 @@ export function installRehearsal(ctx?:AudioContext){
       if(guided){
         if(attack.tapMs===undefined)return;
         feedback=pulseWindow(attack.tapMs).on?'IN TIME':'HIT';
-      }else feedback=judgeImpact(map,songTime()*1000,attack.definition.id==='HEAVY');
+      }else feedback=judgeImpact(map,heard(),attack.definition.id==='HEAVY');
       streak=feedback==='IN TIME'||feedback==='BAND LOCK'?streak+1:0;
       expires=performance.now()+650;
       if(usingParts&&live.auto&&streak>0&&streak%3===0&&!live.spotlight)live.cue('trade');
@@ -428,7 +433,7 @@ export function installRehearsal(ctx?:AudioContext){
 
       if(compact||quiet())return;
       if(!map){report('Audio only');return;}
-      const p=positionAt(map,songTime()*1000%map.durationMs);
+      const p=positionAt(map,heard()%map.durationMs);
       const cue=performance.now()<expires?feedback:p.sectionId;
       report(Math.round(p.tempoBpm*audio.playbackRate)+' · '+cue+' ×'+streak);
 
@@ -437,6 +442,8 @@ export function installRehearsal(ctx?:AudioContext){
       cleanExit();window.removeEventListener("pagehide",cleanExit);
       document.removeEventListener('pointerdown',outside);
       live.dispose();fusion.dispose();disposed=true;
+      window.removeEventListener('polly-pause',visibility);
+      window.removeEventListener('polly-mix',mix);
       window.removeEventListener('keydown',key);
       document.removeEventListener('visibilitychange',visibility);
       window.removeEventListener('resize',visibility);window.removeEventListener('pageshow',visibility);

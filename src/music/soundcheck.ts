@@ -1,3 +1,4 @@
+import {access} from "../platform/access.js";
 import {drummers,practiceDrummer} from '../sim/roster.js';
 import {asset} from '../platform/asset.js';
 
@@ -47,7 +48,7 @@ export function soundcheck(title:HTMLElement,choose:(id:string)=>void){
     <footer><button id="leave">BACK</button><button id="again">↺ RESTART</button><button id="take">PLAY ENCORE ▶</button></footer>`;
   title.querySelector('#poster')!.append(box);
   const player=new Audio(),bar=box.querySelector('progress')!;
-  player.volume=.85;
+  player.volume=.85*access.music/100;
   let selected='host',frame=0,serial=0;
   const buttons=Array.from(box.querySelectorAll<HTMLButtonElement>('nav button'));
   const desc=box.querySelector('article p')!;

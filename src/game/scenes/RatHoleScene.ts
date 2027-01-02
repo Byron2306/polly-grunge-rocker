@@ -1,3 +1,4 @@
+import {access,inputMode,label,gameHints,customKeys} from '../../platform/access.js';
 import {lesson,bandTip} from '../../sim/firstBlood.js';
 import {instruction,pulseWindow} from '../../sim/coach.js';
 import {reduced} from "../../render/contact.js";
@@ -82,7 +83,7 @@ for(let i=0;i<r.layers.length;i++){const def=RAT_HOLE_LAYERS[i];const sx=ratHole
 r.guide.setVisible(!w.passage);
 const f=w.polly.performance;
 const teaching=w.polly.guided&&!w.gig&&!w.glam&&!w.punk&&!c.encore&&!c.finished&&!w.passage;
-const mobile=!!r.padUI;
+const mobile=!!r.padUI&&!inputMode.pad;
 const advice=w.polly.guided?instruction(w,mobile):'';
 const lessonOn=teaching&&!c.delay&&!w.sliceComplete;
 r.lesson.setVisible(!!lessonOn);
@@ -91,11 +92,13 @@ if(lessonOn){
   const warning=advice==='DANGER'||advice==='STEP ASIDE'||advice.includes('DODGE');
   const queued=advice.startsWith('QUEUED');
   const message=lesson(w,r.encounter,mobile,advice);
+  const lead=!mobile&&message.startsWith('MOVE RIGHT  /  D')?
+    (inputMode.pad?'LEFT STICK  /  MOVE RIGHT':label('KeyD')+' OR →  /  MOVE RIGHT'):gameHints(message);
   const accent=warning?0xff5786:queued?0x85ffdb:0xffcc52;
   g.fillStyle(0x10091a,.96);g.fillRoundedRect(306,137,348,58,6);
   g.fillStyle(accent);g.fillRect(306,137,5,58);
-  tintLabel(r.lesson.setText(message),warning?'#ff94a6':queued?'#85ffdb':'#ffda75');
-  r.tip.setText(warning?(advice==='STEP ASIDE'?'Leave the marked lane':advice==='DANGER'?'Move out of the lane':'Then hit back for a counter'):bandTip(w,r.encounter,mobile));
+  tintLabel(sizeLabel(r.lesson,Math.min(20,Math.floor(523/lead.length))).setText(lead),warning?'#ff94a6':queued?'#85ffdb':'#ffda75');
+  r.tip.setText(gameHints(warning?(advice==='STEP ASIDE'?'Leave the marked lane':advice==='DANGER'?'Move out of the lane':'Then hit back for a counter'):bandTip(w,r.encounter,mobile)));
 }
 const timing=readiness(w.polly);
 if(r.padUI){
@@ -190,7 +193,7 @@ if(w.gig||p.guided&&!advice||lessonOn&&!c.inside&&!p.engaged&&wave===1){r.guide.
 g.fillStyle(0x120a18,.93);g.fillRoundedRect(x-67,y-22,134,27,4);
 g.fillStyle(0x4d3549);g.fillRect(x-63,y-2,126,4);
 g.fillStyle(color);g.fillRect(x-63,y-2,126*timing.progress,4);
-r.guide.setPosition(x,y-19).setText(advice||(pending?'QUEUED '+pending:timing.left>0?(timing.canQueue?'QUEUE':timing.phase)+remaining:f?.dodge?'DODGE':f?.counter?'COUNTER NOW':r.rehearsal.prompts(90)||timing.phase));
+r.guide.setPosition(x,y-19).setText(gameHints(advice)||(pending?'QUEUED '+pending:timing.left>0?(timing.canQueue?'QUEUE':timing.phase)+remaining:f?.dodge?'DODGE':f?.counter?'COUNTER NOW':r.rehearsal.prompts(90)||timing.phase));
 tintLabel(r.guide,advice.includes('DODGE')||advice==='DANGER'?'#ff8c77':r.guide.text.includes('NOW')?'#74ffe2':timing.canQueue?'#ffce54':'#fff7d4');}
 if(c.inside){
   if(w.punk){
@@ -368,7 +371,10 @@ if(c.inside){
   return;
 }
 r.moveText.setText(isMoveStage(r.encounter.stage)?'MOVE  >>>':'');r.moveText.setVisible(!teaching&&isMoveStage(r.encounter.stage));if(w.polly.state==='KO'){r.text.setText('KO  /  TAP OR PRESS R TO RETRY');r.moveText.setVisible(false);}else if(w.sliceComplete){r.text.setText('ENTERING THE RAT HOLE');r.moveText.setVisible(false);}}
-function combatStep(scene:any,dt:number):void {const r=runtime(scene);if(isDebugTogglePressed(r.currentKeys,r.previousKeys)){r.debugMode=toggleDebugGeometry(r.debugMode);r.presenter.setDebugGeometry(r.debugMode==='GEOMETRY');}const intent=mergePlayerIntents(readKeyboardIntent(r.currentKeys,r.previousKeys),r.touchController.consumeIntent());intent.lightPressed ||= r.taps.has('KeyJ');
+function combatStep(scene:any,dt:number):void {const r=runtime(scene);if(isDebugTogglePressed(r.currentKeys,r.previousKeys)){r.debugMode=toggleDebugGeometry(r.debugMode);r.presenter.setDebugGeometry(r.debugMode==='GEOMETRY');}const keys=readKeyboardIntent(r.currentKeys,r.previousKeys);
+if(inputMode.x&&keys.moveX===Math.sign(inputMode.x))keys.moveX=inputMode.x;
+if(inputMode.y&&keys.moveY===Math.sign(inputMode.y))keys.moveY=inputMode.y;
+const intent=mergePlayerIntents(keys,r.touchController.consumeIntent());intent.lightPressed ||= r.taps.has('KeyJ');
 intent.heavyPressed ||= r.taps.has('KeyK');
 intent.dodgePressed ||= r.taps.has('Space');
 intent.interactPressed ||= r.taps.has('KeyL');
@@ -464,6 +470,7 @@ const state=runtime(this);
 state.hudLabels=(['lesson','tip','text','hpText','bandText','health','chain','meter','status','moveText','guide'] as const)
   .map(key=>state[key]=new HudLabel(state[key]));
 const reset=()=>{currentKeys.clear();taps.clear();runtime(this).previousKeys.clear();touchController.resetMove();touchController.setSprint(false);touchController.consumeIntent();};
+window.addEventListener('polly-reset',reset,{signal:keys.signal});
 watchGraphics(this.game.canvas,keys.signal,on=>{
   state.lost=on;reset();state.clock.remainderMs=0;
   if(on&&show.running())rehearsal.loading(true);
@@ -476,9 +483,14 @@ window.addEventListener('keydown',(ev:KeyboardEvent)=>{
   if(!ev.repeat&&(ev.code==='KeyJ'||ev.code==='KeyK'||ev.code==='KeyL'||ev.code==='Space'))taps.add(ev.code);
   if(ev.code==='KeyE'&&!world.punk&&!world.glam&&world.club.finished&&!world.club.encore){reset();encore(world);return;}
   if(ev.code==='KeyR'&&(world.club.finished||world.polly.state==='KO')){reset();if(!show.retry())window.location.reload();}
-  else currentKeys.add(ev.code);
+  else if(access.toggle&&ev.code.startsWith('Shift')){
+    if(!ev.repeat){
+      if(currentKeys.has('ShiftLeft'))currentKeys.delete('ShiftLeft');
+      else currentKeys.add('ShiftLeft');
+    }
+  }else currentKeys.add(ev.code);
 },{signal:keys.signal});
-window.addEventListener('keyup',ev=>currentKeys.delete(ev.code),{signal:keys.signal});
+window.addEventListener('keyup',ev=>{if(!access.toggle||!ev.code.startsWith('Shift'))currentKeys.delete(ev.code);},{signal:keys.signal});
 window.addEventListener('blur',reset,{signal:keys.signal});
 document.addEventListener('visibilitychange',reset,{signal:keys.signal});
 window.addEventListener('resize',()=>{if(isGameplayInputBlocked())reset();},{signal:keys.signal});
@@ -486,7 +498,7 @@ this.input.on('pointerdown',()=>{if(!show.running()||world.gig)return;if((world.
 this.scene.setVisible(false);
 },update(this:any,_time:number,delta:number){
   const r=runtime(this);
-  if(r.lost||r.show.screening())return;
+  if(inputMode.paused||r.lost||r.show.screening())return;
   const running=r.show.running();
   const id=running?venueFor(r.world):undefined;
   const ready=r.loader.ready(id);
@@ -500,6 +512,16 @@ this.scene.setVisible(false);
   r.rehearsal.frame(r.world.jax.enabled,r.world.club.bass,r.world);r.clock.advance(delta,dt=>combatStep(this,dt));
   if(r.show.running()&&venueFor(r.world)===id){
     render(this);
+    if(inputMode.pad||customKeys()){
+      for(const field of [r.chain,r.meter,r.moveText,r.hpText,r.status,r.bandText]){
+        if(field.visible)field.setText(gameHints(field.text));
+      }
+    }
+    if(access.read){
+      const spoken=document.getElementById('spokenPit');
+      const cue=r.lesson.visible?r.lesson.text:r.guide.visible?r.guide.text:r.moveText.visible?r.moveText.text:'';
+      if(spoken&&cue&&spoken.textContent!==cue)spoken.textContent=cue;
+    }
     for(const label of r.hudLabels??[])label.flush();
     r.show.soundFrame(r.moveText.visible?r.moveText.text:'');
   }

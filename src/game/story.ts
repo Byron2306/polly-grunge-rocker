@@ -1,3 +1,4 @@
+import {motion,access,label} from '../platform/access.js';
 import type {StageAudio} from '../music/voices.js';
 import {asset} from '../platform/asset.js';
 import type {Musician} from '../sim/garage.js';
@@ -138,7 +139,7 @@ export function installStory(saves:ReturnType<typeof installSaves>,audio:StageAu
       audio.play([[who,msg]],true,false,ok=>{
         listen.textContent=ok?'↻ PLAY':'↻ RETRY';
         if(ok&&advance&&!next.hidden&&page<lines.length-1){
-          timer=window.setTimeout(()=>{if(!document.hidden&&el.open&&advance)next.click();},420);
+          timer=window.setTimeout(()=>{if(!document.hidden&&el.open&&advance)next.click();},access.pause);
         }
       });
     }
@@ -153,8 +154,8 @@ export function installStory(saves:ReturnType<typeof installSaves>,audio:StageAu
       get('main').style.setProperty('--ink',colors[n]);
       Object.assign(face.style,{backgroundImage:'url("'+asset('assets/cast'+Math.floor(n/5)+'.webp')+'")',backgroundPosition:(50*mood)+'% '+(25*(n%5))+'%'});
       get('small').textContent=location;
-      get('h2').textContent=who;get('p').textContent=line;
-      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      get('h2').textContent=who;get('p').textContent=line;get('p').scrollTop=0;
+      if(!motion.matches){
         face.getAnimations().forEach(animation=>animation.cancel());
         face.animate([{opacity:.3,translate:'-4cqw 1cqw',scale:.92},{opacity:1,translate:'0 0',scale:1}],{duration:280,easing:'ease-out'});
         if(i<8){
@@ -172,7 +173,7 @@ export function installStory(saves:ReturnType<typeof installSaves>,audio:StageAu
       if(choice&&next.hidden){
         choice.answers.forEach((answer,k)=>{
           const b=document.createElement('button');
-          b.textContent=(k?'K  ':'J  ')+answer+(saved===k+1?' ✓':'');
+          b.textContent=(label(k?'KeyK':'KeyJ')+'  ')+answer+(saved===k+1?' ✓':'');
           b.onclick=()=>{
             if(answered)return;
             answered=true;saves.choose(i,k+1);

@@ -1,3 +1,4 @@
+import {access} from '../platform/access.js';
 import { TouchController } from './touch.js';
 
 // Work in pad radii. Filter thumb jitter before the simulation normalises direction.
@@ -59,12 +60,13 @@ export function installTouchControls(controller: TouchController, doc: Document 
   sprint.addEventListener('pointerdown',e=>{
     e.preventDefault();
     sprint.setPointerCapture(e.pointerId);
-    runners.add(e.pointerId);
+    if(access.toggle&&runners.size)runners.clear();
+    else runners.add(e.pointerId);
     syncRun();
   },options);
   for(const type of ['pointerup','pointercancel','lostpointercapture'] as const){
     pad.addEventListener(type,e=>{if(e.pointerId===owner)center();},options);
-    sprint.addEventListener(type,e=>{if(runners.delete(e.pointerId))syncRun();},options);
+    sprint.addEventListener(type,e=>{if(!access.toggle&&runners.delete(e.pointerId))syncRun();},options);
   }
   const actions={
     dodge:()=>controller.pressDodge(), light:()=>controller.pressLight(),
@@ -76,7 +78,7 @@ export function installTouchControls(controller: TouchController, doc: Document 
       action();
     },options);
   }
-  for(const event of ['blur','pagehide','resize','orientationchange']){
+  for(const event of ['polly-reset','blur','pagehide','resize','orientationchange']){
     doc.defaultView?.addEventListener(event,reset,options);
   }
   doc.addEventListener('visibilitychange',reset,options);

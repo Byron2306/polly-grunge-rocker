@@ -1,3 +1,4 @@
+import {gameHints,label} from '../platform/access.js';
 import {installPocket} from '../platform/pocket.js';
 import {modes,paceName,type Pace} from '../sim/coach.js';
 import {cinema} from './cinema.js';
@@ -135,7 +136,10 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   btn('music').onclick=()=>{
     startedMusic=!startedMusic;btn('music').textContent=startedMusic?'MUSIC ON':'MUSIC OFF';
   };
-  btn('help').onclick=()=>{guide.hidden=false;btn('back').focus({preventScroll:true});guide.scrollTop=0;};
+  const guideLines=Array.from(guide.querySelectorAll('p')).map(p=>[p,p.innerHTML] as const);
+  btn('help').onclick=()=>{
+    for(const [p,html] of guideLines)p.innerHTML=gameHints(html.replace('Space (Dodge)','SPACE (Dodge)')).replace('Shift to run',label('ShiftLeft')+' to run').replace('WASD', ['KeyW','KeyA','KeyS','KeyD'].map(label).join(' '));
+    guide.hidden=false;btn('back').focus({preventScroll:true});guide.scrollTop=0;};
   btn('back').onclick=()=>{guide.hidden=true;btn('start').focus();};
   function applyLearning(data:ReturnType<typeof profile>['learning']){
     w.musicSkills=deck.live.skills=data;
@@ -395,7 +399,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     if(e.code==='Escape'&&!guide.hidden)btn('back').click();
     if(!guide.hidden)return;
     if(e.code.startsWith('Arrow')){
-      const choices=Array.from(title.querySelectorAll<HTMLButtonElement>('#menu button,#pace,#help'));
+      const choices=Array.from(title.querySelectorAll<HTMLButtonElement>('#menu button,#pace,#help,#accessOpen'));
       const i=choices.indexOf(document.activeElement as HTMLButtonElement);
       const step=e.code==='ArrowUp'||e.code==='ArrowLeft'?-1:1;
       choices[i<0?0:(i+step+choices.length)%choices.length].focus();

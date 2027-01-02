@@ -1,3 +1,4 @@
+import {motion,access} from '../platform/access.js';
 import {foeArt} from '../platform/asset.js';
 import {opposition} from '../render/opposition.js';
 import {createEnemy} from '../sim/enemies.js';
@@ -123,7 +124,7 @@ export function installBook(route:HTMLElement){
   image.onload=refresh;
   function play(value:boolean){playing=value;roll.textContent=playing?'PAUSE':'PLAY';refresh()}
   function close(){cancelAnimationFrame(request);panel.hidden=true;main.hidden=false;open.focus()}
-  open.onclick=()=>{main.hidden=true;panel.hidden=false;choose();play(!matchMedia('(prefers-reduced-motion: reduce)').matches);select.focus()};
+  open.onclick=()=>{main.hidden=true;panel.hidden=false;choose();play(!motion.matches);select.focus()};
   exit.onclick=close;
   select.onchange=()=>{act=1;cycle=0;choose()};
   [prev,next].forEach((button,i)=>button.onclick=()=>{select.selectedIndex=(select.selectedIndex+ids.length+(i?1:-1))%ids.length;act=1;cycle=0;choose()});

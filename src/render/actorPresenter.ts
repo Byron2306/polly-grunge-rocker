@@ -1,3 +1,4 @@
+import {access} from '../platform/access.js';
 import {plant,perspective,reflection,reduced} from './contact.js';
 import type {Pulse} from './living.js';
 import {pose} from './motion.js';
@@ -112,7 +113,7 @@ export class ActorPresenter {
     if(usePose)sprite.x=presentation.x+action.x;
     plant(sprite,presentation.y+(air?Math.min(0,lift):0)-fly*13);
     if(actor.kind!=='POLLY'&&actor.state==='KO')sprite.setVisible(false);
-    if((actor.state==='HURT'||actor.state==='KNOCKBACK')&&age<62)sprite.setTint?.(0xff877e);
+    if(!access.soft&&(actor.state==='HURT'||actor.state==='KNOCKBACK')&&age<62)sprite.setTint?.(0xff877e);
     else sprite.clearTint?.();
     reflection(sprite,presentation.y,wet,hue);
     return presentation;

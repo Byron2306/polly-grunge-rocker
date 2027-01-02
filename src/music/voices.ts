@@ -1,3 +1,4 @@
+import {access,inputMode} from '../platform/access.js';
 import {gigs as sides} from '../sim/bSides.js';
 import {beatLine} from '../sim/capital.js';
 import {lineMs} from '../sim/ossuary.js';
@@ -86,7 +87,7 @@ export class StageAudio{
       this.fx=(e as CustomEvent<boolean>).detail;this.switchRoom();
     },{signal});
     const sync=()=>{
-      const blocked=document.hidden||window.innerHeight>window.innerWidth;
+      const blocked=inputMode.paused||document.hidden||window.innerHeight>window.innerWidth;
       if(this.suspended===blocked)return;
       this.suspended=blocked;
       if(blocked)this.stop();
@@ -94,6 +95,7 @@ export class StageAudio{
     };
     document.addEventListener('visibilitychange',sync,{signal});
     window.addEventListener('resize',sync,{signal});
+    window.addEventListener('polly-pause',sync,{signal});
   }
   private fetch(path:string){
     let result=this.files.get(path);
@@ -112,7 +114,7 @@ export class StageAudio{
   }
   private level(){
     const c=this.ctx;
-    if(this.bedGain&&c)this.bedGain.gain.setTargetAtTime(this.speaking?.085:this.room===8?.16:.26,c.currentTime,.06);
+    if(this.bedGain&&c)this.bedGain.gain.setTargetAtTime((this.speaking?.085:this.room===8?.16:.26)*access.effects/100,c.currentTime,.06);
   }
   ambience(room:number){
     if(room===this.room)return;
@@ -175,8 +177,9 @@ export class StageAudio{
         const src=this.voice=c.createBufferSource();
         src.buffer=buf;
         if(slot>0)src.playbackRate.value=Math.min(1.13,Math.max(1,duration/Math.max(1,slot-(performance.now()-start)/1000)));
-        src.connect(c.destination);
-        src.onended=()=>{src.disconnect();if(serial===this.serial){this.voice=undefined;step();}};
+        const volume=c.createGain();volume.gain.value=access.speech/100;
+        src.connect(volume).connect(c.destination);
+        src.onended=()=>{src.disconnect();volume.disconnect();if(serial===this.serial){this.voice=undefined;step();}};
         src.start();
       };
       step();

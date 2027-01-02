@@ -1,3 +1,4 @@
+import {motion,access} from '../platform/access.js';
 import {correction} from '../render/contact.js';
 import {asset} from '../platform/asset.js';
 import {positionFrame,stroke,drawing,cheerFrame,type Pulse} from '../render/living.js';
@@ -28,7 +29,7 @@ export function concert(host:HTMLElement){
   #console header button{padding:.7cqw;font-size:1.25cqw}
   </style>`;
   stage.style.backgroundImage='url("'+asset('assets/club.png')+'")';
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced=motion;
   const slots=[0,2,3,1,-1].map((strip,i)=>{
     const box=document.createElement('div'),sprite=document.createElement('i'),label=document.createElement('b');
     box.style.left=i*20+'%';box.append(sprite,label);stage.append(box);

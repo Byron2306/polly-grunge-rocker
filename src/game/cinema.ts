@@ -1,3 +1,4 @@
+import {motion,access} from '../platform/access.js';
 import {correction} from '../render/contact.js';
 import {asset} from '../platform/asset.js';
 import type {Actor} from '../sim/types.js';
@@ -61,7 +62,7 @@ export function cinema(deck:ReturnType<typeof installRehearsal>,audio:StageAudio
   document.body.append(el);
   const canvas=el.querySelector('canvas')!,g=canvas.getContext('2d')!;
   const scene=el.querySelector('section')!,portrait=el.querySelector('figure')!,button=el.querySelector('button')!;
-  const bar=el.querySelector('i')!,reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const bar=el.querySelector('i')!,reduced=motion;
   portrait.style.backgroundImage='url("'+asset('assets/headliners.webp')+'")';
   const seen=new WeakSet<Actor>();
   let raf=0,complete=()=>{},concert=false;

@@ -1,9 +1,10 @@
+import {access} from '../platform/access.js';
 // Short non-musical noise and low percussion transients. Reuse Phaser's context.
 export class Foley {
   private engineUntil=0;
   rev(speed:number){
     const c=this.context;
-    if(!c||this.muted||c.state!=='running'||c.currentTime<this.engineUntil)return;
+    if(!c||!access.effects||this.muted||c.state!=='running'||c.currentTime<this.engineUntil)return;
     const t=c.currentTime,engine=c.createOscillator(),filter=c.createBiquadFilter(),gain=c.createGain();
     this.engineUntil=t+.15;
     engine.type='sawtooth';
@@ -11,8 +12,8 @@ export class Foley {
     engine.frequency.linearRampToValueAtTime(engine.frequency.value+6,t+.19);
     filter.frequency.value=speed*7;
     gain.gain.value=0;
-    gain.gain.linearRampToValueAtTime(.053,t+.04);
-    gain.gain.setValueAtTime(.053,t+.15);
+    gain.gain.linearRampToValueAtTime(.053*access.effects/100,t+.04);
+    gain.gain.setValueAtTime(.053*access.effects/100,t+.15);
     gain.gain.linearRampToValueAtTime(0,t+.19);
     engine.connect(filter).connect(gain).connect(c.destination);
     engine.onended=()=>{engine.disconnect();filter.disconnect();gain.disconnect();};
@@ -49,7 +50,7 @@ export class Foley {
   }
   play(kind:'swish'|'slam'|'hit'|'swing'|'down'|'snare'|'bass'|'kick1'|'kick2'){
     const c=this.context;
-    if(!c||this.muted||c.state!=='running')return;
+    if(!c||!access.effects||this.muted||c.state!=='running')return;
     const now=c.currentTime,miss=kind==='swish'||kind==='swing';
     const hard=kind.startsWith('kick')||kind==='bass'||kind==='slam'||kind==='down'||kind==='swing';
     const duration=kind==='down'?.36:hard?.21:.105;
@@ -64,7 +65,7 @@ export class Foley {
     f.frequency.setValueAtTime(kind==='kick1'?1250:kind==='kick2'?2100:kind==='bass'?430:miss?2800:5800,now);
     f.frequency.exponentialRampToValueAtTime(hard?150:420,now+duration);
     g.gain.setValueAtTime(0,now);
-    g.gain.linearRampToValueAtTime(miss?.13:.32,now+(miss?.033:.003));
+    g.gain.linearRampToValueAtTime((miss?.13:.32)*access.effects/100,now+(miss?.033:.003));
     g.gain.exponentialRampToValueAtTime(.0001,now+duration);
     n.onended=()=>{n.disconnect();f.disconnect();g.disconnect();};
     n.connect(f).connect(g).connect(c.destination);
@@ -73,7 +74,7 @@ export class Foley {
     const thump=c.createOscillator(),env=c.createGain();
     thump.frequency.setValueAtTime(kind==='kick1'?128:kind==='kick2'?185:kind==='bass'?108:kind==='snare'?360:hard?164:240,now);
     thump.frequency.exponentialRampToValueAtTime(hard?42:68,now+duration*.75);
-    env.gain.setValueAtTime(hard?.32:.19,now);
+    env.gain.setValueAtTime((hard?.32:.19)*access.effects/100,now);
     env.gain.exponentialRampToValueAtTime(.0001,now+duration);
     thump.connect(env).connect(c.destination);
     thump.onended=()=>{thump.disconnect();env.disconnect();};

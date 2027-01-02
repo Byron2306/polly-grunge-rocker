@@ -1,3 +1,4 @@
+import {motion,access} from '../platform/access.js';
 import {tintLabel} from './textStyle.js';
 import {plant,reflection} from './contact.js';
 import {LivingWorld,layout} from './livingWorld.js';
@@ -47,7 +48,7 @@ function districtFX(a:Actor,w:WorldState,base:any,g:any,offset:number){
     g.lineStyle(3,color,.8);for(let j=0;j<6;j++)g.lineBetween(x-d*18,y-18-j*12,x-d*(55+60*u),y-18-j*12);
   }else if(id==='flashbulb'){
     const z=areas[0],tx=z.x-offset;
-    g.fillStyle(color,.22*(1-u));g.fillTriangle(x,y-93,tx-z.w,z.y,tx+z.w,z.y);
+    g.fillStyle(color,(access.soft?.05:.22)*(1-u));g.fillTriangle(x,y-93,tx-z.w,z.y,tx+z.w,z.y);
     g.lineStyle(2,color,1-u);g.strokeCircle(tx,z.y-63,17+u*25);
   }else if(id==='splicer'){
     for(const s of [-1,1])sweep(g,x,y-65,d,99,63,s*(u*2-1),s*(u*2+.3),color,.8);
@@ -154,7 +155,7 @@ export function visibleBurst(now:number,born:number){
   return age>=0&&age<390;
 }
 export class ImpactLayer {
-  private quiet=matchMedia('(prefers-reduced-motion: reduce)');
+  private quiet=motion;
   private cast?:WorldState['polly'];
   private lastTime=-1;
   private recoil=-Infinity;
@@ -296,7 +297,7 @@ export class ImpactLayer {
         const sprite=this.scene.add.sprite(x,y,actor.foe?'foe-'+actor.foe.id:actor.ylva?'ylva':actor.vale?'vale':actor.axel?'axel':actor.vice?'vice':actor.boss?'bouncer':'react',actor.foe||actor.boss?7:row*4+3).setOrigin(.5,1).setDepth(y).setScale(actor.boss?1:.82).setFlipX(dir>0);
         this.corpses.set(actor.id,{sprite,born:w.elapsedMs,x});
       }
-      if(power>1&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      if(power>1&&!access.steady&&!motion.matches)
         this.scene.cameras.main.shake(90,.003*power);
     }
     for(const id of this.hp.keys())if(!seen.has(id))this.hp.delete(id);
@@ -565,6 +566,7 @@ export class ImpactLayer {
           .setPosition(Math.max(65,Math.min(895,x+b.dir*(28+p*21))),y-19-43*p)
           .setScale(1+Math.max(0,.28-p)).setAlpha(Math.min(1,4*(1-p))).setVisible(true);
       }
+      if(access.soft||motion.matches)continue;
       if(slam||b.ko){
         const r=radius*(b.boss&&b.ko?1.62:1.11),floor=y+73;
         base.lineStyle(4-3*p,b.color,.97*(1-p));base.strokeEllipse(x,floor,r*2,r*.56);

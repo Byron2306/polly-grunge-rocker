@@ -1,3 +1,4 @@
+import {motion,access} from '../platform/access.js';
 import {plant} from './contact.js';
 import {venueFor,type Venue} from '../game/venues.js';
 import {roomNumber,type Prop} from '../sim/scenery.js';
@@ -42,7 +43,7 @@ export class LivingWorld{
   private rail:any;
   private fans:any[]=[];
   private props:any[]=[];
-  private reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  private reduced=motion;
   private compact=matchMedia('(pointer: coarse), (max-width: 820px)');
   private sounded=new WeakSet<Prop>();
   constructor(scene:any){

@@ -1,8 +1,10 @@
+import { installPit } from './platform/pit.js';
 import {useCanvas} from './platform/graphicsRecovery.js';
 import { createGameConfig } from './game/config.js';
 import { installLandscapeShell } from './platform/mobileShell.js';
 
 installLandscapeShell();
+installPit();
 const config = createGameConfig();
 if (typeof Phaser !== 'undefined') {
   new Phaser.Game({

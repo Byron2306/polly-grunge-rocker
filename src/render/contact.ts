@@ -1,3 +1,4 @@
+import {motion} from '../platform/access.js';
 import {soles} from './soles.js';
 
 // The projected lowest opaque pixel is the pivot, even when leaning or mirrored.
@@ -14,9 +15,7 @@ export function plant(s:any,y:number){
   s.y=y+correction(s.texture.key,Number(s.frame.name),s.scaleX,s.scaleY,s.angle,s.flipX);
 }
 export const perspective=(y:number)=>1+Math.max(-.052,Math.min(.055,(y-420)*.00085));
-let preference:MediaQueryList|undefined;
-export const reduced=()=>typeof matchMedia==="function"&&(preference??=matchMedia("(prefers-reduced-motion: reduce)")).matches;
-
+export const reduced=()=>motion.matches;
 // Reuse one mirrored image per performer and release with the parent sprite.
 const mirrors=new WeakMap<object,any>();
 export function reflection(s:any,y:number,wet:boolean,light:number){

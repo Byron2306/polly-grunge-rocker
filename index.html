@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
   <meta name="theme-color" content="#09090b" />
-  <title>Polly Grunge Rocker — Rat Hole • R29C • First Blood</title>
+  <title>Polly Grunge Rocker — Rat Hole • R29D • Everyone in the Pit</title>
   <style>
     :root{color-scheme:dark}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#09090b;color:#eee;font-family:monospace;overscroll-behavior:none}body{touch-action:none}#game-root{position:fixed;inset:0;display:grid;place-items:center;background:#09090b}#game-root canvas{display:block;image-rendering:pixelated;max-width:100vw;max-height:100vh}#rotate-gate{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;padding:32px;text-align:center;background:#09090bf2}#rotate-gate[hidden]{display:none!important}#rotate-message{font-weight:800;font-size:clamp(24px,7vw,44px);letter-spacing:.05em}#enter-landscape{border:2px solid #eee;background:#1d1d22;color:#fff;padding:14px 22px;font:700 18px monospace;border-radius:10px}#touch-controls{display:none;position:fixed;inset:0;z-index:30;pointer-events:none}body.touch-capable:not(.portrait-device) #touch-controls{display:block}.touch-control{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}.round{position:absolute;display:grid;place-items:center;border:2px solid #ffffff70;background:#17171ccc;color:white;font:800 14px monospace;border-radius:50%;box-shadow:0 4px 14px #0008}#move-pad{left:max(18px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));width:clamp(118px,21vw,170px);aspect-ratio:1;border:2px solid #ffffff55;background:#11111777}#move-stick{width:42%;aspect-ratio:1;border-radius:50%;background:#e34747cc;border:2px solid #fff8;transition:transform 30ms linear}.action{width:clamp(66px,10vw,86px);aspect-ratio:1}.action:active{transform:scale(.94)}#touch-light{right:max(24px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));background:#d936b5d9}#touch-heavy{right:calc(max(24px,env(safe-area-inset-right)) + clamp(96px,13vw,112px));bottom:calc(max(26px,env(safe-area-inset-bottom)) + clamp(96px,13vw,112px));background:#b12a7ed9}#touch-use{right:calc(max(24px,env(safe-area-inset-right)) + clamp(96px,13vw,112px));bottom:max(26px,env(safe-area-inset-bottom));background:#4b7e62d9}#touch-sprint{left:calc(max(18px,env(safe-area-inset-left)) + clamp(118px,21vw,170px) + 14px);bottom:max(26px,env(safe-area-inset-bottom));width:clamp(62px,10vw,82px);aspect-ratio:1;background:#555a66d9}
     #touch-controls .round{color:var(--rim,#ffce62);border:2px solid currentColor;background:#110c1bd1!important;box-shadow:inset 0 0 0 4px #170e1a,inset 0 0 0 5px currentColor,0 4px 8px #08051280;font:italic 900 clamp(12px,1.9vw,17px) sans-serif}
@@ -16,6 +16,44 @@
     #soundcheckLoad span{border-left:5px solid #ff4874;padding:1em}
     #soundcheckLoad button{font:inherit;padding:1em;background:#78ffda;color:#110a17;border:0}
     body.opening #soundcheckLoad{display:none}
+    #title #accessOpen{position:absolute;top:max(3%,env(safe-area-inset-top));right:max(2.5%,env(safe-area-inset-right));min-height:36px;color:#85ffe0;border:1px solid;background:#13091cf5;padding:6px 12px;font:bold clamp(11px,1.6cqw,18px) monospace}
+    #deck #pausePit{min-width:32px;color:#81ffdc;font:bold 17px monospace}
+    #pitSettings{padding:0;width:min(710px,94vw);height:min(580px,94vh);height:min(580px,94dvh);max-width:none;max-height:none;color:#fff1da;background:linear-gradient(125deg,#261225,#100c1b 70%);font:600 clamp(13px,1.6vw,16px)/1.4 monospace;border:1px solid #ff5483;border-top:5px solid #ff4774;overflow:hidden;touch-action:manipulation}
+    #pitSettings[open]{display:flex;flex-direction:column}
+    #pitSettings::backdrop{background:#080510df}
+    #pitSettings :is(header,nav,label),#bindings div{display:flex;align-items:center;gap:8px;justify-content:space-between}
+    #pitSettings header{padding:10px 16px;background:#140c1c}
+    #pitSettings strong{font:italic 1000 clamp(17px,3.2vw,29px) sans-serif;letter-spacing:-.04em;color:#ffcd55;text-shadow:2px 2px #af1647}
+    #pitSettings nav{padding:4px 12px;gap:4px}
+    #pitSettings button{min-height:36px;padding:5px 10px;font:inherit;cursor:pointer;color:#fff2da;background:#351a31;border:1px solid #be718a}
+    #pitSettings nav button{flex:1;font-size:clamp(11px,1.6vw,15px)}
+    #pitSettings :is(#doneAccess,#clickTest,[aria-pressed=true]){color:#180e20;background:#ffcc56;border-color:#ffde86}
+    #pitSettings section{overflow:auto;padding:4px 17px 20px;overscroll-behavior:contain;scroll-padding:8px}
+    #pitSettings h2{font:italic 900 1.3em sans-serif;margin:4px 0 10px}
+    #pitSettings p{color:#efd5e3;font-weight:400;margin:12px 0}
+    #pitSettings .pitGrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+    #pitSettings label,#bindings div{padding:7px 0;border-bottom:1px solid #65314b;cursor:pointer;min-height:44px;flex-wrap:wrap}
+    #pitSettings input{accent-color:#ff5389;margin:0;width:100%;height:26px;cursor:pointer}
+    #pitSettings input[type=checkbox]{width:24px;height:24px}
+    #pitSettings #sampleLine{font-size:calc(1em * var(--sub));border-left:4px solid #ff5082;padding:10px;background:#13091d}
+    #pitStatus,#pitSettings output{color:#82ffdc}
+    #pitStatus{padding:1px 16px;min-height:1.55em;font-size:.94em}
+    #bindings div b{flex:1}
+    #bindings button{width:30%;overflow-wrap:anywhere}
+    #pitSettings #resetKeys{margin-top:10px}
+    #spokenPit{position:fixed;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+    body #caption,body.touch-capable #caption{font-size:calc(clamp(11px,1.48vw,19px) * var(--sub))}
+    body #tape main article p{font-size:calc(2.5cqw * var(--sub));overflow:auto;max-height:25cqw}
+    body #tape main.film article p{font-size:calc(2.13cqw * var(--sub))}
+    body #tape main article:has(+ .answers button) p{max-height:15cqw}
+    body.pit-calm *,body.pit-calm *::before,body.pit-calm *::after{animation:none!important;transition:none!important}
+    body.pit-calm .stageLights{display:none}
+    body.pit-contrast :is(button,select,input):not(:disabled){border-color:#fff!important;color:white!important;background:#0b0714!important}
+    body.pit-contrast :is(button[aria-pressed=true],button.go,#start,#drive){background:#ffdb51!important;color:#090712!important}
+    body.pit-contrast :is(#caption,#tape article,#deck,#guide){background:#050408!important;color:white!important}
+    body :is(button,input,select,a):focus-visible,body.pad-nav :focus{outline:3px solid #87ffed!important;outline-offset:-3px!important;box-shadow:0 0 0 2px #130916!important}
+    @media(max-height:450px){#pitSettings header{padding:3px 10px}#pitSettings nav{padding:2px 8px}#pitSettings button{min-height:32px}#pitSettings section{padding-top:1px}}
+    @media(max-width:520px){#pitSettings .pitGrid{grid-template-columns:1fr}#pitSettings nav button{padding:4px}}
     /* Pocket Metal. Keep the stage at its native resolution and scale only the controls. */
     body.touch-capable{--side:max(10px,env(safe-area-inset-left),env(safe-area-inset-right));--foot:max(8px,env(safe-area-inset-bottom));--top:max(4px,env(safe-area-inset-top));touch-action:manipulation}
     .touch-capable #game-root{touch-action:none}
@@ -113,6 +151,6 @@
     <button id="touch-light" data-key="J" class="round action touch-control" type="button">LIGHT</button>
   </div>
   <script src="./vendor/phaser.min.js"></script>
-  <script type="module" src="./dist/main.js?r29c"></script>
+  <script type="module" src="./dist/main.js?r29d"></script>
 </body>
 </html>

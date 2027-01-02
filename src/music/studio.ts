@@ -1,3 +1,4 @@
+import {access} from '../platform/access.js';
 import {concert} from './concert.js';
 import {installTapes} from './tapes.js';
 function noiseMeter(t:number){
@@ -253,10 +254,10 @@ export function installStudio(live:Live,volume:()=>number,launch:(p:Pair,song:So
       try{
         await live.ready(id);
         if(key!==serial)return;
-        live.volume(volume()||.85);live.seek(at);state='live';
+        live.volume(volume()*access.music/100);live.seek(at);state='live';
       }catch{
         if(key!==serial)return;
-        live.release();state='stereo';fallback.src=asset('assets/music/'+(id==='backline'?'backline-jax':id)+'.mp3');fallback.volume=volume()||.85;
+        live.release();state='stereo';fallback.src=asset('assets/music/'+(id==='backline'?'backline-jax':id)+'.mp3');fallback.volume=volume()*access.music/100;
       }
       get('h3').textContent=setlist[id].bpm+' BPM  /  '+(state==='stereo'?'STEREO':live.studio?'STUDIO':'CLASSIC');
       label(pair);controls.forEach(b=>b.disabled=state!=='live');
