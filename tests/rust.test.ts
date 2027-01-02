@@ -60,3 +60,16 @@ test('whole chapter clears using attacks, steering and jumps without a music clo
   }
   assert.ok(w.club.finished);
 });
+
+test('Guided landing after a successful jump cannot hit the same barrier',()=>{
+  const w=createWorld();beginPunk(w,save,1,true,false,true);
+  const r=w.punk!.rust!,p=w.polly;
+  p.guided=true;
+  r.jump=150;r.traffic.push({x:r.x+90,y:r.y,kind:0});
+  for(let i=0;i<25;i++)rideStep(w,idle,16);
+  assert.equal(r.jump,0);
+  assert.equal(p.hp,p.maxHp);
+  r.traffic.push({x:r.x+72,y:r.y,kind:0});
+  rideStep(w,idle,16);
+  assert.ok(p.hp<p.maxHp);
+});

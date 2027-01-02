@@ -13,14 +13,14 @@ export const story=[
 export const ending=['KIT / Hear that? Left-handed now. Still faster than you.',
  'BLITZ / Can I sit in?    KIT / Only if you can keep up.',
  'LUX / Cute reunion. Why’s Damien Voss sent us separate contracts?'];
-export interface Traffic {x:number;y:number;kind:number}
+export interface Traffic {cleared?:boolean;x:number;y:number;kind:number}
 export function rustState(room:number){
   return {ride:room%2===1,time:0,metres:0,speed:0,x:214,y:415,boost:0,ready:0,jump:0,hit:0,
     swing:0,score:0,next:35,count:0,traffic:[] as Traffic[],target:room===1?920:1220};
 }
 export type Rust=ReturnType<typeof rustState>;
 export function jumpCue(r:Rust){
-  return !r.jump&&r.traffic.some(o=>o.kind!==1&&Math.abs(o.y-r.y)<=34&&
+  return !r.jump&&r.traffic.some(o=>!o.cleared&&o.kind!==1&&Math.abs(o.y-r.y)<=34&&
     o.x-r.x>=70&&o.x-r.x<83+r.speed*(o.kind===0?11:8)*.49&&
     (o.kind===0||(!r.boost&&!r.swing)));
 }
@@ -48,10 +48,13 @@ export function rideStep(w:WorldState,input:PlayerIntent,dt:number){
   for(const o of r.traffic){
     o.x-=d*(o.kind<2?11:8);
     const dx=o.x-r.x;
-    if(Math.abs(o.y-r.y)>34||dx< -53||dx>165)continue;
+    if(o.cleared||Math.abs(o.y-r.y)>34||dx< -53||dx>165)continue;
     if(o.kind===1&&dx<70){p.hp=Math.min(p.maxHp,p.hp+2);r.ready=0;o.x=-250;}
     else if(o.kind>=2&&(r.swing>110||r.boost)){r.score++;o.x=-250;}
-    else if(dx<83&&o.kind!==1&&r.jump<90&&t>=r.hit){
+    // Once the bike clears the front edge, landing over the trailing
+    // sprite must not count as a second collision in assisted play.
+    else if(p.guided&&dx<83&&o.kind!==1&&r.jump>=90)o.cleared=true;
+    else if(!o.cleared&&dx<83&&o.kind!==1&&r.jump<90&&t>=r.hit){
       r.hit=t+1120;o.x=-250;r.boost=0;p.hp=Math.max(0,p.hp-(p.guided?(hard?1.5:1):2));
       if(!p.hp){p.state='KO';return;}
     }

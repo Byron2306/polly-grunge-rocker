@@ -92,7 +92,7 @@ function resolveEnemyCombat(world:WorldState):void {
     const f=world.polly.performance;
     const areas=threatZones(enemy,!world.punk);
     const contact=(x:number,y:number)=>areas.find(z=>Math.abs(z.x-x)<=z.w&&Math.abs(z.y-y)<=z.h);
-    if(f?.dodge&&contact(f.avoidX,f.avoidY))evade(world,enemy);
+    if((f?.dodge||f?.slipUntil)&&contact(f.avoidX,f.avoidY))evade(world,enemy);
     const zone=contact(world.polly.position.x,world.polly.position.y);
     if(zone){
       if(enemy.foe){
@@ -115,7 +115,12 @@ export function stepWorld(world:WorldState,intent:PlayerIntent,dtMs:number):void
   if(world.punk?.winter&&[1,2].includes(world.punk.room))intent={...intent,lightPressed:false,heavyPressed:false};
   if(intent.interactPressed) handleInteraction(world);
   const prior=world.polly.attack;
-  updatePolly(world.polly,intent,dtMs);
+  const player=world.polly;
+  if(player.guided&&!world.gig&&!world.club.inside&&(player.streetWave??1)===1&&!player.engaged){
+    player.engaged=!!(intent.moveX||intent.moveY||intent.dodgePressed||intent.lightPressed||intent.heavyPressed||intent.interactPressed);
+    if(!player.engaged&&player.streetWave===1)return;
+  }
+  updatePolly(player,intent,dtMs,world.songMs);
   if(prior&&prior!==world.polly.attack&&!prior.hitVictimIds.size&&world.polly.performance){
     world.polly.performance.lights=world.polly.performance.hits=0;
   }

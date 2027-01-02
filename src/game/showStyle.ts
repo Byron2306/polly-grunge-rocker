@@ -20,6 +20,17 @@ export function mountShowStyle(){
     #deck #lineup{position:absolute;top:100%;left:0;background:#ffcc64;color:#180918;font-size:11px}
     #deck #backup{position:absolute;top:100%;right:0;font-size:11px;color:#81ffdc;background:#140917ec}
     #guide{position:absolute;inset:4% 13%;background:#130c1bf7;box-shadow:0 0 0 100vw #0b03159e;border:2px solid #fa4384;color:#fff3dd;font:1.73cqw/1.3 monospace;padding:2.5cqw}
+    #title #tryBlood{background:#ffcb52;color:#190e1d;min-height:34px}
+    #drill{position:fixed;inset:0;z-index:44;pointer-events:none}
+    #drill [hidden],#drill:has(#scoreBlood:not([hidden])) #stopBlood{display:none}
+    #drill button{pointer-events:auto;background:#200f22;color:#ffedc4;border:1px solid #ff5786;font:bold clamp(10px,1.3vw,16px) monospace;min-height:36px;padding:6px 12px;cursor:pointer}
+    #drill #stopBlood{position:absolute;top:max(4px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));background:#160918f5}
+    #scoreBlood{pointer-events:auto;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(92vw,510px);padding:clamp(12px,4vh,36px);background:#180e21f7;box-shadow:0 0 0 110vmax #090613cc;border-top:5px solid #ff416e;text-align:center;font:bold clamp(12px,1.6vw,17px)/1.4 monospace}
+    #scoreBlood strong{display:block;color:#ffcd53;font:italic 1000 clamp(24px,5vw,42px) sans-serif;margin:.25em 0;text-shadow:2px 2px #bf184b}
+    #scoreBlood output{color:#8affe3}
+    #scoreBlood #againBlood{background:#ffcd53;color:#180e21;margin-right:10px}
+    body:has(#drill:not([hidden])) #deck{visibility:hidden}
+    body:has(#scoreBlood:not([hidden])) #touch-controls{display:none!important}
     #guide h2,#guide b{color:#ffce60}#guide h2{margin:0}#guide button{width:100%}
     #caption{position:fixed;z-index:24;bottom:6%;left:50%;transform:translateX(-50%);background:#130b19eb;color:#fff1cf;font:bold clamp(12px,1.4vw,19px) monospace;text-align:center;padding:6px 12px;border-left:4px solid #ff3880;pointer-events:none}
     body.touch-capable #caption{bottom:4%;left:54%;width:36%;padding:4px;font-size:clamp(10px,1.53vw,15px)}

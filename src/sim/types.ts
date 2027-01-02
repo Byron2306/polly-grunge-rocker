@@ -29,6 +29,10 @@ export interface AttackRuntime {
 }
 export interface Actor {
   guided?:boolean;
+  queuedTapMs?:number;
+  finishTapMs?:number;
+  streetWave?:1|2|3;
+  engaged?:boolean;
   pressure?:number; openUntil?:number; chargeMs?:number;
   foe?:import('./foes.js').Foe;
   performance?:import('./breakdown.js').PerformanceState;

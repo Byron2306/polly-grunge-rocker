@@ -5,7 +5,7 @@ import {guitar,singer} from './stage.js';
 
 export const SLIP=180, REARM=950;
 export function performanceState(){
-  return {victory:false,avoidX:0,avoidY:0,attacker:'',dodge:0,ready:0,dx:0,dy:0,counter:0,lights:0,window:0,hits:0,best:0,
+  return {slipUntil:0,victory:false,avoidX:0,avoidY:0,attacker:'',dodge:0,ready:0,dx:0,dy:0,counter:0,lights:0,window:0,hits:0,best:0,
     verdict:'',notice:0,lock:0,show:0,started:0,
     parts:[] as {id:string;at:number;target:string;x:number;y:number;landed:boolean;missed?:boolean}[]};
 }
@@ -14,16 +14,18 @@ export function track(p:Actor){return p.performance??=performanceState();}
 export function resetChain(p:Actor){
   const f=track(p);
   f.window=f.notice=f.hits=f.lights=f.counter=p.comboIndex=0;
+  p.queuedTapMs=p.finishTapMs=undefined;
   p.buffered=undefined;p.queuedLight=false;
 }
 export function slip(p:Actor,input:PlayerIntent,dt:number){
   const f=track(p);
-  for(const k of ['ready','window','counter','notice','lock','show'] as const)f[k]=Math.max(0,f[k]-dt);
+  for(const k of ['slipUntil','ready','window','counter','notice','lock','show'] as const)f[k]=Math.max(0,f[k]-dt);
   if(!f.window)f.lights=f.hits=0;
   if(input.dodgePressed&&!f.ready&&!p.hitstunMs&&!p.hitstopMs&&(!p.attack||p.attack.phase==='RECOVERY')){
     const norm=Math.hypot(input.moveX,input.moveY);
     f.dx=norm?input.moveX/norm:-p.facing;f.dy=norm?input.moveY/norm:0;
     f.avoidX=p.position.x;f.avoidY=p.position.y;
+    f.slipUntil=p.guided?445:SLIP;
     f.ready=p.guided?700:REARM;f.dodge=SLIP;p.invulnerableMs=Math.max(p.invulnerableMs,p.guided?445:SLIP+30);
     p.attack=null;p.state='IDLE';p.queuedLight=false;p.buffered=undefined;
     p.velocity.x=p.velocity.y=0;
@@ -38,7 +40,8 @@ export function slip(p:Actor,input:PlayerIntent,dt:number){
 }
 export function evade(w:WorldState,enemy:Actor){
   const p=w.polly,f=track(p);
-  if(!f.dodge||f.counter)return;
+  if((!f.dodge&&!f.slipUntil)||f.counter)return;
+  f.slipUntil=0;
   f.attacker=enemy.id;f.counter=760;f.verdict='SLIP!   J / K';f.notice=760;
   p.facing=enemy.position.x>=p.position.x?1:-1;
 }

@@ -62,7 +62,7 @@ for(const song of road.tourOrder){
   const pair={rust:['blitz','lux'],marrow:['rook','sable'],pines:['rook','sable'],seven:['rook','iris']}[song];
   if(song==='glam')beginGlam(w,save);
   else if(song!=='rat')beginPunk(w,pair?{...save,seats:{...save.seats,drums:pair[0],rhythm:pair[1]}}:save,0,false,false,song);
-  let input,last,press,room='',start=0,low=p.hp,damage=0,swings=0,hits=0,bonus=0;
+  let input,last,room='',start=0,low=p.hp,damage=0,swings=0,hits=0,bonus=0;
   function report(){
     if(room)console.log(song,room,((w.elapsedMs-start)/1000).toFixed(1),low.toFixed(1),damage.toFixed(1),swings,hits,bonus);
     start=w.elapsedMs;low=p.hp;damage=swings=hits=bonus=0;
@@ -80,13 +80,8 @@ for(const song of road.tourOrder){
     const before=p.hp,prior=p.attack;
     if(a?.rust?.ride&&!w.passage){w.elapsedMs+=dt;rideStep(w,input,dt);}
     else{
-      if(input.lightPressed||input.heavyPressed)press={at:w.elapsedMs,ms:w.songMs,heavy:input.heavyPressed};
       stepWorld(w,input,dt);
-      if(p.attack&&prior!==p.attack){
-        swings++;
-        if(press&&w.elapsedMs-press.at<=720&&press.heavy===(p.attack.definition.id==='HEAVY')){p.attack.tapMs=press.ms;press=undefined;}
-      }
-      if(!p.attack&&!p.buffered&&!p.queuedLight)press=undefined;
+      if(p.attack&&prior!==p.attack)swings++;
       let timed=false;
       if(p.attack?.hitVictimIds.size&&last!==p.attack){
         last=p.attack;hits++;

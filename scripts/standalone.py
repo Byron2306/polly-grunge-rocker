@@ -15,7 +15,7 @@ code=subprocess.check_output(['esbuild','src/main.ts','--bundle','--minify']).de
 html=Path('index.html').read_text().split('<script src=')[0].replace('Shitty Block Fighter','Rat Hole • R24 • The B-Sides')
 def script(js):return '<script>'+js.replace('</script','<\\/script')+'</script>\n'
 html+=script('/*'+Path('vendor/LICENSE.md').read_text()+'*/\n'+Path('vendor/phaser.min.js').read_text())
-with Path('Polly-Rat-Hole-R29B.html').open('w') as out:
+with Path('Polly-Rat-Hole-R29C.html').open('w') as out:
  out.write(html)
  out.write(script('window.pollyAssets={};function embed(p,type,b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);pollyAssets[p]=URL.createObjectURL(new Blob([a],{type}));}'))
  for path,(mime,data) in files.items():

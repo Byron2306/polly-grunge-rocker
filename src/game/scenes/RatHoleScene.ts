@@ -1,3 +1,4 @@
+import {lesson,bandTip} from '../../sim/firstBlood.js';
 import {instruction,pulseWindow} from '../../sim/coach.js';
 import {reduced} from "../../render/contact.js";
 import {layout} from '../../render/livingWorld.js';
@@ -44,7 +45,7 @@ import {startPassage} from '../../sim/passage.js';
 import {glamStep,venues,stars,lines} from '../../sim/glam.js';
 import {watchGraphics} from '../../platform/graphicsRecovery.js';
 import {HudLabel} from '../../render/textStyle.js';
-interface SceneRuntime { padUI?:HTMLElement|null; lost?:boolean; hudLabels?:HudLabel[]; press?:{at:number;ms:number;heavy:boolean}; loader:VenueLoader; panorama?:any; bikes?:any[]; health:any; frostChoice?:boolean; chain:any; meter:any; passageArt:PassageArt; bandText:any; venue:any; show:ReturnType<typeof installShow>; taps:Set<string>; status:any; guide:any; fx:ImpactLayer; rehearsal:ReturnType<typeof installRehearsal>; world:ReturnType<typeof createWorld>; encounter:ReturnType<typeof createRatHoleEncounter>; clock:FixedStepClock; currentKeys:Set<string>; previousKeys:Set<string>; touchController:TouchController; disposeTouch:()=>void; graphics:any; text:any; hpText:any; moveText:any; presenter:ActorPresenter; debugMode:DebugGeometryMode; layers:any[]; }
+interface SceneRuntime { lesson:any; tip:any; padUI?:HTMLElement|null; lost?:boolean; hudLabels?:HudLabel[]; loader:VenueLoader; panorama?:any; bikes?:any[]; health:any; frostChoice?:boolean; chain:any; meter:any; passageArt:PassageArt; bandText:any; venue:any; show:ReturnType<typeof installShow>; taps:Set<string>; status:any; guide:any; fx:ImpactLayer; rehearsal:ReturnType<typeof installRehearsal>; world:ReturnType<typeof createWorld>; encounter:ReturnType<typeof createRatHoleEncounter>; clock:FixedStepClock; currentKeys:Set<string>; previousKeys:Set<string>; touchController:TouchController; disposeTouch:()=>void; graphics:any; text:any; hpText:any; moveText:any; presenter:ActorPresenter; debugMode:DebugGeometryMode; layers:any[]; }
 function runtime(scene:any):SceneRuntime { return scene.__pollyRuntime as SceneRuntime; }
 function isMoveStage(stage:string):boolean { return stage==='MOVE1'||stage==='MOVE2'; }
 function render(scene:any):void {const r=runtime(scene),g=r.graphics,w=r.world,c=w.club,offset=c.inside?0:cameraOffsetX(w.polly.position.x);g.clear();r.passageArt.draw(w.passage);r.venue.setVisible(c.inside);const depth=w.punk?.rust?.ride?9700:-400;if(r.venue.depth!==depth)r.venue.setDepth(depth);
@@ -80,6 +81,22 @@ if(c.inside&&!rust?.ride){
 for(let i=0;i<r.layers.length;i++){const def=RAT_HOLE_LAYERS[i];const sx=ratHoleLayerScreenX(def,offset);r.layers[i].setVisible(!c.inside&&sx<960&&sx+def.width>0);r.layers[i].setPosition?.(sx,0);}const music=r.rehearsal.performance(w.elapsedMs);const actors=[w.polly,...w.enemies].sort((a,b)=>a.position.y-b.position.y);r.presenter.removeMissing(actors.map(a=>a.id));const fallbackIds=new Set<string>();for(const actor of actors)if(r.presenter.syncActor(actor,offset,music,c.finished,stage.wet&&!rust?.ride,stage.hue).fallback)fallbackIds.add(actor.id);for(const b of blockDescriptors(w).filter(b=>fallbackIds.has(b.id)).sort((a,b)=>a.depth-b.depth)){const sx=b.x-offset,sy=b.y;g.fillStyle(0x000000,.35);g.fillEllipse(sx-20,sy-8,40,12);g.fillStyle(b.color,1);g.fillRect(sx-b.width/2,sy-b.height,b.width,b.height);g.fillStyle(0x111111,1);g.fillRect(sx-24,sy-b.height-12,48,6);g.fillStyle(0x7bd36d,1);g.fillRect(sx-24,sy-b.height-12,48*(Math.max(0,b.hp)/b.maxHp),6);}r.fx.draw(w,offset,music);if(r.debugMode==='GEOMETRY')for(const d of debugGeometryDescriptors(w)){const color=d.kind==='BODY'?0x55ccff:d.kind==='HURT'?0x66ff88:0xffee55;g.lineStyle(d.kind==='ATTACK'?3:2,color,.95);g.strokeRect(d.x-offset,d.y,d.width,d.height);}g.fillStyle(0x100a19,.93);g.fillRect(12,12,288,62);
 r.guide.setVisible(!w.passage);
 const f=w.polly.performance;
+const teaching=w.polly.guided&&!w.gig&&!w.glam&&!w.punk&&!c.encore&&!c.finished&&!w.passage;
+const mobile=!!r.padUI;
+const advice=w.polly.guided?instruction(w,mobile):'';
+const lessonOn=teaching&&!c.delay&&!w.sliceComplete;
+r.lesson.setVisible(!!lessonOn);
+r.tip.setVisible(!!lessonOn);
+if(lessonOn){
+  const warning=advice==='DANGER'||advice==='STEP ASIDE'||advice.includes('DODGE');
+  const queued=advice.startsWith('QUEUED');
+  const message=lesson(w,r.encounter,mobile,advice);
+  const accent=warning?0xff5786:queued?0x85ffdb:0xffcc52;
+  g.fillStyle(0x10091a,.96);g.fillRoundedRect(306,137,348,58,6);
+  g.fillStyle(accent);g.fillRect(306,137,5,58);
+  tintLabel(r.lesson.setText(message),warning?'#ff94a6':queued?'#85ffdb':'#ffda75');
+  r.tip.setText(warning?(advice==='STEP ASIDE'?'Leave the marked lane':advice==='DANGER'?'Move out of the lane':'Then hit back for a counter'):bandTip(w,r.encounter,mobile));
+}
 const timing=readiness(w.polly);
 if(r.padUI){
   const state=r.padUI.dataset;
@@ -91,8 +108,8 @@ if(r.padUI){
 const hud=!(w.punk?.prog&&w.punk.room===1)&&!((w.punk?.death||w.punk?.winter)&&w.punk.room===2)&&!!f&&!w.gig&&!w.passage&&!c.finished&&w.polly.hp>0;
 r.chain.setVisible(hud);r.meter.setVisible(hud);
 if(hud&&f){
-  const mobile=document.body.classList.contains('touch-capable');
-  const tag=w.polly.guided?(f.notice?f.verdict:mobile?'LIGHT LIGHT HEAVY':'J   →   J   →   K'):f.counter?'COUNTER   J / K':f.notice?f.verdict:'JJJ SWEEP  /  JJK SMASH';
+  const tag=teaching?(f.counter?'COUNTER READY':f.notice&&!f.lights?f.verdict:
+    f.lights===2?'2 / 3   FINISH':f.lights===1?'1 / 3   CONNECTED':w.songMs===undefined?'FREE TIME':'BEAT BONUS'):w.polly.guided?(f.notice?f.verdict:mobile?'LIGHT LIGHT HEAVY':'J   →   J   →   K'):f.counter?'COUNTER   J / K':f.notice?f.verdict:'JJJ SWEEP  /  JJK SMASH';
   const badge=f.hits&&(f.notice||f.counter)?f.hits+'×  ':'';
   const cooldown=(ms:number)=>ms?(Math.ceil(ms/100)/10).toFixed(1)+'s':'READY';
   g.fillStyle(0x100a19,.92);g.fillRoundedRect(310,12,222,55,5);
@@ -129,6 +146,10 @@ const wave=r.encounter.stage==='E3'||w.sliceComplete?3:['E2','MOVE2'].includes(r
 r.text.setText('RAT HOLE    /    WAVE '+wave+' of 3');
 r.hpText.setText(w.polly.hp<=0?'G GARAGE    R RETRY':w.flash&&w.flash.until>w.elapsedMs?w.flash.text:r.debugMode==='GEOMETRY'?w.polly.state+'   '+r.encounter.stage+'   COMBO '+w.polly.comboIndex:
   w.polly.heldPickupId?(r.padUI?'ARMED   /   USE TO DROP':'ARMED   /   L TO DROP'):document.body.classList.contains('touch-capable')?'LIGHT ×3  /  LIGHT ×2 + HEAVY':'J HIT  K SMASH  L USE  G GARAGE');
+if(teaching&&!c.inside&&w.polly.hp&&!w.polly.heldPickupId&&(!w.flash||w.flash.until<=w.elapsedMs)){
+  r.hpText.setText(isMoveStage(r.encounter.stage)?'WAVE CLEAR  /  KEEP RIGHT':
+    wave===1?'01  FIRST BLOOD':wave===2?'02  DODGE & COUNTER':'03  CROWD CONTROL');
+}
 const p=w.polly,j=w.jax;
 const st=c.stage;
 const clash=st.duelUntil>w.elapsedMs?st.duelName.toUpperCase()+'  /  '+(w.lineup.drums.id==='blitz'?'PIT SHIELD':'LANE SHATTER'):
@@ -160,8 +181,12 @@ if(p.guided&&!w.gig&&!c.finished&&p.hp>0){
 }
 g.fillStyle(color);g.fillRect(12,74,5,25);if(!p.guided)g.fillRect(12,99,288*timing.progress,4);
 const x=Math.max(72,Math.min(888,p.position.x-offset)),y=Math.max(cueFloor(w)+10,p.position.y-155);
-const advice=p.guided?instruction(w,document.body.classList.contains('touch-capable')):'';
-if(w.gig||p.guided&&!advice){r.guide.setVisible(false);}else{
+if(lessonOn&&p.hp>0){
+  const label=advice.includes('DODGE')||advice==='DANGER'||advice==='STEP ASIDE'?'IN THE RED  /  EVADE':pending?'QUEUED  /  WAIT':timing.canQueue?'GOLD  /  TAP NEXT':timing.left?'RECOVERING':'READY  /  HIT ANYTIME';
+  tintLabel(r.status.setText(label),pending?'#85ffdb':timing.canQueue?'#ffce54':timing.left?'#ff93aa':'#85ffdb');
+  g.fillStyle(color);g.fillRect(12,99,288*timing.progress,4);
+}else tintLabel(r.status,'#8cffdf');
+if(w.gig||p.guided&&!advice||lessonOn&&!c.inside&&!p.engaged&&wave===1){r.guide.setVisible(false);}else{
 g.fillStyle(0x120a18,.93);g.fillRoundedRect(x-67,y-22,134,27,4);
 g.fillStyle(0x4d3549);g.fillRect(x-63,y-2,126,4);
 g.fillStyle(color);g.fillRect(x-63,y-2,126*timing.progress,4);
@@ -342,7 +367,7 @@ if(c.inside){
   if(w.polly.state==='KO'){r.text.setText('KO  /  TAP OR PRESS R TO RETRY');r.moveText.setVisible(false);}
   return;
 }
-r.moveText.setText(isMoveStage(r.encounter.stage)?'MOVE  >>>':'');r.moveText.setVisible(isMoveStage(r.encounter.stage));if(w.polly.state==='KO'){r.text.setText('KO  /  TAP OR PRESS R TO RETRY');r.moveText.setVisible(false);}else if(w.sliceComplete){r.text.setText('ENTERING THE RAT HOLE');r.moveText.setVisible(false);}}
+r.moveText.setText(isMoveStage(r.encounter.stage)?'MOVE  >>>':'');r.moveText.setVisible(!teaching&&isMoveStage(r.encounter.stage));if(w.polly.state==='KO'){r.text.setText('KO  /  TAP OR PRESS R TO RETRY');r.moveText.setVisible(false);}else if(w.sliceComplete){r.text.setText('ENTERING THE RAT HOLE');r.moveText.setVisible(false);}}
 function combatStep(scene:any,dt:number):void {const r=runtime(scene);if(isDebugTogglePressed(r.currentKeys,r.previousKeys)){r.debugMode=toggleDebugGeometry(r.debugMode);r.presenter.setDebugGeometry(r.debugMode==='GEOMETRY');}const intent=mergePlayerIntents(readKeyboardIntent(r.currentKeys,r.previousKeys),r.touchController.consumeIntent());intent.lightPressed ||= r.taps.has('KeyJ');
 intent.heavyPressed ||= r.taps.has('KeyK');
 intent.dodgePressed ||= r.taps.has('Space');
@@ -368,22 +393,13 @@ if(ride?.ride&&!r.world.passage){
   else if(!boost&&ride.boost)r.rehearsal.accent('kit');
   r.show.update('RIDE');r.previousKeys=new Set(r.currentKeys);return;
 }
-const prior=player.attack;
-if(!player.guided||r.world.passage||!player.hp||r.world.elapsedMs<(r.press?.at??0))r.press=undefined;
-if(player.guided&&r.world.songMs!==undefined&&(intent.lightPressed||intent.heavyPressed)){
-  r.press={at:r.world.elapsedMs,ms:r.world.songMs,heavy:!!intent.heavyPressed};
-}
 stepWorld(r.world,intent,dt);
-if(player.attack&&prior!==player.attack&&r.press&&r.world.elapsedMs-r.press.at<=720&&
-  r.press.heavy===(player.attack.definition.id==='HEAVY')){
-  player.attack.tapMs=r.press.ms;r.press=undefined;
-}
-if(!player.attack&&!player.buffered&&!player.queuedLight)r.press=undefined;
 if(r.world.club.stage.duelUntil>before)r.rehearsal.rivalry(r.world.lineup.drums.id,r.world.lineup.rhythm);
 r.fx.capture(r.world);const w=r.world;
 const timed=r.rehearsal.step(w.polly.attack,player.guided),f=w.polly.performance;
 groove(w,!!timed);
 if(timed&&f){
+  r.show.beatBonus();
   f.verdict='♪ '+f.verdict;
   w.polly.invulnerableMs=Math.max(w.polly.invulnerableMs,230);
 }
@@ -442,9 +458,10 @@ const bandText=this.add.text(26,109,'',{fontFamily:'monospace',fontSize:'13px',f
 const chain=this.add.text(321,17,'',{fontFamily:'monospace',fontSize:'14px',fontStyle:'bold',color:'#ffda75'}).setDepth(10000);
 const meter=this.add.text(321,45,'',{fontFamily:'monospace',fontSize:'12px',fontStyle:'bold',color:'#8bffe0'}).setDepth(10000);
 const health=this.add.text(286,38,'',{fontFamily:'monospace',fontSize:'12px',fontStyle:'bold',color:'#ff96b4'}).setOrigin(1,0).setDepth(10000);
-this.__pollyRuntime={padUI:document.body.classList.contains("touch-capable")?document.getElementById("touch-controls"):null,loader,health,chain,meter,passageArt:new PassageArt(this),bandText,venue:this.add.image(0,0,"club").setOrigin(0,0).setDepth(-400).setVisible(false),show,taps,status,guide,rehearsal,fx:new ImpactLayer(this),world,encounter,clock:new FixedStepClock(),currentKeys,previousKeys:new Set<string>(),touchController,disposeTouch,presenter,debugMode:'AESTHETIC',layers:[],graphics:this.add.graphics().setDepth(9900),text:this.add.text(26,19,'',{fontFamily:'monospace',fontSize:'15px',fontStyle:'bold',color:'#ffdb89'}).setScrollFactor(0).setDepth(10000),hpText:this.add.text(26,54,'',{fontFamily:'monospace',fontSize:'11px',color:'#e5d7dc'}).setScrollFactor(0).setDepth(10000),moveText:this.add.text(720,88,'',{fontFamily:'monospace',fontSize:'34px',fontStyle:'bold',color:'#ffe276',stroke:'#111111',strokeThickness:5}).setScrollFactor(0).setDepth(10000)} as SceneRuntime;const keys=new AbortController();
+const prompt=(y:number,px:number)=>this.add.text(480,y,'',{fontFamily:'monospace',fontSize:px+'px',fontStyle:'bold',color:'#fff5dc'}).setOrigin(.5,0).setDepth(10000);
+this.__pollyRuntime={lesson:prompt(142,20),tip:prompt(169,15),padUI:document.body.classList.contains("touch-capable")?document.getElementById("touch-controls"):null,loader,health,chain,meter,passageArt:new PassageArt(this),bandText,venue:this.add.image(0,0,"club").setOrigin(0,0).setDepth(-400).setVisible(false),show,taps,status,guide,rehearsal,fx:new ImpactLayer(this),world,encounter,clock:new FixedStepClock(),currentKeys,previousKeys:new Set<string>(),touchController,disposeTouch,presenter,debugMode:'AESTHETIC',layers:[],graphics:this.add.graphics().setDepth(9900),text:this.add.text(26,19,'',{fontFamily:'monospace',fontSize:'15px',fontStyle:'bold',color:'#ffdb89'}).setScrollFactor(0).setDepth(10000),hpText:this.add.text(26,54,'',{fontFamily:'monospace',fontSize:'11px',color:'#e5d7dc'}).setScrollFactor(0).setDepth(10000),moveText:this.add.text(720,88,'',{fontFamily:'monospace',fontSize:'34px',fontStyle:'bold',color:'#ffe276',stroke:'#111111',strokeThickness:5}).setScrollFactor(0).setDepth(10000)} as SceneRuntime;const keys=new AbortController();
 const state=runtime(this);
-state.hudLabels=(['text','hpText','bandText','health','chain','meter','status','moveText','guide'] as const)
+state.hudLabels=(['lesson','tip','text','hpText','bandText','health','chain','meter','status','moveText','guide'] as const)
   .map(key=>state[key]=new HudLabel(state[key]));
 const reset=()=>{currentKeys.clear();taps.clear();runtime(this).previousKeys.clear();touchController.resetMove();touchController.setSprint(false);touchController.consumeIntent();};
 watchGraphics(this.game.canvas,keys.signal,on=>{

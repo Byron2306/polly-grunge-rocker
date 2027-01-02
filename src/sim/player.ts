@@ -37,13 +37,32 @@ function advanceAttack(actor:Actor,dtMs:number):void {
     else actor.comboResetMs=actor.guided?560:COMBO_RESET_MS;
   }
 }
-export function updatePolly(actor:Actor,intent:PlayerIntent,dtMs:number):void {
+// A queued cross and its finisher can both be waiting behind one jab.
+// Timestamp each accepted slot, never an ignored repeat during recovery.
+export function updatePolly(actor:Actor,intent:PlayerIntent,dtMs:number,songMs?:number):void {
+  const prior=actor.attack;
+  const slot=()=>actor.buffered??(actor.queuedLight?'J':undefined);
+  const pending=slot(),finish=prior?.finisher;
+  const clock=actor.guided?songMs:undefined;
+  advancePolly(actor,intent,dtMs);
+  if(actor.attack&&actor.attack!==prior){
+    actor.attack.tapMs=pending&&pending===(actor.attack.definition.id==='HEAVY'?'K':'J')
+      ?actor.queuedTapMs:clock;
+    actor.queuedTapMs=slot()?actor.finishTapMs:undefined;
+    actor.finishTapMs=undefined;
+  }else{
+    if(!slot()||pending!==slot())actor.queuedTapMs=slot()?clock:undefined;
+    if(!actor.attack?.finisher||finish!==actor.attack.finisher)
+      actor.finishTapMs=actor.attack?.finisher?clock:undefined;
+  }
+}
+function advancePolly(actor:Actor,intent:PlayerIntent,dtMs:number):void {
   if(actor.state==='KO')return;
   if(slip(actor,intent,dtMs))return;
   const timing=readiness(actor);
   // Keep a quick third tap attached to the queued cross. A whiff still
   // plays the move, but never earns a finisher bonus.
-  if(actor.attack?.definition.id==='L1'&&(!timing.canQueue||actor.attack.hitVictimIds.size)&&actor.queuedLight&&(intent.heavyPressed||intent.lightPressed)){
+  if(actor.attack?.definition.id==='L1'&&(actor.guided||!timing.canQueue||actor.attack.hitVictimIds.size)&&actor.queuedLight&&(intent.heavyPressed||intent.lightPressed)){
     actor.attack.finisher=intent.heavyPressed?'K':'J';
     intent={...intent,lightPressed:false,heavyPressed:false};
   }

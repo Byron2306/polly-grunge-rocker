@@ -57,10 +57,11 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   title.setAttribute('aria-label','Polly Grunge Rocker');
   title.innerHTML=poster()+`
   <div id="guide" hidden>
-    <h2>GET YOUR FIRST HIT</h2>
-    <p><b>1 • LINE UP</b> Move up or down until your boots line up with theirs. Walk in close. Tap J (Light). You can hit off the beat.</p>
-    <p><b>2 • FOLLOW UP</b> Tap J again, then K (Heavy). Gold means you can queue the next hit. QUEUED means stop tapping.</p>
-    <p><b>3 • GET CLEAR</b> Step outside the marked area or press Space (Dodge) as the attack lands. J or K counters a successful dodge.</p>
+    <h2>FIRST BLOOD</h2>
+    <button id="tryBlood">▶ PRACTISE WITH JAX  /  NO SAVE</button>
+    <p><b>1 • LINE UP</b> Move up or down until your boots line up with theirs. Walk in close. Tap J (Light). Attack as soon as you’re in reach. The beat is optional.</p>
+    <p><b>2 • FOLLOW UP</b> Tap J again, then K (Heavy). Gold accepts your next tap. When QUEUED appears, wait. Two light hits set up a heavy finisher.</p>
+    <p><b>3 • GET CLEAR</b> Step out of red or press Space when DODGE appears. J or K counters a successful dodge.</p>
     <p><b>GUIDED</b> follows one slower pulse. Press in the green zone for bonus protection on contact. <b>PRACTICE 80%</b> slows stereo music and keeps assistance. <b>CLASSIC</b> restores strict impact timing and full enemy speed.</p>
     <p>WASD / arrows / pad to move. Shift to run. L to grab or drop. P opens Sonoris, M toggles music.</p>
     <button id="back">BACK</button>
@@ -99,6 +100,16 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   const voiceButton=document.createElement('button');
   voiceButton.textContent='VOX ON'; voiceButton.title='Toggle dialogue';
   document.querySelector('#deck a')?.before(voiceButton);
+  const drill=document.createElement('section');
+  drill.id='drill';drill.hidden=true;
+  drill.innerHTML=`<button id="stopBlood">× END PRACTICE</button>
+    <div id="scoreBlood" hidden><small>FIRST BLOOD / REHEARSAL</small>
+      <strong></strong><output></output><p></p>
+      <button id="againBlood">PLAY AGAIN</button><button id="leaveBlood">TITLE</button>
+    </div>`;
+  document.body.append(drill);
+  const score=drill.querySelector<HTMLElement>('#scoreBlood')!;
+  let rehearsal=false,bonuses=0;
   const guide=title.querySelector<HTMLElement>('#guide')!;
   function stop(){audio.reset();}
   function speak(id:Line){
@@ -109,7 +120,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   function toggle(){
     voices=!voices;
     if(!voices)audio.stop();
-    saves.saveVoice(voices);
+    if(!rehearsal)saves.saveVoice(voices);
     voiceButton.textContent=voices?'VOX ON':'VOX OFF';
     btn('talk').textContent=voices?'VOICES ON':'VOICES OFF';
   }
@@ -124,7 +135,7 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   btn('music').onclick=()=>{
     startedMusic=!startedMusic;btn('music').textContent=startedMusic?'MUSIC ON':'MUSIC OFF';
   };
-  btn('help').onclick=()=>{guide.hidden=false;btn('back').focus();};
+  btn('help').onclick=()=>{guide.hidden=false;btn('back').focus({preventScroll:true});guide.scrollTop=0;};
   btn('back').onclick=()=>{guide.hidden=true;btn('start').focus();};
   function applyLearning(data:ReturnType<typeof profile>['learning']){
     w.musicSkills=deck.live.skills=data;
@@ -236,6 +247,34 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
     btn('music').textContent=startedMusic?'MUSIC ON':'MUSIC OFF';
     primary();title.style.display='';document.body.classList.add('opening');
   }
+  function practise(){
+    if(isGameplayInputBlocked())return;
+    guide.hidden=true;
+    fresh();duo=true;preview=undefined;
+    rehearsal=true;bonuses=0;
+    deck.choose('band');deck.practice(pace==='practice');
+    score.hidden=true;
+    start(false);
+    drill.hidden=false;document.getElementById('lineup')!.hidden=true;
+  }
+  function leavePractice(){
+    rehearsal=false;drill.hidden=score.hidden=true;
+    home();modeLabel();btn('help').focus();
+  }
+  btn('tryBlood').onclick=practise;
+  drill.querySelector<HTMLButtonElement>('#againBlood')!.onclick=practise;
+  for(const selector of ['#stopBlood','#leaveBlood'])
+    drill.querySelector<HTMLButtonElement>(selector)!.onclick=leavePractice;
+  function reportPractice(){
+    const best=w.polly.performance?.best??0;
+    score.querySelector('strong')!.textContent=w.polly.hp?'STREET CLEAR':'ONE MORE TAKE';
+    score.querySelector('output')!.textContent='BEST CHAIN ×'+best+'   /   BEAT BONUSES '+bonuses;
+    score.querySelector('p')!.textContent=best>=3?'Three hits linked. Dodge a red attack, then strike back.':
+      best?'Wait for the first hit, tap light again, then heavy.':'Close the gap and line up your boots. Jax can cover you.';
+    score.hidden=false;deck.stop();stop();
+    window.dispatchEvent(new Event('blur'));
+    drill.querySelector<HTMLButtonElement>('#againBlood')!.focus();
+  }
   const atlas=installTour(saves,{
     concert:()=>{
       const s=saves.tour();
@@ -321,6 +360,11 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   });
   function key(e:KeyboardEvent){
     if(title.querySelector("#pocket[open]"))return;
+    if(rehearsal){
+      if(e.code==='Escape'){e.preventDefault();leavePractice();return;}
+      if(e.code==='KeyR'){e.preventDefault();if(!e.repeat)practise();return;}
+      if(!score.hidden||e.code==='KeyG'||e.code==='KeyB')return;
+    }
     if(film.visible()){e.stopImmediatePropagation();film.key(e);return;}
     if(story.visible()){
       e.stopImmediatePropagation();story.key(e);return;
@@ -365,10 +409,11 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
   }
   window.addEventListener('keydown',key,true);
   return {
-    pace:()=>pace,entrance:()=>film.entrance(w),
+    beatBonus(){if(rehearsal)bonuses++;},
+    pace:()=>rehearsal?'guided':pace,entrance:()=>film.entrance(w),
     holdCard:(dt:number)=>audio.hold(w,dt),
     soundFrame:(hint:string)=>audio.frame(w,hint,voices),
-    screening:()=>film.visible(),running:()=>active&&!film.visible()&&!room.visible()&&!garage.visible()&&!story.visible(),backstage:ratExit,exitCity,
+    screening:()=>film.visible(),running:()=>active&&score.hidden&&!film.visible()&&!room.visible()&&!garage.visible()&&!story.visible(),backstage:ratExit,exitCity,
     retry(){
       if(w.punk?.secret!==undefined){hiddenGig(w.punk.secret);return true;}
       if(w.punk){startedMusic=deck.settings().music;district(w.punk.capital?'noise':w.punk.prog?'seven':w.punk.winter?'pines':w.punk.death?'marrow':w.punk.rust?'rust':'punk',w.punk.side,preview,w.club.finished&&!w.punk.side?0:w.punk.room);return true;}
@@ -390,6 +435,10 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
           room.open(a.won?a.id.toUpperCase()+' joined! Select their card to equip.':
             (w.polly.hp<=0?'KO':a.id==='lux'?a.count+'/4 spotlights':a.id==='iris'||a.id==='blitz'?'Missed the pattern':a.id==='rook'?a.count+'/2 charges':'Lane lost or too few hits')+' • '+gigs[a.id].tip);
         }
+        return;
+      }
+      if(rehearsal){
+        if(next==='MOVE1'||!w.polly.hp)reportPractice();
         return;
       }
       saves.record(next);
@@ -420,6 +469,6 @@ export function installShow(w:WorldState,deck:ReturnType<typeof installRehearsal
         if(uses===1&&w.lineup.drums.id==='jax'&&caption.hidden)speak('cover');
       }
     },
-    dispose(){film.dispose();audio.dispose();story.dispose();atlas.dispose();studio.dispose();session.dispose();garage.dispose();room.dispose();saves.dispose();lab.close();stop();window.removeEventListener('keydown',key,true);style.remove();caption.remove();title.remove();voiceButton.remove();}
+    dispose(){film.dispose();audio.dispose();story.dispose();atlas.dispose();studio.dispose();session.dispose();garage.dispose();room.dispose();saves.dispose();lab.close();stop();window.removeEventListener('keydown',key,true);style.remove();drill.remove();caption.remove();title.remove();voiceButton.remove();}
   };
 }
